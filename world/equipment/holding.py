@@ -87,10 +87,14 @@ class HeldItemsHandler:
         return [slot for slot in slots if slot.startswith(prefix)][:1]
 
     def slots_needed(self, item) -> int:
+        """Grasping parts needed for the item's weight and for its bulk."""
         strength = self.holder.holding_strength
-        if strength <= 0:
+        grasp_volume = self.holder.grasp_volume
+        if strength <= 0 or grasp_volume <= 0:
             return math.inf
-        return max(1, math.ceil(item.weight.total / strength))
+        by_weight = math.ceil(item.weight.total / strength)
+        by_bulk = math.ceil(getattr(getattr(item, "volume", None), "total", 0) / grasp_volume)
+        return max(1, by_weight, by_bulk)
 
     def can_lift(self, item) -> bool:
         return bool(self.slots) and self.slots_needed(item) <= len(self.slots)
@@ -118,7 +122,8 @@ class HeldItemsHandler:
         return bool(slots) and all(slot in self.slots for slot in slots)
 
     def is_too_heavy(self, item, slots: list[str]) -> bool:
-        return item.weight.total > len(slots) * self.holder.holding_strength
+        """Too heavy or too bulky for that many grasping parts."""
+        return self.slots_needed(item) > len(slots)
 
     def is_already_holding(self, item, slots: list[str]) -> bool:
         return set(slots) == set(self.get_slots_for(item))
@@ -177,6 +182,7 @@ class HolderMixin:
     """Lets a creature hold items with its grasping body parts. Requires BodyMixin."""
 
     holding_strength = AttributeProperty(default=10000, category=HOLDING)
+    grasp_volume = AttributeProperty(default=15000, category=HOLDING)
     dominant_grasp = AttributeProperty(default="right hand", category=HOLDING)
 
     @lazy_property

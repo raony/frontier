@@ -3,12 +3,7 @@
 Working list for the maintainer. Top item is in progress. Remove items when done
 (the commit history keeps the record). See `docs/architecture.md` for the design.
 
-## Encumbrance (next)
-- Bulky items (large volume) need both hands even when light.
-- Encumbrance: carried weight adds tiredness. Weight held in hands tires more than the same
-  weight worn or inside worn containers.
-
-## Body and capabilities
+## Body and capabilities (next)
 - Locomotion gated by `walk` parts: missing legs means crawling (slower, more tiring) or no
   movement at all.
 - Actions gated by capabilities: eat needs `eat`, look needs `see`, hearing room sounds

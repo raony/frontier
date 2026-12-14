@@ -109,3 +109,10 @@ def test_heavy_item_tears_the_pouch(player, admin, room):
     admin.py(f"{admin.obj(ingot)}.weight.value = 2000")
     player.send("wear pouch")
     assert "ingot is too heavy for pouch." in player.send("put ingot in pouch")
+
+
+def test_bulky_item_needs_both_hands(player, admin, room):
+    mattress = admin.create("typeclasses.objects.Item", "mattress", room)
+    admin.py(f"{admin.obj(mattress)}.volume.value = 20000")
+    player.send("get mattress")
+    assert "Both hands: a mattress" in player.send("inventory")

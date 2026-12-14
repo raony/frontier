@@ -77,6 +77,13 @@ class TestHeldItemsHandler(HoldingTestCase):
         self.assertTrue(self.holder.held_items.add(log, ["right hand", "left hand"]))
         self.assertEqual(self.holder.held_items.describe(log), "both hands")
 
+    def test_bulky_light_item_needs_both_hands(self):
+        mattress = self.item("mattress", 500)
+        mattress.volume.value = 20000
+        self.assertEqual(self.holder.held_items.slots_needed(mattress), 2)
+        self.assertFalse(self.holder.held_items.add(mattress, ["right hand"]))
+        self.assertTrue(self.holder.held_items.add(mattress, ["right hand", "left hand"]))
+
     def test_cannot_use_occupied_hand(self):
         stone = self.item("stone")
         self.holder.held_items.add(self.stick, ["right hand"])
