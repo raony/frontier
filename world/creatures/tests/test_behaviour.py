@@ -54,3 +54,40 @@ class TestBehaviour(EvenniaTest):
         horse.owner_id = self.person.id
         self.exit.at_traverse(self.person, self.room2)
         self.assertEqual(horse.location, self.room1)
+
+
+class TestFetch(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="person", location=self.room1)
+        self.dog = create_object("world.creatures.animals.Dog", key="dog", location=self.room1)
+        self.dog.owner_id = self.person.id
+        self.east = create_object("typeclasses.exits.EasyExit", key="east", location=self.room1, destination=self.room2)
+        self.west = create_object("typeclasses.exits.EasyExit", key="west", location=self.room2, destination=self.room1)
+        self.stick = create_object("typeclasses.objects.Item", key="stick", location=self.room1)
+
+    def immediate(self):
+        return patch("world.creatures.behavior.delay", lambda _t, func, *args: func(*args))
+
+    def test_fetches_through_an_exit_and_drops_it_at_the_owners_feet(self):
+        self.stick.move_to(self.room2, quiet=True)
+        with self.immediate():
+            self.dog.at_thrown_nearby(self.stick, self.person, self.east)
+        self.assertEqual(self.dog.location, self.room1)
+        self.assertEqual(self.stick.location, self.room1)
+
+    def test_ignores_strangers(self):
+        stranger = create_object("world.living.people.Person", key="stranger", location=self.room1)
+        self.stick.move_to(self.room2, quiet=True)
+        with self.immediate():
+            self.dog.at_thrown_nearby(self.stick, stranger, self.east)
+        self.assertEqual(self.dog.location, self.room1)
+        self.assertEqual(self.stick.location, self.room2)
+
+    def test_horses_do_not_fetch(self):
+        horse = create_object("world.creatures.animals.Horse", key="horse", location=self.room1)
+        horse.owner_id = self.person.id
+        self.stick.move_to(self.room2, quiet=True)
+        with self.immediate():
+            horse.at_thrown_nearby(self.stick, self.person, self.east)
+        self.assertEqual(horse.location, self.room1)

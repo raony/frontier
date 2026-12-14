@@ -100,3 +100,19 @@ def test_fed_dog_follows_its_new_owner(make_player, admin, room):
     assert given.index("You give") < given.index("Dog wolfs down the meat.")
     owner.send("east")
     assert "dog" in owner.send("look")
+
+
+def test_dog_fetches_a_thrown_stick(make_player, admin, room):
+    owner = make_player(room)
+    field = admin.lit_room("Field")
+    admin.exit("east", room, field, "typeclasses.exits.EasyExit")
+    admin.exit("west", field, room, "typeclasses.exits.EasyExit")
+    dog = admin.create("world.creatures.animals.Dog", "dog", room)
+    admin.py(f"{admin.obj(dog)}.owner_id = {admin.obj(owner.dbref)}.id")
+    admin.create("typeclasses.objects.Item", "stick", room)
+    owner.send("get stick")
+    assert "You throw a stick east." in owner.send("throw stick east")
+    fetched = owner.read(quiet=0.5, timeout=15, expect="feet")
+    assert "Dog walks away, heading for Field." in fetched
+    assert "Dog drops stick at your feet." in fetched
+    assert "stick" in owner.send("look")

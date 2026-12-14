@@ -46,16 +46,20 @@ class Possessive:
     """Renders as 'your' to `owner` and as the owner's possessive pronoun to others.
 
     Use it in msg_contents mappings: "$You() $conj(raise) $obj(own) hand."
+    With `named`, others read the owner's name: "at Bob's feet".
     """
 
     is_display_wrapper = True
 
-    def __init__(self, owner):
+    def __init__(self, owner, named=False):
         self.owner = owner
+        self.named = named
 
     def get_display_name(self, looker, **kwargs):
         if looker == self.owner:
             return "your"
+        if self.named:
+            return f"{self.owner.get_display_name(looker, command_narration=True)}'s"
         return getattr(self.owner, "possessive_pronoun", None) or "its"
 
 

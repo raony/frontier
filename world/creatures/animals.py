@@ -12,6 +12,7 @@ class Dog(AnimalBehaviourMixin, Creature):
     body_plan = "quadruped"
     stamina = 1.5
     follows_owner = True
+    fetches = True
     wanders = True
     default_weight = 25000
     need_rates = {"hunger": 0.5, "thirst": 1.6, "tiredness": 0.8}

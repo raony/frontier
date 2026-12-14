@@ -293,3 +293,66 @@ class CmdGive(CarryCommand):
             mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "target": target},
         )
         item.at_give(caller, target)
+
+
+class CmdThrow(CarryCommand):
+    """Throw something you hold, here or through an exit.
+
+    Usage:
+      throw <item>
+      throw <item> <exit>
+
+    Examples:
+      throw stick
+      throw stick east
+    """
+
+    key = "throw"
+    locks = "cmd:all()"
+    arg_regex = r"\s|$"
+
+    def func(self):
+        caller = self.caller
+        args = self.args.strip()
+        if not args:
+            return caller.msg("Throw what?")
+
+        exit_obj = None
+        item_name = args
+        words = args.rsplit(None, 1)
+        if len(words) == 2:
+            exit_obj = next(
+                (obj for obj in caller.location.exits if words[1].lower() in [obj.key.lower(), *obj.aliases.all()]),
+                None,
+            )
+            if exit_obj:
+                item_name = words[0]
+
+        item = caller.quiet_search(item_name, candidates=caller.held_items.all)
+        if not item:
+            return caller.msg(f"You aren't holding {item_name}.")
+        if caller.held_items.slots_needed(item) > 1:
+            return caller.msg(f"{self.get_display_name(item)} is too heavy to throw.")
+
+        destination = exit_obj.destination if exit_obj else caller.location
+        if not item.move_to(destination, quiet=True, move_type="throw"):
+            return caller.msg(f"You can't throw {self.get_display_name(item)}.")
+
+        if exit_obj:
+            self.send_room_message(
+                "$You() $conj(throw) $obj(item) $obj(way).",
+                mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "way": exit_obj},
+            )
+            destination.msg_contents(
+                "$obj(item) flies in and lands on the ground.",
+                mapping={"item": DisplayNameWrapper(item, article=True, capitalize=True, command_narration=True)},
+            )
+        else:
+            self.send_room_message(
+                "$You() $conj(throw) $obj(item) across the ground.",
+                mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True)},
+            )
+
+        for creature in caller.location.contents:
+            if hasattr(creature, "at_thrown_nearby"):
+                creature.at_thrown_nearby(item, caller, exit_obj)
