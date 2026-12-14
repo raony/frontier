@@ -60,6 +60,8 @@ class CmdForage(Command):
 
         food = create_object("typeclasses.objects.Food", key=resource.db.yields or "wild berries", location=caller.location)
         food.food.set_calories(5 * (1 + skill + quality))
+        if food.key.endswith("s"):
+            food.tags.add("plural", category="grammar")
         food.move_to(caller, quiet=True)
         resource.db.abundance = max(int(resource.db.abundance or 1) - 1, 0)
 

@@ -115,3 +115,14 @@ def test_bulky_item_needs_both_hands(player, admin, room):
     admin.py(f"{admin.obj(mattress)}.volume.value = 20000")
     player.send("get mattress")
     assert "Both hands: a mattress" in player.send("inventory")
+
+
+def test_give_hands_an_item_over(make_player, admin, room):
+    giver = make_player(room)
+    receiver = make_player(room)
+    admin.create("typeclasses.objects.Item", "stick", room)
+    giver.send("get stick")
+    assert f"You give a stick to {receiver.name}." in giver.send(f"give stick to {receiver.name}")
+    assert f"{giver.name.capitalize()} gives a stick to you." in receiver.read(quiet=0.5)
+    assert "Right hand: a stick" in receiver.send("inventory")
+    assert "You aren't holding stick." in giver.send(f"give stick to {receiver.name}")

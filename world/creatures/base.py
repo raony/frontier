@@ -121,9 +121,22 @@ class Creature(LivingMixin, BodyMixin, ObjectParent, HolderMixin, WearerMixin, B
         return next((obj for obj in self.location.contents if obj.id == self.led_by_id), None)
 
     def followers_in(self, location) -> list:
+        """Creatures led by this one, and pets that follow it as their owner."""
         if location is None:
             return []
-        return [obj for obj in location.contents if getattr(obj, "led_by_id", None) == self.id and obj != self]
+        return [
+            obj
+            for obj in location.contents
+            if obj != self
+            and (
+                getattr(obj, "led_by_id", None) == self.id
+                or (
+                    getattr(obj, "follows_owner", False)
+                    and getattr(obj, "owner_id", None) == self.id
+                    and getattr(obj, "led_by_id", None) is None
+                )
+            )
+        ]
 
     def get_display_states(self, looker, **kwargs) -> list[str]:
         states = super().get_display_states(looker, **kwargs)

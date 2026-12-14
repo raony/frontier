@@ -1,0 +1,56 @@
+"""Tests for animals acting on their own."""
+
+from unittest.mock import patch
+
+from evennia import create_object
+from evennia.utils.test_resources import EvenniaTest
+
+
+class TestBehaviour(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="person", location=self.room1)
+        self.dog = create_object("world.creatures.animals.Dog", key="dog", location=self.room1)
+        self.exit = create_object("typeclasses.exits.EasyExit", key="east", location=self.room1, destination=self.room2)
+
+    def feed(self):
+        meat = create_object("typeclasses.objects.Food", key="meat", location=self.room1)
+        meat.move_to(self.dog, quiet=True, move_type="give")
+        with patch("world.creatures.behavior.delay", lambda _t, func, *args: func(*args)):
+            meat.at_give(self.person, self.dog)
+        return meat
+
+    def test_dog_wanders_with_a_script(self):
+        self.assertTrue(self.dog.scripts.get("wander"))
+
+    def test_fed_dog_eats_and_bonds(self):
+        self.dog.hunger.value = 50
+        self.feed()
+        self.assertEqual(self.dog.owner_id, self.person.id)
+        self.assertLess(self.dog.hunger.value, 50)
+        self.assertEqual(self.dog.held_items.all, [])
+
+    def test_dog_follows_its_owner(self):
+        self.feed()
+        self.exit.at_traverse(self.person, self.room2)
+        self.assertEqual(self.dog.location, self.room2)
+
+    def test_unminded_dog_wanders_off(self):
+        self.assertTrue(self.dog.wander())
+        self.assertEqual(self.dog.location, self.room2)
+
+    def test_dog_stays_with_its_owner(self):
+        self.feed()
+        self.assertFalse(self.dog.wander())
+
+    def test_led_horse_does_not_wander(self):
+        horse = create_object("world.creatures.animals.Horse", key="horse", location=self.room1)
+        horse.led_by_id = self.person.id
+        self.assertFalse(horse.wander())
+        self.assertEqual(horse.location, self.room1)
+
+    def test_horse_does_not_follow_its_owner_unled(self):
+        horse = create_object("world.creatures.animals.Horse", key="horse", location=self.room1)
+        horse.owner_id = self.person.id
+        self.exit.at_traverse(self.person, self.room2)
+        self.assertEqual(horse.location, self.room1)

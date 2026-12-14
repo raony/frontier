@@ -49,6 +49,12 @@ class TestHoldableDisplay(HoldingTestCase):
         self.assertEqual(boots.get_numbered_name(1, self.holder, return_string=True), "a pair of boots ░")
         self.assertEqual(boots.get_numbered_name(3, self.holder, return_string=True), "three pairs of boots ░")
 
+    def test_plural_heaps(self):
+        berries = create_object("typeclasses.objects.Food", key="berries", location=self.room1)
+        berries.tags.add("plural", category="grammar")
+        self.assertEqual(berries.get_numbered_name(1, self.holder, return_string=True), "some berries ░")
+        self.assertEqual(berries.get_numbered_name(2, self.holder, return_string=True), "two heaps of berries ░")
+
     def test_held_item_shows_grip(self):
         self.holder.held_items.add(self.stick, ["right hand"])
         self.assertIn("(right hand)", self.stick.get_display_name(self.holder))

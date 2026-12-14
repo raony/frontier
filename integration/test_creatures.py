@@ -87,3 +87,16 @@ def test_riding_a_horse(make_player, admin, room):
 def test_cannot_ride_a_dog(player, admin, room):
     admin.create("world.creatures.animals.Dog", "dog", room)
     assert "You can't ride dog." in player.send("mount dog")
+
+
+def test_fed_dog_follows_its_new_owner(make_player, admin, room):
+    owner = make_player(room)
+    creek = admin.lit_room("Creek")
+    admin.exit("east", room, creek, "typeclasses.exits.EasyExit")
+    admin.create("world.creatures.animals.Dog", "dog", room)
+    admin.create("typeclasses.objects.Food", "meat", room)
+    owner.send("get meat")
+    given = owner.send("give meat to dog") + owner.read(quiet=0.5)
+    assert given.index("You give") < given.index("Dog wolfs down the meat.")
+    owner.send("east")
+    assert "dog" in owner.send("look")

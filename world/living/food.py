@@ -85,6 +85,11 @@ class FoodMixin:
         super().at_object_creation()
         self.tags.add("food", category=CATEGORY)
 
+    def at_give(self, giver, getter, **kwargs):
+        super().at_give(giver, getter, **kwargs)
+        if hasattr(getter, "at_fed"):
+            getter.at_fed(self, giver)
+
     def get_display_name(self, looker, **kwargs):
         name = super().get_display_name(looker, **kwargs)
         if self.food.eaten_percentage == 0:

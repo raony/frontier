@@ -10,7 +10,7 @@ with a location in the game world (like Characters, Rooms, Exits).
 
 from evennia.objects.objects import DefaultObject
 from evennia import AttributeProperty
-from world.utils import _INFLECT, is_pair
+from world.utils import _INFLECT, is_pair, is_plural
 from world.equipment.equipment import WearableMixin
 from world.equipment.holding import HoldableMixin
 from world.physical.volume import VolumeMixin
@@ -57,6 +57,9 @@ class ObjectParent:
         if is_pair(self):
             number = "a" if count == 1 else _INFLECT.number_to_words(count, threshold=12)
             names = (f"a pair of {bare}", f"{number} pairs of {bare}")
+        elif is_plural(self):
+            number = _INFLECT.number_to_words(count, threshold=12)
+            names = (f"some {bare}", f"{number} heaps of {bare}")
         else:
             names = super().get_numbered_name(count, looker, key=bare, **{k: v for k, v in kwargs.items() if k != "return_string"})
         singular, plural = (f"{name}{suffix}" for name in names)

@@ -249,3 +249,47 @@ class CmdPut(CarryCommand):
             mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "container": container},
             sound="You hear something move.",
         )
+
+
+class CmdGive(CarryCommand):
+    """Hand something you hold to someone.
+
+    Usage:
+      give <item> to <someone>
+      give <item> = <someone>
+    """
+
+    key = "give"
+    locks = "cmd:all()"
+    arg_regex = r"\s|$"
+
+    def func(self):
+        caller = self.caller
+        parts = re.split(r"\s+to\s+|\s*=\s*", self.args.strip(), maxsplit=1)
+        if len(parts) < 2 or not parts[0] or not parts[1]:
+            return caller.msg("Usage: give <item> to <someone>")
+        item_name, target_name = parts
+
+        item = caller.quiet_search(item_name, candidates=caller.contents)
+        if not item:
+            return caller.msg(f"You aren't holding {item_name}.")
+        if is_worn(item):
+            return caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
+
+        target = caller.quiet_search(target_name, candidates=caller.location.contents)
+        if not target:
+            return caller.msg(f"You don't see {target_name}.")
+        if target == caller:
+            return caller.msg(f"You keep {self.get_display_name(item)} to yourself.")
+        if not hasattr(target, "held_items"):
+            return caller.msg(f"{self.get_display_name(target)} can't take anything.")
+        if not item.at_pre_give(caller, target):
+            return
+        if not item.move_to(target, quiet=True, move_type="give"):
+            return caller.msg(f"You could not give {self.get_display_name(item)} to {self.get_display_name(target)}.")
+
+        self.send_room_message(
+            "$You() $conj(give) $obj(item) to $you(target).",
+            mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "target": target},
+        )
+        item.at_give(caller, target)

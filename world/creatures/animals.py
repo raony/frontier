@@ -3,13 +3,16 @@
 from evennia import AttributeProperty
 
 from .base import Creature
+from .behavior import AnimalBehaviourMixin
 
 
-class Dog(Creature):
+class Dog(AnimalBehaviourMixin, Creature):
     """Carries things in its mouth and gets hungry fast."""
 
     body_plan = "quadruped"
     stamina = 1.5
+    follows_owner = True
+    wanders = True
     default_weight = 25000
     need_rates = {"hunger": 0.5, "thirst": 1.6, "tiredness": 0.8}
     holding_strength = AttributeProperty(default=3000, category="holding")
@@ -18,12 +21,13 @@ class Dog(Creature):
     carry_capacity = AttributeProperty(default=8000, category="holding")
 
 
-class Horse(Creature):
+class Horse(AnimalBehaviourMixin, Creature):
     """Cannot pick things up, but carries a lot on its back."""
 
     body_plan = "equine"
     rideable = True
     stamina = 4.0
+    wanders = True
     default_weight = 500000
     need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.5}
     carry_capacity = AttributeProperty(default=100000, category="holding")

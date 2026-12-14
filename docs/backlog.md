@@ -3,8 +3,8 @@
 Working list for the maintainer. Top item is in progress. Remove items when done
 (the commit history keeps the record). See `docs/architecture.md` for the design.
 
-## Creatures (next)
-- Animal behaviour on their own: dogs following their owner unled, fetching, wandering.
+## Creatures
+- Throwing things, and dogs fetching them.
 
 ## Fire
 - Campfire warmth and cooking (needs a temperature system first).

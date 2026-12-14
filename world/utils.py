@@ -32,6 +32,15 @@ class DisplayNameWrapper:
     def __str__(self):
         return self.obj.get_display_name(None, **self.kwargs)
 
+    def __eq__(self, other):
+        """Compare equal to the wrapped object, so $you(key) still recognizes the receiver."""
+        if isinstance(other, DisplayNameWrapper):
+            return other.obj == self.obj
+        return other == self.obj
+
+    def __hash__(self):
+        return hash(self.obj)
+
 
 class Possessive:
     """Renders as 'your' to `owner` and as the owner's possessive pronoun to others.
@@ -56,8 +65,15 @@ def is_pair(obj) -> bool:
     return bool(obj is not None and (getattr(obj, "pair", False) or obj.tags.has("pair", category="grammar")))
 
 
+def is_plural(obj) -> bool:
+    """Plural-only heaps: berries, nuts, coins."""
+    return bool(obj is not None and obj.tags.has("plural", category="grammar"))
+
+
 def with_article(name: str, obj=None) -> str:
-    """'stick' -> 'a stick', 'apple' -> 'an apple', 'boots' -> 'a pair of boots'."""
+    """'stick' -> 'a stick', 'apple' -> 'an apple', 'boots' -> 'a pair of boots', 'berries' -> 'some berries'."""
     if is_pair(obj):
         return f"a pair of {name}"
+    if is_plural(obj):
+        return f"some {name}"
     return _INFLECT.an(name)
