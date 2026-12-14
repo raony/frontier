@@ -43,10 +43,10 @@ class TestEquipmentHandler(EquipmentTestCase):
             self.wearer.equipment.add(self.item("Item", "stick"))
 
     def test_unknown_wear_location(self):
-        saddle = self.item("WearableItem", "saddle")
-        saddle.wear_location = "back"
+        tail_ring = self.item("WearableItem", "tail ring")
+        tail_ring.wear_location = "tail"
         with self.assertRaises(CannotWearError):
-            self.wearer.equipment.add(saddle)
+            self.wearer.equipment.add(tail_ring)
 
     def test_wearing_releases_held_item(self):
         hat = self.item("HeadItem", "hat")

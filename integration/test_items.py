@@ -8,7 +8,7 @@ def test_get_and_drop(player, admin, room):
     assert "You pick up a stick" in player.send("get stick")
     assert "stick" in player.send("inventory")
     assert "You drop a stick" in player.send("drop stick")
-    assert "You are not carrying anything" in player.send("inventory")
+    assert "Right hand: nothing" in player.send("inventory")
 
 
 def test_others_see_item_pickup(make_player, admin, room):
@@ -24,7 +24,7 @@ def test_store_item_in_container(player, admin, room):
     admin.create("typeclasses.objects.ContainerItem", "backpack", room)
     player.send("get stick")
     player.send("get backpack")
-    assert "You store stick in backpack" in player.send("store stick=backpack")
+    assert "You put a stick in backpack." in player.send("store stick=backpack")
     assert "stick" in player.send("look backpack")
 
 
@@ -32,13 +32,13 @@ def test_equip_hat(player, admin, room):
     admin.create("typeclasses.objects.HeadItem", "hat", room)
     player.send("get hat")
     assert "You equip hat." in player.send("equip hat")
-    assert "hat ░ (head)" in player.send("inventory")
+    assert "a hat ░ (head)" in player.send("inventory")
 
 
 def test_equip_picks_up_item_from_floor(player, admin, room):
     admin.create("typeclasses.objects.HeadItem", "hat", room)
     assert "You equip hat." in player.send("wear hat")
-    assert "hat ░ (head)" in player.send("inventory")
+    assert "a hat ░ (head)" in player.send("inventory")
 
 
 def test_equip_twice(player, admin, room):
@@ -69,15 +69,15 @@ def test_equip_held_item_frees_hand(player, admin, room):
     player.send("hold hat")
     player.send("equip hat")
     inventory = player.send("inventory")
-    assert "(head)" in inventory
-    assert "right hand" not in inventory
+    assert "a hat ░ (head)" in inventory
+    assert "Right hand: nothing" in inventory
 
 
 def test_unequip_hat(player, admin, room):
     admin.create("typeclasses.objects.HeadItem", "hat", room)
     player.send("equip hat")
     assert "You take off hat." in player.send("unequip hat")
-    assert "(head)" not in player.send("inventory")
+    assert "Right hand: a hat ░" in player.send("inventory")
     admin.create("typeclasses.objects.HeadItem", "helmet", room)
     assert "You equip helmet." in player.send("equip helmet")
 
@@ -97,10 +97,12 @@ def test_others_see_equip(make_player, admin, room):
     assert f"{actor.name.capitalize()} equips hat." in watcher.read(quiet=0.5)
 
 
-def test_dropping_worn_item_unequips_it(player, admin, room):
+def test_cannot_drop_worn_item(player, admin, room):
     admin.create("typeclasses.objects.HeadItem", "hat", room)
     player.send("equip hat")
-    player.send("drop hat")
+    assert "You are wearing hat. Take it off first." in player.send("drop hat")
+    player.send("remove hat")
+    assert "You drop a hat." in player.send("drop hat")
     admin.create("typeclasses.objects.HeadItem", "helmet", room)
     assert "You equip helmet." in player.send("equip helmet")
 
@@ -108,14 +110,16 @@ def test_dropping_worn_item_unequips_it(player, admin, room):
 def test_hold_stick_in_dominant_hand(player, admin, room):
     admin.create("typeclasses.objects.Item", "stick", room)
     player.send("get stick")
-    assert "You hold stick in your right hand." in player.send("hold stick")
-    assert "stick ░ (right hand)" in player.send("inventory")
+    assert "You are already holding stick." in player.send("hold stick")
+    assert "You hold stick in your left hand." in player.send("hold/left stick")
+    assert "You hold stick in your right hand." in player.send("hold/right stick")
+    assert "Right hand: a stick ░" in player.send("inventory")
 
 
 def test_hold_picks_up_item_from_floor(player, admin, room):
     admin.create("typeclasses.objects.Item", "stick", room)
     assert "You hold stick in your right hand." in player.send("hold stick")
-    assert "stick ░ (right hand)" in player.send("inventory")
+    assert "Right hand: a stick ░" in player.send("inventory")
 
 
 def test_hold_second_item_uses_off_hand(player, admin, room):
@@ -128,7 +132,7 @@ def test_hold_second_item_uses_off_hand(player, admin, room):
 def test_hold_with_both_hands(player, admin, room):
     admin.create("typeclasses.objects.Item", "log", room)
     assert "You hold log with both hands" in player.send("hold/both log")
-    assert "log ░ (both hands)" in player.send("inventory")
+    assert "Both hands: a log ░" in player.send("inventory")
 
 
 def test_switching_held_item_to_both_hands(player, admin, room):

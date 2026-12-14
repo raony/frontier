@@ -10,5 +10,13 @@ Holding and wearing, both derived from the creature's body (`world/body`).
   `wear_location` (head, feet, ...); the body plan maps it to the wear slots it covers
   (feet -> left foot + right foot). Worn items on a lost part come off.
 - State lives on the item as tags: `held`/`holding_slot`, `equipped`/`equipment_slot`.
-- Commands (`commands/`): `hold[/left|right|main|off|both]`, `equip`/`wear`,
-  `unequip`/`remove`, in `EquipmentCmdSet`.
+- Hands first: there is no loose inventory. `get` takes an item into free grasping
+  parts (heavy items need several); anything else a creature receives (`give`,
+  builders) is grabbed the same way or falls to the ground (`HolderMixin.at_object_receive`).
+  Commands that place the item themselves move it with `move_type="hold"` or `"wear"`.
+- Containers carry the rest: `put <item> in <container>` (alias `store`, no container =
+  first carried container with room), `get <item> from <container>`. Wearable containers:
+  `Backpack` (back), `BeltPouch` (waist), `Trousers` (legs, pockets).
+- `drop` acts on hands (take worn items off first); `unequip` needs a free hand.
+- Commands (`commands/`): `get`, `drop`, `put`, `inventory`, `hold[/left|right|main|off|both]`,
+  `equip`/`wear`, `unequip`/`remove`, in `EquipmentCmdSet`.

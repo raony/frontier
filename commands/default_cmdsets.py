@@ -19,12 +19,11 @@ from .skills import CmdSkills, CmdCreateSkill, CmdSetSkill
 from .resources import CmdCreateResource
 from .time import CmdSetDateTime, CmdSetTime, CmdUptime
 from .gametime import CmdTime
-from .inventory import CmdInventory
 from world.body.commands import CmdRestoreBody, CmdSever
 from .external import CmdMakeExternal
 from .hex import CmdSetHex, CmdWeather
 from .weight import CmdSetWeight
-from world.physical.commands import CmdFill, CmdEmpty, CmdStore
+from world.physical.commands import CmdFill, CmdEmpty
 
 
 class CharacterCmdSet(default_cmds.CharacterCmdSet):
@@ -43,7 +42,6 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.remove(default_cmds.CmdTime)
         self.add(CmdUptime())
         self.add(CmdTime())
-        self.add(CmdInventory())
         self.add(CmdSever())
         self.add(CmdRestoreBody())
         self.add(CmdMakeExternal())
@@ -54,7 +52,6 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdSkills())
         self.add(CmdFill())
         self.add(CmdEmpty())
-        self.add(CmdStore())
 
 
 class AccountCmdSet(default_cmds.AccountCmdSet):

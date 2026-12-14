@@ -53,7 +53,7 @@ class Command(BaseCommand):
             # Auto-wrap objects in DisplayNameWrapper for command narration
             wrapped_mapping = {}
             for key, obj in mapping.items():
-                if hasattr(obj, 'get_display_name'):
+                if hasattr(obj, 'get_display_name') and not getattr(obj, 'is_display_wrapper', False):
                     wrapped_mapping[key] = DisplayNameWrapper(obj, command_narration=True)
                 else:
                     wrapped_mapping[key] = obj

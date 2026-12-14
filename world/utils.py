@@ -1,13 +1,28 @@
+import inflect
+
+_INFLECT = inflect.engine()
+
+
 def null_func(*args, **kwargs):
     pass
 
 class DisplayNameWrapper:
-    def __init__(self, obj, **kwargs):
+    """Fixes the get_display_name kwargs used when a message names `obj`.
+
+    `article=True` prefixes an indefinite article ('a stick ░'). Command
+    narration does not re-wrap objects that are already wrapped.
+    """
+
+    is_display_wrapper = True
+
+    def __init__(self, obj, article=False, **kwargs):
         self.obj = obj
+        self.article = article
         self.kwargs = kwargs
 
     def get_display_name(self, looker, **kwargs):
-        return self.obj.get_display_name(looker, **{**self.kwargs, **kwargs})
+        name = self.obj.get_display_name(looker, **{**kwargs, **self.kwargs})
+        return with_article(name) if self.article else name
 
 
 class Possessive:
@@ -16,6 +31,8 @@ class Possessive:
     Use it in msg_contents mappings: "$You() $conj(raise) $obj(own) hand."
     """
 
+    is_display_wrapper = True
+
     def __init__(self, owner):
         self.owner = owner
 
@@ -23,3 +40,9 @@ class Possessive:
         if looker == self.owner:
             return "your"
         return getattr(self.owner, "possessive_pronoun", None) or "its"
+
+
+
+def with_article(name: str) -> str:
+    """'stick' -> 'a stick', 'apple' -> 'an apple'."""
+    return _INFLECT.an(name)

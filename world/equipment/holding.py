@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import math
+
 from evennia import AttributeProperty
 from evennia.utils.utils import lazy_property
 
 from world.body import GRASP
 from world.equipment.commands import EquipmentCmdSet
+from world.equipment.exceptions import HandsFullError, TooHeavyError
 from world.utils import DisplayNameWrapper, null_func
 
 HOLDING = "holding"
 HOLDING_SLOT = "holding_slot"
+SELF_MANAGED_MOVES = ("hold", "wear")
 
 
 class HoldableMixin:
@@ -81,6 +85,31 @@ class HeldItemsHandler:
         if prefix == "off":
             return slots[1:2]
         return [slot for slot in slots if slot.startswith(prefix)][:1]
+
+    def slots_needed(self, item) -> int:
+        strength = self.holder.holding_strength
+        if strength <= 0:
+            return math.inf
+        return max(1, math.ceil(item.weight.total / strength))
+
+    def can_lift(self, item) -> bool:
+        return bool(self.slots) and self.slots_needed(item) <= len(self.slots)
+
+    def choose_slots(self, item) -> list[str]:
+        """Free grasping parts enough to hold `item`. Raises TooHeavyError or HandsFullError."""
+        if not self.can_lift(item):
+            raise TooHeavyError(item)
+        needed = self.slots_needed(item)
+        free = self.available_slots
+        if needed > len(free):
+            raise HandsFullError(item)
+        return free[:needed]
+
+    def grab(self, item) -> list[str]:
+        """Take an item the holder already carries into free grasping parts."""
+        slots = self.choose_slots(item)
+        self.add(item, slots)
+        return slots
 
     def is_holdable(self, item) -> bool:
         return item.tags.has("holdable", category=HOLDING)
@@ -162,6 +191,27 @@ class HolderMixin:
     def clear_cmdset(self):
         getattr(super(), "clear_cmdset", null_func)()
         self.cmdset.remove(EquipmentCmdSet)
+
+    def at_object_receive(self, moved_obj, source_location, move_type="move", **kwargs):
+        """Whatever a creature receives ends up in its hands, or falls to the ground.
+
+        Commands that place the item themselves (hold, wear) pass their own move_type.
+        """
+        super().at_object_receive(moved_obj, source_location, move_type=move_type, **kwargs)
+        if move_type in SELF_MANAGED_MOVES or not self.held_items.is_holdable(moved_obj):
+            return
+        if moved_obj in self.held_items.all or moved_obj.tags.has("equipped", category="equipment"):
+            return
+        try:
+            self.held_items.grab(moved_obj)
+        except (HandsFullError, TooHeavyError):
+            if self.location:
+                moved_obj.move_to(self.location, quiet=True, move_type="drop")
+                self.location.msg_contents(
+                    "$Your() $obj(item) falls to the ground.",
+                    from_obj=self,
+                    mapping={"item": DisplayNameWrapper(moved_obj, command_narration=True)},
+                )
 
     def at_pre_object_leave(self, obj, target_location, **kwargs):
         self.held_items.remove(obj)

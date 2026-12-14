@@ -104,4 +104,5 @@ class WearerMixin:
         for item in self.equipment.get_items_in_slots(lost_slots):
             self.equipment.remove(item)
             self.msg(f"{item.get_display_name(self, command_narration=True)} no longer fits you.")
+            self.at_object_receive(item, self, move_type="unwear")
         getattr(super(), "at_body_parts_lost", null_func)(parts)

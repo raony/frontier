@@ -13,7 +13,7 @@ def test_lost_hand_drops_held_item(make_player, admin, room):
     sever(admin, player, "left arm")
     assert f"{player.name.capitalize()}'s stick falls to the ground." in watcher.read(quiet=0.5)
     assert "stick" in player.send("look")
-    assert "You are not carrying anything." in player.send("inventory")
+    assert "stick" not in player.send("inventory")
 
 
 def test_one_handed_player_can_only_hold_one_item(player, admin, room):
@@ -37,7 +37,7 @@ def test_boots_need_both_feet(player, admin, room):
     player.send("wear boots")
     sever(admin, player, "right foot")
     assert "boots no longer fits you." in player.read(quiet=0.5)
-    assert "boots (feet)" not in player.send("inventory")
+    assert "Right hand: a boots" in player.send("inventory")
     assert "You can't wear boots without your feet." in player.send("wear boots")
 
 

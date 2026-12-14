@@ -115,9 +115,8 @@ class TestContainer(EvenniaTest):
 
     def test_container_default_properties(self):
         """Test Container default properties."""
-        self.assertEqual(self.container.container_capacity_default, 10)
-        self.assertEqual(self.container.container_weight_limit_default, 5000)
-        self.assertEqual(self.container.weight_default, 200)
+        self.assertEqual(self.container.container_capacity, 10)
+        self.assertEqual(self.container.container_weight_limit, 5000)
 
 
 class TestIsContainerFunction(EvenniaTest):

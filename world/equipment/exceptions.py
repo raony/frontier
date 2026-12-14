@@ -19,3 +19,15 @@ class AlreadyEquippedError(Exception):
     @property
     def worn(self):
         return self.args[0] if self.args else None
+
+
+class CannotGrabError(Exception):
+    """The holder cannot take the item in hand."""
+
+
+class HandsFullError(CannotGrabError):
+    """Not enough free grasping parts right now."""
+
+
+class TooHeavyError(CannotGrabError):
+    """Even every grasping part together cannot lift the item."""

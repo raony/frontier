@@ -32,14 +32,30 @@ class ObjectParent:
         """Name, then weight indicator, then state suffixes like '(right hand)'.
 
         Systems contribute through `get_display_weight` and `get_display_states`
-        instead of overriding this method. Command narration shows the bare name.
+        instead of overriding this method. Command narration shows the bare name;
+        `hide_states` keeps the weight indicator but drops the suffixes.
         """
         name = super().get_display_name(looker, **kwargs)
         if kwargs.get("command_narration"):
             return name
         weight = self.get_display_weight(looker, **kwargs)
-        states = "".join(f" ({state})" for state in self.get_display_states(looker, **kwargs))
+        states = ""
+        if not kwargs.get("hide_states"):
+            states = "".join(f" ({state})" for state in self.get_display_states(looker, **kwargs))
         return f"{name}{f' {weight}' if weight else ''}{states}"
+
+    def get_numbered_name(self, count, looker, **kwargs):
+        """Inflect the bare name ('two sticks'), then add the weight and state suffixes."""
+        if "key" in kwargs or kwargs.get("command_narration"):
+            return super().get_numbered_name(count, looker, **kwargs)
+        bare = self.get_display_name(looker, **{**kwargs, "command_narration": True})
+        full = self.get_display_name(looker, **kwargs)
+        suffix = full[len(bare):] if full.startswith(bare) else ""
+        names = super().get_numbered_name(count, looker, key=bare, **{k: v for k, v in kwargs.items() if k != "return_string"})
+        singular, plural = (f"{name}{suffix}" for name in names)
+        if kwargs.get("return_string"):
+            return singular if count == 1 else plural
+        return singular, plural
 
     def get_display_weight(self, looker, **kwargs) -> str:
         return ""
@@ -278,6 +294,24 @@ class HandsItem(WearableItem):
 
 
 class ContainerItem(ContainerMixin, Item):
-    container_capacity_default = 10
-    container_weight_limit_default = 5000
-    weight_default = 200
+    """A container carried in hand: a sack, a basket."""
+
+
+class Backpack(ContainerMixin, WearableItem):
+    wear_location = AttributeProperty(default="back", category="equipment")
+    container_capacity = AttributeProperty(default=12)
+    container_weight_limit = AttributeProperty(default=15000)
+
+
+class BeltPouch(ContainerMixin, WearableItem):
+    wear_location = AttributeProperty(default="waist", category="equipment")
+    container_capacity = AttributeProperty(default=3)
+    container_weight_limit = AttributeProperty(default=1000)
+
+
+class Trousers(ContainerMixin, WearableItem):
+    """Worn on the legs; the pockets hold a couple of small things."""
+
+    wear_location = AttributeProperty(default="legs", category="equipment")
+    container_capacity = AttributeProperty(default=2)
+    container_weight_limit = AttributeProperty(default=500)

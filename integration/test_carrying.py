@@ -1,0 +1,94 @@
+"""Hands first: picking up fills hands, containers hold the rest."""
+
+
+def test_picking_up_fills_hands(player, admin, room):
+    for key in ("stick", "stone", "twig"):
+        admin.create("typeclasses.objects.Item", key, room)
+    assert "You pick up a stick ░." in player.send("get stick")
+    assert "You pick up a stone ░." in player.send("get stone")
+    assert "Your hands are full." in player.send("get twig")
+    inventory = player.send("inventory")
+    assert "Right hand: a stick ░" in inventory
+    assert "Left hand: a stone ░" in inventory
+
+
+def test_heavy_item_takes_both_hands(player, admin, room):
+    log = admin.create("typeclasses.objects.Item", "log", room)
+    admin.py(f"{admin.obj(log)}.weight.value = 15000")
+    assert "You pick up a log ▒." in player.send("get log")
+    assert "Both hands: a log ▒" in player.send("inventory")
+
+
+def test_too_heavy_to_lift(player, admin, room):
+    boulder = admin.create("typeclasses.objects.Item", "boulder", room)
+    admin.py(f"{admin.obj(boulder)}.weight.value = 50000")
+    assert "boulder is too heavy for you to lift." in player.send("get boulder")
+
+
+def test_backpack_frees_hands(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    for key in ("stick", "stone", "twig"):
+        admin.create("typeclasses.objects.Item", key, room)
+    assert "You equip backpack." in player.send("wear backpack")
+    player.send("get stick")
+    assert "You put a stick in backpack." in player.send("put stick in backpack")
+    assert "You put a stone in backpack." in player.send("put stone")
+    player.send("get twig")
+    inventory = player.send("inventory")
+    assert "a backpack ░ (back)\n    a stick ░\n    a stone ░" in inventory
+    assert "Right hand: a twig ░" in inventory
+
+
+def test_take_out_of_container(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    admin.create("typeclasses.objects.Food", "apple", room)
+    player.send("wear backpack")
+    player.send("put apple in backpack")
+    assert "You take an apple ░ out of backpack." in player.send("get apple from backpack")
+    assert "Right hand: an apple ░" in player.send("inventory")
+    assert "There is no apple in backpack." in player.send("get apple from backpack")
+
+
+def test_trouser_pockets_are_small(player, admin, room):
+    admin.create("typeclasses.objects.Trousers", "trousers", room)
+    for key in ("pebble", "coin", "button"):
+        admin.create("typeclasses.objects.Item", key, room)
+    player.send("wear trousers")
+    player.send("put pebble in trousers")
+    player.send("put coin in trousers")
+    assert "trousers is full." in player.send("put button in trousers")
+
+
+def test_nowhere_to_put(player, admin, room):
+    admin.create("typeclasses.objects.Item", "stick", room)
+    player.send("get stick")
+    assert "You have nowhere to put stick." in player.send("put stick")
+
+
+def test_cannot_put_container_in_itself(player, admin, room):
+    admin.create("typeclasses.objects.ContainerItem", "sack", room)
+    player.send("get sack")
+    assert "You can't put sack inside itself." in player.send("put sack in sack")
+
+
+def test_taking_off_needs_a_free_hand(player, admin, room):
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    admin.create("typeclasses.objects.Item", "stick", room)
+    admin.create("typeclasses.objects.Item", "stone", room)
+    player.send("wear hat")
+    player.send("get stick")
+    player.send("get stone")
+    assert "You need a free hand to take off hat." in player.send("remove hat")
+
+
+def test_given_item_falls_when_hands_are_full(make_player, admin, room):
+    giver = make_player(room)
+    receiver = make_player(room)
+    for key in ("stick", "stone", "apple"):
+        admin.create("typeclasses.objects.Item", key, room)
+    receiver.send("get stick")
+    receiver.send("get stone")
+    giver.send("get apple")
+    giver.send(f"give apple to {receiver.name}")
+    assert "apple falls to the ground." in receiver.read(quiet=0.5)
+    assert "apple" in receiver.send("look")

@@ -1,7 +1,12 @@
 """Equip and unequip wearable items."""
 
 from commands.command import Command
-from world.equipment.exceptions import AlreadyEquippedError, CannotWearError, MissingBodyPartError
+from world.equipment.exceptions import (
+    AlreadyEquippedError,
+    CannotGrabError,
+    CannotWearError,
+    MissingBodyPartError,
+)
 
 
 class CmdEquip(Command):
@@ -44,7 +49,7 @@ class CmdEquip(Command):
         if item.location != caller:
             if not item.access(caller, "get"):
                 return caller.msg(f"You can't pick up {self.get_display_name(item)}.")
-            item.move_to(caller, quiet=True)
+            item.move_to(caller, quiet=True, move_type="wear")
 
         try:
             caller.equipment.add(item)
@@ -57,7 +62,7 @@ class CmdEquip(Command):
 
 
 class CmdUnequip(Command):
-    """Take off a worn item.
+    """Take off a worn item. It ends up in your hand.
 
     Usage:
       unequip <item>
@@ -82,5 +87,11 @@ class CmdUnequip(Command):
         if not item or item not in caller.equipment.all:
             return caller.msg(f"You are not wearing {item_name}.")
 
+        try:
+            slots = caller.held_items.choose_slots(item)
+        except CannotGrabError:
+            return caller.msg(f"You need a free hand to take off {self.get_display_name(item)}.")
+
         caller.equipment.remove(item)
+        caller.held_items.add(item, slots)
         self.send_room_message("$You() $conj(take) off $obj(item).", mapping={"item": item})

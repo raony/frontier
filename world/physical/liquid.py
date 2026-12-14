@@ -1,5 +1,5 @@
 from evennia import AttributeProperty, create_object
-from typeclasses.objects import Object
+from typeclasses.objects import Item, Object
 
 class Water(Object):
     type = AttributeProperty(default="water", category="physical")
@@ -73,7 +73,7 @@ class LiquidContainerMixin:
                 return content
         return None
 
-class LiquidContainer(LiquidContainerMixin, Object):
+class LiquidContainer(LiquidContainerMixin, Item):
     liquid_capacity = AttributeProperty(default=1000, category="physical")
 
     def get_display_name(self, looker, **kwargs):

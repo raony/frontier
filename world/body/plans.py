@@ -7,7 +7,7 @@ from .parts import EAT, GRASP, HEAR, SEE, WALK, BodyPart, BodyPlan
 HUMANOID = BodyPlan(
     key="humanoid",
     parts=(
-        BodyPart("torso", capabilities=frozenset(), wear_slots=("torso", "waist"), vital=True),
+        BodyPart("torso", wear_slots=("torso", "waist", "back"), vital=True),
         BodyPart("head", attached_to="torso", capabilities=frozenset({SEE, HEAR, EAT}), wear_slots=("head",), vital=True),
         BodyPart("left arm", attached_to="torso", wear_slots=("left arm",)),
         BodyPart("right arm", attached_to="torso", wear_slots=("right arm",)),
@@ -22,6 +22,7 @@ HUMANOID = BodyPlan(
         "head": ("head",),
         "body": ("torso",),
         "waist": ("waist",),
+        "back": ("back",),
         "legs": ("left leg", "right leg"),
         "hands": ("left hand", "right hand"),
         "feet": ("left foot", "right foot"),

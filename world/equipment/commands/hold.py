@@ -1,4 +1,5 @@
 from commands.command import Command
+from world.equipment.exceptions import HandsFullError, TooHeavyError
 from world.utils import Possessive
 
 
@@ -45,12 +46,13 @@ class CmdHold(Command):
             return caller.msg(f"You can't hold {self.get_display_name(item)}.")
 
         if not slot_keys:
-            current_slots = held_items.get_slots_for(item)
-            if current_slots:
-                slot_keys = current_slots[:1]
-            elif held_items.next_available_slot:
-                slot_keys = [held_items.next_available_slot]
-            else:
+            slot_keys = held_items.get_slots_for(item)
+        if not slot_keys:
+            try:
+                slot_keys = held_items.choose_slots(item)
+            except TooHeavyError:
+                return caller.msg(f"{self.get_display_name(item)} is too heavy for you to hold.")
+            except HandsFullError:
                 return caller.msg("You have no free hands.")
 
         if held_items.is_too_heavy(item, slot_keys):
@@ -65,7 +67,7 @@ class CmdHold(Command):
         if item.location != caller:
             if not item.access(caller, "get"):
                 return caller.msg(f"You can't pick up {self.get_display_name(item)}.")
-            item.move_to(caller, quiet=True)
+            item.move_to(caller, quiet=True, move_type="hold")
 
         if hasattr(caller, "equipment"):
             caller.equipment.remove(item)

@@ -12,8 +12,10 @@ class HoldingTestCase(EvenniaTest):
         self.stick = self.item("stick", 500)
 
     def item(self, key, weight=100):
-        item = create_object("typeclasses.objects.Item", key=key, location=self.holder)
+        """An item the holder carries but does not hold yet."""
+        item = create_object("typeclasses.objects.Item", key=key, location=self.room1)
         item.weight.value = weight
+        item.move_to(self.holder, quiet=True, move_type="hold")
         return item
 
 
@@ -37,6 +39,10 @@ class TestHoldableDisplay(HoldingTestCase):
         name = self.stick.get_display_name(self.holder, command_narration=True)
         self.assertNotIn("░", name)
         self.assertNotIn("right hand", name)
+
+    def test_plural_inflects_name_before_weight(self):
+        self.assertEqual(self.stick.get_numbered_name(2, self.holder, return_string=True), "two sticks ░")
+        self.assertEqual(self.stick.get_numbered_name(1, self.holder, return_string=True), "a stick ░")
 
     def test_held_item_shows_grip(self):
         self.holder.held_items.add(self.stick, ["right hand"])
@@ -103,3 +109,36 @@ class TestLosingHands(HoldingTestCase):
         self.holder.held_items.add(log, ["right hand", "left hand"])
         self.holder.body.lose("right hand")
         self.assertEqual(log.location, self.room1)
+
+
+class TestReceivingItems(HoldingTestCase):
+    def receive(self, key, weight=100):
+        item = create_object("typeclasses.objects.Item", key=key, location=self.room1)
+        item.weight.value = weight
+        item.move_to(self.holder, quiet=True)
+        return item
+
+    def test_received_item_goes_to_a_free_hand(self):
+        stone = self.receive("stone")
+        self.assertEqual(self.holder.held_items.get_slots_for(stone), ["right hand"])
+
+    def test_heavy_item_takes_both_hands(self):
+        self.stick.move_to(self.room1, quiet=True)
+        log = self.receive("log", 1500)
+        self.assertEqual(self.holder.held_items.describe(log), "both hands")
+
+    def test_received_item_falls_when_hands_are_full(self):
+        self.receive("stone")
+        self.receive("pebble")
+        rock = self.receive("rock")
+        self.assertEqual(rock.location, self.room1)
+
+    def test_choose_slots_errors(self):
+        from world.equipment import HandsFullError, TooHeavyError
+
+        with self.assertRaises(TooHeavyError):
+            self.holder.held_items.choose_slots(self.item("boulder", 5000))
+        self.receive("stone")
+        self.receive("pebble")
+        with self.assertRaises(HandsFullError):
+            self.holder.held_items.choose_slots(self.item("twig", 10))
