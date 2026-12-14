@@ -136,6 +136,7 @@ def mud_server():
 def admin_session(mud_server):
     client = mud_server.connect()
     client.login(ADMIN_USER, ADMIN_PASSWORD)
+    client.send("@settime 12:00", expect="It is now")
     yield client
     client.quit()
 
@@ -175,10 +176,15 @@ class Admin:
         )
 
     def lit_room(self, key: str) -> str:
-        """Create an outdoor room that is always bright enough to see in."""
-        dbref = self.eval(f"evennia.create_object('typeclasses.rooms.ExternalRoom', key='{key}').dbref")
-        self.py(f"evennia.search_object('{dbref}')[0].light")
-        return dbref
+        """Create an outdoor room, lit by the sun (the session clock is kept at noon)."""
+        return self.eval(f"evennia.create_object('typeclasses.rooms.ExternalRoom', key='{key}').dbref")
+
+    def dark_room(self, key: str) -> str:
+        """Create an indoor room with no light."""
+        return self.eval(f"evennia.create_object('typeclasses.rooms.Room', key='{key}').dbref")
+
+    def set_time(self, clock: str) -> str:
+        return self.run(f"@settime {clock}", expect="It is now|must|Use")
 
     def exit(self, key: str, source: str, destination: str, typeclass: str = "typeclasses.exits.Exit") -> str:
         """Create a one-way exit and return its dbref."""
@@ -198,6 +204,13 @@ class Admin:
 @pytest.fixture
 def admin(admin_session):
     return Admin(admin_session)
+
+
+@pytest.fixture
+def clock(admin):
+    """Lets a test move the game clock; noon is restored afterwards."""
+    yield admin
+    admin.set_time("12:00")
 
 
 _counter = itertools.count(1)

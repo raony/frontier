@@ -187,6 +187,7 @@ class MetabolismScript(DefaultScript):
         """Called once when first created."""
         self.key = "metabolism_script"
         self.persistent = True
+        self.start_delay = True
         self.interval = self.obj.metabolism_interval
 
     def at_repeat(self):

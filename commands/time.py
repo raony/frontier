@@ -1,104 +1,73 @@
-"""Builder commands to set in-game date/time using custom gametime.
-
-Usage:
-  @setdatetime YYYY-MM-DD HH:mm:SS   # set current in-game datetime
-  @settime HH:mm:SS                  # set current in-game time (same day)
-
-Requires Builder permission. These adjust TIME_GAME_EPOCH and reload the server
-so the new in-game time takes effect immediately under the custom calendar.
-"""
+"""Builder commands to inspect and set the in-game clock."""
 
 from __future__ import annotations
 
-from datetime import datetime
-import time
-
-from evennia.commands.default.muxcommand import MuxCommand
-import os
 import re
-from django.conf import settings
-from evennia.contrib.base_systems import custom_gametime
-from evennia.utils import gametime as std_gametime
-from world.time_service import GameTimeService
+
+from evennia.commands.default.system import CmdTime as EvenniaCmdTime
+
+from commands.command import Command
+from world import gameclock
+
+TIME_RE = re.compile(r"^(\d{1,2}):(\d{2})(?::(\d{2}))?$")
+DATE_RE = re.compile(r"^(\d+)-(\d{1,2})-(\d{1,2})$")
 
 
-class CmdSetDateTime(MuxCommand):
-    """Set the current in-game date and time (Builder-only).
+def parse_time(text: str) -> tuple[int, int, int]:
+    match = TIME_RE.match(text.strip())
+    if not match:
+        raise ValueError("Use HH:MM or HH:MM:SS.")
+    hour, minute, second = match.groups()
+    return int(hour), int(minute), int(second or 0)
 
-    Syntax:
-      @setdatetime YYYY-MM-DD HH:mm:SS
+
+class CmdSetDateTime(Command):
+    """Show or set the in-game date and time.
+
+    Usage:
+      @setdatetime
+      @setdatetime <year>-<month>-<day> <HH:MM[:SS]>
+
+    Months and days start at 1. The calendar has 12 months of 30 days.
+
+    Examples:
+      @setdatetime 1-3-15 06:00
     """
 
     key = "@setdatetime"
-    switch_options = ("debug",)
-    # Always operate in the custom calendar defined by TIME_UNITS
     locks = "cmd:perm(Builder)"
     help_category = "Building"
 
     def func(self):
         caller = self.caller
         args = self.args.strip()
+
         if not args:
-            caller.msg("Usage: @setdatetime YYYY-MM-DD HH:mm:SS")
-            return
+            return caller.msg(f"It is {gameclock.now()}.")
+
+        parts = args.split()
+        date_match = DATE_RE.match(parts[0])
+        if len(parts) != 2 or not date_match:
+            return caller.msg("Usage: @setdatetime <year>-<month>-<day> <HH:MM[:SS]>")
+
         try:
-            dt = datetime.strptime(args, "%Y-%m-%d %H:%M:%S")
-        except ValueError:
-            caller.msg("Invalid format. Use YYYY-MM-DD HH:mm:SS")
-            return
+            hour, minute, second = parse_time(parts[1])
+            year, month, day = (int(value) for value in date_match.groups())
+            gameclock.set_now(gameclock.GameDateTime(year, month, day, hour, minute, second))
+        except ValueError as err:
+            return caller.msg(str(err))
 
-        # Persist by updating TIME_GAME_EPOCH in settings.py and reloading.
-        # Compute epoch directly from desired Gregorian datetime and current real time:
-        #   game_now = TIME_GAME_EPOCH + real_elapsed * TIME_FACTOR
-        # We want: game_now == desired_dt -> TIME_GAME_EPOCH = desired - real_elapsed * TIME_FACTOR
-        try:
-            # Prefer runtime-based anchoring for accuracy across reloads
-            svc = GameTimeService(settings=settings, now_provider=time.time)
-            epoch = svc.compute_epoch_from_desired_using_runtime(dt)
-            game_dir = getattr(settings, "GAME_DIR", ".")
-            settings_path = os.path.join(game_dir, "server", "conf", "settings.py")
-
-            with open(settings_path, "r", encoding="utf-8") as f:
-                content = f.read()
-
-            if re.search(r"^\s*TIME_GAME_EPOCH\s*=", content, flags=re.M):
-                new_content = re.sub(
-                    r"^\s*TIME_GAME_EPOCH\s*=.*$",
-                    f"TIME_GAME_EPOCH = {epoch}",
-                    content,
-                    flags=re.M,
-                )
-            else:
-                new_content = content.rstrip() + f"\n\nTIME_GAME_EPOCH = {epoch}\n"
-
-            with open(settings_path, "w", encoding="utf-8") as f:
-                f.write(new_content)
-
-            if "debug" in (self.switches or ()):  # optional diagnostics
-                from evennia.utils import gametime as std_gametime
-                tf = getattr(settings, 'TIME_FACTOR', 1.0)
-                runtime = std_gametime.runtime()
-                caller.msg(
-                    "setdatetime debug (runtime-based):\n"
-                    f"  time_factor: {tf}\n"
-                    f"  runtime_seconds: {runtime}\n"
-                    f"  desired_unix: {int(dt.timestamp())}\n"
-                    f"  new_epoch(int): {epoch}"
-                )
-
-            caller.msg(f"In-game time set to {dt:%Y-%m-%d %H:%M:%S}. Reloading server ...")
-            # Use in-game reload command to apply new settings
-            self.caller.execute_cmd("@reload")
-        except Exception as err:
-            caller.msg(f"Failed to set game time: {err}")
-            return
+        caller.msg(f"It is now {gameclock.now()}.")
 
 
-class CmdSetTime(MuxCommand):
-    """Set the current in-game time (same day) (Builder-only).
+class CmdSetTime(Command):
+    """Set the in-game time of day, keeping the current date.
 
-    Syntax:
-      @settime HH:mm:SS
+    Usage:
+      @settime <HH:MM[:SS]>
+
+    Examples:
+      @settime 05:30
     """
 
     key = "@settime"
@@ -107,62 +76,25 @@ class CmdSetTime(MuxCommand):
 
     def func(self):
         caller = self.caller
-        args = self.args.strip()
-        if not args:
-            caller.msg("Usage: @settime HH:mm:SS")
-            return
+
+        if not self.args.strip():
+            return caller.msg("Usage: @settime <HH:MM[:SS]>")
+
         try:
-            # Parse only time; we'll combine with current in-game date
-            t_only = datetime.strptime(args, "%H:%M:%S").time()
-        except ValueError:
-            caller.msg("Invalid format. Use HH:mm:SS")
-            return
+            gameclock.set_time_of_day(*parse_time(self.args))
+        except ValueError as err:
+            return caller.msg(str(err))
 
-        # Compute epoch delta using custom calendar (keep same date)
-        try:
-            cy, cmon, cday, chr_, cmin, csec = custom_gametime.custom_gametime(absolute=True)
-            svc = GameTimeService(settings=settings, now_provider=time.time)
-            # Adjust epoch by game-seconds difference directly
-            delta_epoch_game_seconds = svc.compute_epoch_shift_same_day_time(
-                (cy, cmon, cday, chr_, cmin, csec),
-                (t_only.hour, t_only.minute, t_only.second),
-            )
-            current_epoch = int(getattr(settings, "TIME_GAME_EPOCH", 0) or 0)
-            epoch = current_epoch + delta_epoch_game_seconds
+        caller.msg(f"It is now {gameclock.now()}.")
 
-            game_dir = getattr(settings, "GAME_DIR", ".")
-            settings_path = os.path.join(game_dir, "server", "conf", "settings.py")
 
-            with open(settings_path, "r", encoding="utf-8") as f:
-                content = f.read()
+class CmdUptime(EvenniaCmdTime):
+    """Show server uptime and the raw game time statistics.
 
-            if re.search(r"^\s*TIME_GAME_EPOCH\s*=", content, flags=re.M):
-                new_content = re.sub(
-                    r"^\s*TIME_GAME_EPOCH\s*=.*$",
-                    f"TIME_GAME_EPOCH = {epoch}",
-                    content,
-                    flags=re.M,
-                )
-            else:
-                new_content = content.rstrip() + f"\n\nTIME_GAME_EPOCH = {epoch}\n"
+    Usage:
+      @uptime
+    """
 
-            with open(settings_path, "w", encoding="utf-8") as f:
-                f.write(new_content)
-
-            # Remove scheduled sunrise/sunset so they reschedule cleanly after reload
-            from evennia.scripts.models import ScriptDB as _ScriptDB
-            for key in ("at sunrise", "at sunset"):
-                try:
-                    for scr in _ScriptDB.objects.filter(db_key=key):
-                        scr.stop()
-                        scr.delete()
-                except Exception:
-                    pass
-
-            caller.msg(
-                f"In-game time set to {t_only.strftime('%H:%M:%S')} (same day). Reloading server ..."
-            )
-            self.caller.execute_cmd("@reload")
-        except Exception as err:
-            caller.msg(f"Failed to set time: {err}")
-            return
+    key = "@uptime"
+    aliases = []
+    locks = "cmd:perm(Builder)"

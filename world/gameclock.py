@@ -1,0 +1,138 @@
+"""The in-game clock and calendar.
+
+Game time is derived from Evennia's server runtime:
+
+    game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
+
+`runtime` only advances while the server is running, so the world is frozen
+while it is down. The calendar comes from `settings.TIME_UNITS` (30-day months,
+12-month years). Months and days are 1-based for display and input.
+
+Setting the clock shifts Evennia's persistent `gametime_offset` instead of
+editing settings, so the change applies immediately and survives reloads.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+from django.conf import settings
+from evennia.server.models import ServerConfig
+from evennia.utils import gametime
+
+
+def _units() -> dict[str, int]:
+    return settings.TIME_UNITS
+
+
+@dataclass(frozen=True)
+class GameDateTime:
+    year: int
+    month: int
+    day: int
+    hour: int
+    minute: int
+    second: int
+
+    def __str__(self) -> str:
+        return (
+            f"Year {self.year}, month {self.month}, day {self.day}, "
+            f"{self.hour:02}:{self.minute:02}:{self.second:02}"
+        )
+
+    @property
+    def fractional_hour(self) -> float:
+        return self.hour + self.minute / 60 + self.second / 3600
+
+    def to_seconds(self) -> int:
+        units = _units()
+        return (
+            self.year * units["year"]
+            + (self.month - 1) * units["month"]
+            + (self.day - 1) * units["day"]
+            + self.hour * units["hour"]
+            + self.minute * units["min"]
+            + self.second
+        )
+
+    @classmethod
+    def from_seconds(cls, seconds: float) -> "GameDateTime":
+        units = _units()
+        remaining = math.floor(round(seconds, 6))
+        year, remaining = divmod(remaining, units["year"])
+        month, remaining = divmod(remaining, units["month"])
+        day, remaining = divmod(remaining, units["day"])
+        hour, remaining = divmod(remaining, units["hour"])
+        minute, second = divmod(remaining, units["min"])
+        return cls(year, month + 1, day + 1, hour, minute, second)
+
+    def validate(self) -> None:
+        units = _units()
+        months_per_year = units["year"] // units["month"]
+        days_per_month = units["month"] // units["day"]
+        if self.year < 0:
+            raise ValueError("Year must not be negative.")
+        if not 1 <= self.month <= months_per_year:
+            raise ValueError(f"Month must be between 1 and {months_per_year}.")
+        if not 1 <= self.day <= days_per_month:
+            raise ValueError(f"Day must be between 1 and {days_per_month}.")
+        if not (0 <= self.hour < 24 and 0 <= self.minute < 60 and 0 <= self.second < 60):
+            raise ValueError("Time must be between 00:00:00 and 23:59:59.")
+
+
+def now() -> GameDateTime:
+    """The current in-game date and time."""
+    return GameDateTime.from_seconds(gametime.gametime(absolute=True))
+
+
+def set_now(target: GameDateTime) -> None:
+    """Move the clock so the current in-game time becomes `target`."""
+    target.validate()
+    delta_game_seconds = target.to_seconds() - gametime.gametime(absolute=True)
+    offset = gametime.GAME_TIME_OFFSET - delta_game_seconds / settings.TIME_FACTOR
+    gametime.GAME_TIME_OFFSET = offset
+    ServerConfig.objects.conf("gametime_offset", offset)
+
+    from world.ingame_time import start_time_events
+
+    start_time_events()
+
+
+def set_time_of_day(hour: int, minute: int = 0, second: int = 0) -> None:
+    """Change the time of day, keeping the current date."""
+    current = now()
+    set_now(GameDateTime(current.year, current.month, current.day, hour, minute, second))
+
+
+DAWN_START_HOUR = 5
+DAWN_END_HOUR = 7
+DUSK_START_HOUR = 18
+DUSK_END_HOUR = 20
+
+
+def sunlight_level(at: GameDateTime | None = None) -> int:
+    """Sunlight from 0 (night) to 100 (day), ramping linearly at dawn and dusk."""
+    hour = (at or now()).fractional_hour
+    if hour < DAWN_START_HOUR or hour >= DUSK_END_HOUR:
+        return 0
+    if hour < DAWN_END_HOUR:
+        return round(100 * (hour - DAWN_START_HOUR) / (DAWN_END_HOUR - DAWN_START_HOUR))
+    if hour >= DUSK_START_HOUR:
+        return round(100 * (DUSK_END_HOUR - hour) / (DUSK_END_HOUR - DUSK_START_HOUR))
+    return 100
+
+
+def describe_sun(at: GameDateTime | None = None) -> str:
+    hour = (at or now()).hour
+    if hour < DAWN_START_HOUR or hour >= DUSK_END_HOUR:
+        return "The sun is below the horizon."
+    if hour < DAWN_END_HOUR:
+        return "The sun is rising over the eastern horizon."
+    if hour < 10:
+        return "The sun hangs low in the morning sky."
+    if hour < 14:
+        return "The sun stands high overhead."
+    if hour < DUSK_START_HOUR:
+        return "The sun drifts west in the afternoon."
+    return "The sun is setting beyond the western horizon."

@@ -1,0 +1,75 @@
+"""The in-game clock: telling time, day and night, scheduled events."""
+
+import re
+import time
+
+
+
+def current_clock(admin) -> str:
+    return re.search(r"It is (Year .*?)\.", admin.run("@setdatetime", expect=r"It is Year")).group(1)
+
+
+def test_time_outdoors_at_noon(player):
+    assert "The sun stands high overhead." in player.send("time")
+
+
+def test_time_indoors(make_player, admin):
+    cellar = admin.dark_room("Cellar")
+    player = make_player(cellar)
+    assert "You can't see the sky from here." in player.send("time")
+
+
+def test_night_falls_outdoors(player, clock):
+    clock.set_time("23:00")
+    assert "It's too dark to see anything." in player.send("look")
+    assert "The sun is below the horizon." in player.send("time")
+    clock.set_time("12:00")
+    assert "Room test_night_falls_outdoors" in player.send("look")
+
+
+def test_settime_keeps_date_and_rejects_garbage(clock):
+    clock.run("@setdatetime 3-5-7 10:00", expect="It is now")
+    assert "Year 3, month 5, day 7, 21:30" in clock.set_time("21:30")
+    assert "Time must be between" in clock.set_time("25:00")
+    assert "Use HH:MM or HH:MM:SS." in clock.set_time("noon")
+
+
+def test_clock_runs_six_times_faster_than_real_time(clock):
+    clock.set_time("12:00:00")
+    time.sleep(5)
+    seconds = int(current_clock(clock)[-2:])
+    assert 28 <= seconds <= 36
+
+
+def test_sunrise_is_announced_outdoors(player, clock):
+    clock.set_time("05:59:54")
+    assert "The sun rises from the eastern horizon." in player.read(expect="The sun rises", timeout=8)
+
+
+def test_sunset_is_not_heard_indoors(make_player, clock):
+    player = make_player(clock.dark_room("Cellar"))
+    clock.set_time("18:59:54")
+    time.sleep(3)
+    assert "The sun sets" not in player.read(quiet=0.5)
+
+
+def test_clock_survives_server_reload(mud_server, clock):
+    clock.run("@setdatetime 7-8-9 10:00", expect="It is now")
+    reload = mud_server.evennia("reload")
+    assert reload.returncode == 0, reload.stdout + reload.stderr
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        time.sleep(1)
+        output = clock.run("@setdatetime", quiet=0.5)
+        if "It is Year" in output:
+            break
+    assert "Year 7, month 8, day 9, 10:0" in current_clock(clock)
+
+
+def test_metabolism_ticks_with_time(player, admin):
+    character = admin.obj(player.dbref)
+    admin.py(f"{character}.scripts.get('metabolism_script')[0].start(interval=1, force_restart=True)")
+    before = float(admin.eval(f"{character}.thirst.value"))
+    time.sleep(3.5)
+    after = float(admin.eval(f"{character}.thirst.value"))
+    assert after >= before + 1.4 * 2

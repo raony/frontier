@@ -39,25 +39,11 @@ SERVERNAME = "frontier"
 
 
 ######################################################################
-# Settings given in secret_settings.py override those in this file.
-######################################################################
-try:
-    from server.conf.secret_settings import *
-except ImportError:
-    print("secret_settings.py file not found or failed to import.")
-
-######################################################################
-# Game time configuration
+# Game time configuration (see world/gameclock.py)
 ######################################################################
 
-# In-game time runs 6× faster than real time (1 real hour = 6 in-game hours)
 TIME_FACTOR = 6.0
 
-# Optional: Define a custom epoch for game time (None uses real epoch)
-# TIME_GAME_EPOCH = None
-
-# Enable custom gametime calendar (Evennia contrib) — example Shire-like calendar
-# Adjust as needed. Units must be multiples of the previous one.
 TIME_UNITS = {
     "sec": 1,
     "min": 60,
@@ -66,4 +52,14 @@ TIME_UNITS = {
     "month": 60 * 60 * 24 * 30,
     "year": 60 * 60 * 24 * 30 * 12,
 }
-TIME_GAME_EPOCH = 1753557050
+
+TIME_GAME_EPOCH = TIME_UNITS["year"] + 6 * TIME_UNITS["hour"]
+
+
+######################################################################
+# Settings given in secret_settings.py override those in this file.
+######################################################################
+try:
+    from server.conf.secret_settings import *
+except ImportError:
+    print("secret_settings.py file not found or failed to import.")

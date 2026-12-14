@@ -1,0 +1,51 @@
+# Game Time
+
+All clock logic lives in `world/gameclock.py`. Do not call Evennia's `gametime` or
+`custom_gametime` directly from game code.
+
+## Model
+
+```
+game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
+```
+
+- `runtime` is Evennia's accumulated server uptime. It persists across reloads and
+  restarts and does **not** advance while the server is down, so the world freezes.
+- `TIME_FACTOR = 6`: one real hour is six game hours; a game day lasts four real hours.
+- Calendar (`settings.TIME_UNITS`): 60 s minutes, 60 min hours, 24 h days, 30-day
+  months, 12-month years. Months and days are 1-based in `GameDateTime`.
+- `TIME_GAME_EPOCH` is year 1, month 1, day 1, 06:00.
+- `gametime_offset` is stored in Evennia's `ServerConfig`. Setting the clock only moves
+  this offset, so it applies immediately, needs no reload and survives restarts.
+  Never edit `TIME_GAME_EPOCH` to change the current time.
+
+## API
+
+- `gameclock.now() -> GameDateTime`
+- `gameclock.set_now(GameDateTime(...))`, `gameclock.set_time_of_day(h, m, s)`: also
+  reschedule the sunrise/sunset events, whose timers depend on the current time.
+- `gameclock.sunlight_level()`: 0 at night, 100 by day, linear ramps 05-07 and 18-20.
+- `gameclock.describe_sun()`
+
+## What depends on the clock
+
+- `ExternalRoom` is a light source whose level is the sunlight level, so outdoor rooms
+  are dark at night. Indoor `Room`s have no light of their own.
+- `world/ingame_time.py` schedules sunrise (06:00) and sunset (18:00) broadcasts to
+  outdoor rooms via `custom_gametime.schedule`; rescheduled on every server start.
+- Metabolism ticks every `600 / metabolism` real seconds (one game hour). It runs on
+  real time, so it is consistent with the clock but not affected by setting it.
+
+## Commands
+
+- `time` (players): describes the sun outdoors; `time_keeping` skill adds an estimate.
+- `@settime HH:MM[:SS]`, `@setdatetime [Y-M-D HH:MM[:SS]]` (Builder): set or show.
+- `@uptime` (Builder): Evennia's raw server/game time statistics.
+
+## Testing
+
+- Unit tests patch `evennia.utils.gametime.runtime` (see `world/tests/test_gameclock.py`)
+  and `world.gameclock.now` for fixed moments.
+- Integration tests use the `clock` fixture to change the time; it restores noon,
+  which every session starts at so `ExternalRoom`s are lit. A 6-game-second wait is
+  one real second, so events can be triggered by setting the time just before them.

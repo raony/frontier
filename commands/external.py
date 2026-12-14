@@ -23,8 +23,8 @@ class CmdMakeExternal(MuxCommand):
         try:
             if not room.is_typeclass("typeclasses.rooms.ExternalRoom", exact=False):
                 room.swap_typeclass("typeclasses.rooms.ExternalRoom", clean_attributes=False, no_default=True)
-            # Ensure tag used by sunrise/sunset filtering
             room.tags.add("external", category="environment")
+            room.tags.add("light_source", category="vision")
             caller.msg("This room is now external (sunlight-enabled).")
         except Exception as err:
             caller.msg(f"Failed to convert room: {err}")

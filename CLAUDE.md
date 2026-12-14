@@ -58,5 +58,6 @@ Every change gets unit tests, an integration test and a manual check.
 ## Docs
 - `docs/game-goal.md` - survival game design goals
 - `docs/world-architecture.md` - `world/` package layout (living, physical, equipment)
+- `docs/game-time.md` - in-game clock model, how to set it and how to test it
 - `docs/command-patterns.md`, `docs/testing.md`, `docs/evennia-tags.md`, `docs/skills.md`
 - `docs/llm-integration-plan.md` - not yet implemented plan for LLM-generated descriptions
