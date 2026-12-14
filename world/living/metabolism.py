@@ -4,50 +4,44 @@ from evennia.scripts.scripts import DefaultScript
 from world.utils import null_func
 
 class MetabolismHandler:
-    messages = []
-    labels = []
+    """One need (hunger, thirst, tiredness) from 0 to 100; at 100 the creature dies.
 
-    def __init__(self, obj, attribute=None, thresholds=[7, 30, 60], increase_modifier=1.0):
+    Creatures tune how fast a need grows with a `need_rates` mapping.
+    """
+
+    messages: tuple[str, ...] = ()
+    labels: tuple[str, ...] = ()
+    thresholds: tuple[int, ...] = (7, 30, 60)
+    default_rate = 1.0
+
+    def __init__(self, obj, attribute):
         self.obj = obj
         self.attribute = attribute
         self.db_attribute = f"db_{attribute}"
-        self.thresholds = thresholds
-        self.increase_modifier = getattr(obj, "need_rates", {}).get(attribute, increase_modifier)
-        self._load()
-
-    def _load(self):
-        self._value = self.obj.attributes.get(self.db_attribute, default=0.0, category="metabolism")
-
-    def _save(self):
-        self.obj.attributes.add(self.db_attribute, self._value, category="metabolism")
-        self._load()
+        self.increase_modifier = getattr(obj, "need_rates", {}).get(attribute, self.default_rate)
 
     @property
     def value(self):
-        return self._value
+        return self.obj.attributes.get(self.db_attribute, default=0.0, category="metabolism")
 
     @value.setter
     def value(self, value):
         before_level = self.level
-        before_value = self.value
-        self._value = max(0, min(100, value))
-        self._save() if before_value != self._value else None
-        self.notify() if self.level > before_level else None
-        if self._value >= 100:
+        value = max(0, min(100, value))
+        if value != self.value:
+            self.obj.attributes.add(self.db_attribute, value, category="metabolism")
+        if self.level > before_level:
+            self.notify()
+        if value >= 100:
             self.obj.die()
 
     @property
     def level(self):
         value = self.value or 0
-        for i, threshold in enumerate(reversed(self.thresholds)):
-            if value >= threshold:
-                return len(self.thresholds) - i
-        return 0
+        return sum(1 for threshold in self.thresholds if value >= threshold)
 
     def increase(self, amount=None):
-        if not amount:
-            amount = 1.0 * self.increase_modifier
-        self.value += amount
+        self.value += amount if amount else self.increase_modifier
 
     def decrease(self, amount):
         self.value -= amount
@@ -56,40 +50,42 @@ class MetabolismHandler:
         self.increase()
 
     def reset(self):
-        if self._value > 0:
-            self._value = 0
-            self._save()
+        if self.value > 0:
+            self.obj.attributes.add(self.db_attribute, 0.0, category="metabolism")
 
     def notify(self):
-        if self.level > 0 and len(self.messages) > self.level:
+        if 0 < self.level < len(self.messages):
             self.obj.msg(self.messages[self.level])
 
     def status(self):
-        if self.level > 0 and len(self.labels) > self.level:
+        if 0 < self.level < len(self.labels):
             return self.labels[self.level]
         return None
 
-class HungerManager(MetabolismHandler):
-    def __init__(self, obj):
-        super().__init__(obj, 'hunger', increase_modifier=0.3)
 
-    messages = ["", "You feel hungry.", "You're starving.", "You're gonna die."]
-    labels = ["sated", "hungry", "starving", "starving to death"]
+class HungerManager(MetabolismHandler):
+    default_rate = 0.3
+    messages = ("", "You feel hungry.", "You're starving.", "You're gonna die.")
+    labels = ("sated", "hungry", "starving", "starving to death")
+
+    def __init__(self, obj):
+        super().__init__(obj, "hunger")
 
 
 class ThirstManager(MetabolismHandler):
-    def __init__(self, obj):
-        super().__init__(obj, 'thirst', increase_modifier=1.4)
+    default_rate = 1.4
+    messages = ("", "You feel thirsty.", "You're starving for water.", "You're gonna die of thirst.")
+    labels = ("quenched", "thirsty", "parched", "dying of thirst")
 
-    messages = ["", "You feel thirsty.", "You're starving for water.", "You're gonna die of thirst."]
-    labels = ["quenched", "thirsty", "parched", "dying of thirst"]
+    def __init__(self, obj):
+        super().__init__(obj, "thirst")
 
 class TirednessManager(MetabolismHandler):
-    def __init__(self, obj):
-        super().__init__(obj, 'tiredness')
+    messages = ("", "You feel tired.", "You are exhausted.", "You're about to collapse.")
+    labels = ("rested", "tired", "exhausted", "about to collapse")
 
-    messages = ["", "You feel tired.", "You are exhausted.", "You're about to collapse."]
-    labels = ["rested", "tired", "exhausted", "about to collapse"]
+    def __init__(self, obj):
+        super().__init__(obj, "tiredness")
 
     def tick(self):
         if self.obj.is_resting:
@@ -196,5 +192,4 @@ class MetabolismScript(DefaultScript):
             return
         for handler in self.obj.metabolism_handlers:
             handler.tick()
-        # update interval in case metabolism changed
         self.interval = self.obj.metabolism_interval

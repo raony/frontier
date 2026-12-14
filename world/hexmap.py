@@ -53,12 +53,10 @@ class HexMap:
         for d in directions:
             yield CubeCoord(coord.q + d.q, coord.r + d.r, coord.s + d.s)
 
-    # --- Persistence helpers ---
     @classmethod
     def load_all(cls) -> "HexMap":
         """Load entire map from Evennia objects into a HexMap instance."""
         hm = cls()
-        # Use tag category 'hexcoord' to find all hex tiles
         from evennia import search_tag
 
         tiles = [obj for obj in search_tag(category="hexcoord") if obj.is_typeclass(HexTile, exact=False)]
@@ -83,7 +81,6 @@ class HexMap:
             if terrain is not None:
                 obj.db.terrain = terrain
         if overwrite:
-            # Delete hex objects not in map
             tiles = [obj for obj in search_tag(category="hexcoord") if obj.is_typeclass(HexTile, exact=False)]
             for obj in tiles:
                 tup = (int(obj.db.q or 0), int(obj.db.r or 0), int(obj.db.s or 0))

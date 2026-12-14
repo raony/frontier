@@ -35,7 +35,6 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
 
     def at_cmdset_creation(self):
         super().at_cmdset_creation()
-        # Admin maintenance command - available even when dead (locks restrict use)
         self.add(CmdCreateSkill())
         self.add(CmdSetSkill())
         self.add(CmdCreateResource())
@@ -49,7 +48,6 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdExtinguish())
         self.add(CmdRestoreBody())
         self.add(CmdMakeExternal())
-        # Builder utilities
         self.add(CmdSetHex())
         self.add(CmdWeather())
         self.add(CmdSetPhysical())
@@ -74,9 +72,6 @@ class AccountCmdSet(default_cmds.AccountCmdSet):
         Populates the cmdset
         """
         super().at_cmdset_creation()
-        #
-        # any commands you add below will overload the default ones.
-        #
 
 
 class UnloggedinCmdSet(default_cmds.UnloggedinCmdSet):
@@ -92,9 +87,6 @@ class UnloggedinCmdSet(default_cmds.UnloggedinCmdSet):
         Populates the cmdset
         """
         super().at_cmdset_creation()
-        #
-        # any commands you add below will overload the default ones.
-        #
 
 
 class SessionCmdSet(default_cmds.SessionCmdSet):
@@ -107,4 +99,3 @@ class SessionCmdSet(default_cmds.SessionCmdSet):
 
     def at_cmdset_creation(self):
         super().at_cmdset_creation()
-        # Intentionally minimal. Gameplay commands live in AliveCmdSet.

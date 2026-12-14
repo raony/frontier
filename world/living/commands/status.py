@@ -15,12 +15,10 @@ class CmdStatus(Command):
     def func(self):
         caller = self.caller
 
-        # Check if caller has metabolism system
         if not hasattr(caller, "hunger"):
             caller.msg("You don't have needs to report.")
             return
 
-        # Get status labels from metabolism handlers
         hunger_label = caller.hunger.status() or "sated"
         thirst_label = caller.thirst.status() or "quenched"
         tired_label = caller.tiredness.status() or "rested"

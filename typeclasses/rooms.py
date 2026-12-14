@@ -26,7 +26,6 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
     properties and methods available on all Objects.
     """
 
-    # --- Hex linkage ---------------------------------------------------------
     def set_hex_by_coords(self, q: int, r: int, s: int):
         """Link this room to a hex tile identified by cube coords.
 
@@ -38,7 +37,6 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
             raise ValueError("Hex cube coords must satisfy q + r + s == 0")
 
         tile, _created = HexTile.get_or_create_by_coords(q, r, s, terrain="plain")
-        # Store dbref to make it easy to resolve later in-game
         self.attributes.add("hex_dbref", tile.dbref, category="environment")
         return tile
 
@@ -64,7 +62,6 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
             return None
         return (int(tile.db.q or 0), int(tile.db.r or 0), int(tile.db.s or 0))
 
-    # --- Macro attributes via hex -------------------------------------------
     def get_hex_weather(self) -> str:
         """Return current macro weather from the linked hex.
 

@@ -65,7 +65,6 @@ class CmdCreateResource(Command):
         res.db.kind = kind
         res.db.abundance = abundance
         res.db.quality = quality
-        # Ensure tags reflect kind
         res.tags.add(f"resource:{kind}", category="system")
 
         caller.msg(f"Created resource '{res.key}' (kind={kind}, abundance={abundance}, quality={quality}).")

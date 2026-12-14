@@ -16,7 +16,6 @@ from .objects import ObjectParent
 class Exit(ObjectParent, DefaultExit):
     """Base exit connecting two rooms with effort cost on traverse."""
 
-    # Persistent Character Attribute-style property so it can be changed with @set
     tiredness_cost = AttributeProperty(default=0)
 
     def at_post_traverse(self, traversing_object, source_location, **kwargs):

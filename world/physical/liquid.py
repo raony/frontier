@@ -26,7 +26,6 @@ class Water(Object):
 
     def at_object_creation(self):
         super().at_object_creation()
-        # Make water ungettable - it can only be interacted with via containers
         self.locks.add("get:false()")
 
     def get_display_name(self, looker, **kwargs):

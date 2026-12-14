@@ -17,10 +17,8 @@ class SkillableMixin:
     keys to level labels.
     """
 
-    # Skills stored as mapping {skill_key: level_label}
     skills = AttributeProperty(default=dict)
 
-    # Valid skill levels
     VALID_SKILL_LEVELS = {"untrained", "novice", "journeyman", "master"}
 
     def get_skill_level_label(self, skill_key: str) -> str:
@@ -51,9 +49,7 @@ class Skill(DefaultObject):
 
     def at_object_creation(self):
         super().at_object_creation()
-        # Mark this object as a skill so we can search for it efficiently
         self.tags.add("skill", category="system")
-        # Optional display name (fallback to the object's key)
         if not self.db.display_name:
             self.db.display_name = self.key.title()
 

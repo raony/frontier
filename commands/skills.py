@@ -31,12 +31,10 @@ def find_skill_by_name(name: str):
     name_low = (name or "").strip().lower()
     if not name_low:
         return None
-    # First try key match
     matches = search_object(name_low)
     for obj in matches:
         if obj.tags.get("skill", category="system"):
             return obj
-    # Fallback: scan all skill-tagged objects and compare display name
     from evennia.objects.models import ObjectDB
 
     for obj in ObjectDB.objects.filter(db_tags__db_key="skill", db_tags__db_category="system"):
@@ -61,18 +59,14 @@ class CmdSkills(Command):
     def func(self):
         caller = self.caller
 
-        # Character's skills stored as mapping: {skill_key: level_label}
         skills: Dict[str, str] = getattr(caller.db, "skills", {}) or {}
 
-        # Collect all skill objects for nice display names
         rows: List[Tuple[str, str]] = []
         if skills:
             for skill_key, level in sorted(skills.items()):
                 skill_obj = find_skill_by_name(skill_key)
                 display = skill_obj.display_name if skill_obj else skill_key.title()
-                # Normalize level to known label
                 level_label = str(level).lower()
-                # Normalize aliases
                 level_label = _LEVEL_ALIASES.get(level_label, level_label)
                 if level_label not in SKILL_LEVELS:
                     level_label = "untrained"
@@ -117,7 +111,6 @@ class CmdCreateSkill(Command):
             caller.msg("Please supply a skill key.")
             return
 
-        # Look for existing skill with same key
         existing = find_skill_by_name(key)
         if existing and existing.key.lower() == key:
             caller.msg(f"A skill with key '{key}' already exists.")
@@ -165,11 +158,9 @@ class CmdSetSkill(Command):
             caller.msg(f"Invalid level '{level}'. Choose one of: {', '.join(SKILL_LEVELS)}")
             return
 
-        # Find target (allow 'me')
         if target_name.lower() in ("me", "self"):
             target = caller
         else:
-            # Try local search in location, then global
             target = None
             if caller.location:
                 target = caller.location.search(target_name)
@@ -180,7 +171,6 @@ class CmdSetSkill(Command):
             caller.msg(f"Could not find target '{target_name}'.")
             return
 
-        # Ensure skills mapping exists
         target.db.skills = target.db.skills or {}
 
         updated: List[str] = []

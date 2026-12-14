@@ -23,7 +23,6 @@ class HexTile(ObjectParent, DefaultObject):
     def get_by_coords(cls, q: int, r: int, s: int):
         tag, cat = cls._coord_tag(q, r, s)
         res = search_tag(tag, category=cat)
-        # Filter to only this typeclass
         res = [obj for obj in res if obj.is_typeclass(cls, exact=False)]
         return res[0] if res else None
 
@@ -46,7 +45,6 @@ class HexTile(ObjectParent, DefaultObject):
         obj.tags.add(tag, category=cat)
         return obj, True
 
-    # Convenience accessors
     def get_coords(self) -> tuple[int, int, int]:
         return int(self.db.q or 0), int(self.db.r or 0), int(self.db.s or 0)
 
