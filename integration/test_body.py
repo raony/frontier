@@ -37,7 +37,7 @@ def test_boots_need_both_feet(player, admin, room):
     player.send("wear boots")
     sever(admin, player, "right foot")
     assert "boots no longer fits you." in player.read(quiet=0.5)
-    assert "Right hand: a boots" in player.send("inventory")
+    assert "Right hand: a pair of boots" in player.send("inventory")
     assert "You can't wear boots without your feet." in player.send("wear boots")
 
 

@@ -11,8 +11,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Lanterns that burn oil and can be refilled; campfires as room light sources.
 
 ## Clean-ups (next)
-- Grammar: "a boots", "a trousers" (plural items, "a pair of"), "nothing left of rest of apple".
-- Broken or unregistered commands: `forage`, `@setweight`, `examine`, `light`.
 - Dead code and mixed patterns: unify handlers per `docs/architecture.md`.
 
 ## Design questions for the owner

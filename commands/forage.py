@@ -1,39 +1,40 @@
-"""Foraging command using character skill + room resources."""
+"""Foraging: search the area's resources for something to eat."""
 
 from random import random
-from typing import Optional
 
 from evennia import create_object
 
 from .command import Command
 
-
-def _get_skill_level_value(level_label: str) -> int:
-    label = (level_label or "untrained").lower()
-    if label.startswith("master"):
-        return 3
-    if label.startswith("journey") or label.startswith("journeyman"):
-        return 2
-    if label.startswith("novice"):
-        return 1
-    return 0  # untrained
+SKILL_VALUES = {"untrained": 0, "novice": 1, "journeyman": 2, "master": 3}
+EFFORT = 2
 
 
-def _find_foraging_resource(location) -> Optional[object]:
-    if not location:
-        return None
-    # Search for objects tagged as resource:foraging
+def skill_value(caller, skill_key: str) -> int:
+    label = caller.get_skill_level_label(skill_key) if hasattr(caller, "get_skill_level_label") else "untrained"
+    return SKILL_VALUES.get((label or "untrained").lower(), 0)
+
+
+def find_resource(location, kind: str):
     for obj in location.contents:
-        if obj.tags.get("resource:foraging", category="system") and not getattr(obj, "is_depleted", False):
+        if obj.tags.has(f"resource:{kind}", category="system") and not obj.is_depleted:
             return obj
     return None
 
 
+def success_chance(skill: int, quality: int) -> float:
+    base = 0.05 if skill == 0 else 0.2
+    return base + 0.15 * max(skill - 1, 0) + 0.1 * (quality - 1)
+
+
 class CmdForage(Command):
-    """Search the area for edible resources.
+    """Search the area for something to eat.
 
     Usage:
       forage
+
+    Success depends on your foraging skill and how rich the area is. What you
+    find ends up in your hand, so keep one free.
     """
 
     key = "forage"
@@ -41,55 +42,27 @@ class CmdForage(Command):
 
     def func(self):
         caller = self.caller
-        if not caller.location:
-            caller.msg("You are nowhere; there's nothing to forage.")
-            return
 
-        resource = _find_foraging_resource(caller.location)
-        if not resource or getattr(resource, "is_depleted", False):
-            caller.msg("You find nothing edible here.")
-            return
+        if hasattr(caller, "held_items") and not caller.held_items.available_slots:
+            return caller.msg("Your hands are full.")
 
-        # Determine effective skill
-        if hasattr(caller, "get_skill_level_label"):
-            level_label = caller.get_skill_level_label("foraging")
-        else:
-            level_label = "untrained"
+        if hasattr(caller, "tiredness"):
+            caller.tiredness.increase(EFFORT)
 
-        skill_value = _get_skill_level_value(level_label)
+        resource = find_resource(caller.location, "foraging")
+        if not resource:
+            return caller.msg("You find nothing edible here.")
 
-        # Resource quality: 1..3
-        try:
-            quality = max(1, min(int(resource.db.quality or 1), 3))
-        except (TypeError, ValueError):
-            quality = 1
+        skill = skill_value(caller, "foraging")
+        quality = max(1, min(int(resource.db.quality or 1), 3))
+        if random() > success_chance(skill, quality):
+            return caller.msg("You search around but find nothing this time.")
 
-        # Simple chance and yield logic
-        # Base chance increases with skill and resource quality
-        # Untrained should be much harder; base chance lower when 0
-        base = 0.05 if skill_value == 0 else 0.2
-        chance = base + 0.15 * (skill_value - 1) + 0.1 * (quality - 1)
-        if random() > chance:
-            caller.msg("You search around but fail to find anything this time.")
-            return
+        food = create_object("typeclasses.objects.Food", key=resource.db.yields or "wild berries", location=caller.location)
+        food.food.set_calories(5 * (1 + skill + quality))
+        food.move_to(caller, quiet=True)
+        resource.db.abundance = max(int(resource.db.abundance or 1) - 1, 0)
 
-        # Found something — create a simple food object and reduce abundance
-        calories = max(1, 1 + (skill_value - 1) + (quality - 1))
-        try:
-            item = create_object("typeclasses.food.Food", key="foraged food", location=caller)
-            item.db.calories = calories
-        except Exception:  # pragma: no cover - safety net
-            caller.msg("You would have found something, but it slips through your fingers.")
-            return
-
-        # Deplete resource
-        try:
-            resource.db.abundance = max(int(resource.db.abundance or 1) - 1, 0)
-        except (TypeError, ValueError):
-            resource.db.abundance = 0
-
-        caller.msg(f"You forage the area and find some food ({calories} calories).")
-        if resource.db.abundance <= 0:
-            caller.location.msg_contents(
-                "The area looks picked clean of edible resources.", exclude=caller
-            )
+        self.send_room_message("$You() $conj(find) $obj(food).", mapping={"food": food})
+        if resource.is_depleted:
+            caller.location.msg_contents("The area looks picked clean.")

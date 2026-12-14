@@ -1,53 +1,49 @@
 from evennia.utils.utils import lazy_property
 
 BITE_CALORIES = 7
+CATEGORY = "food"
 
 
 class FoodHandler:
-    """Handler for food objects."""
+    """Calories left in a piece of food and how much of its weight is waste."""
 
     def __init__(self, obj):
         self.obj = obj
-        obj.tags.add("food", category="food")
-        self._load()
 
-    def _load(self):
-        self._calories = self.obj.attributes.get("calories", default=10, category="food")
-        self._total_calories = self.obj.attributes.get("total_calories", default=10, category="food")
-        self._waste_proportion = self.obj.attributes.get("waste_proportion", default=0.1, category="food")
+    def _get(self, key, default):
+        return self.obj.attributes.get(key, default=default, category=CATEGORY)
 
-    def _save(self, attr=None):
-        attrs = ["calories", "total_calories", "waste_proportion"] if attr is None else [attr]
-        for attr in attrs:
-            self.obj.attributes.add(f"{attr}", getattr(self, attr), category="food")
-        self._load()
+    def _set(self, key, value):
+        self.obj.attributes.add(key, value, category=CATEGORY)
 
     @property
     def calories(self):
-        return self._calories
+        return self._get("calories", getattr(self.obj, "default_calories", 10))
 
     @calories.setter
     def calories(self, value):
-        self._calories = value
-        self._save("calories")
+        self._set("calories", value)
 
     @property
     def total_calories(self):
-        return self._total_calories
+        return self._get("total_calories", getattr(self.obj, "default_calories", 10))
 
     @total_calories.setter
     def total_calories(self, value):
-        self._total_calories = value
-        self._save("total_calories")
+        self._set("total_calories", value)
 
     @property
     def waste_proportion(self):
-        return self._waste_proportion
+        return self._get("waste_proportion", 0.1)
 
     @waste_proportion.setter
     def waste_proportion(self, value):
-        self._waste_proportion = value
-        self._save("waste_proportion")
+        self._set("waste_proportion", value)
+
+    def set_calories(self, calories):
+        """Make this a fresh piece of food worth `calories`."""
+        self.total_calories = calories
+        self.calories = calories
 
     @property
     def eaten_percentage(self):
@@ -79,9 +75,15 @@ class FoodHandler:
 
 
 class FoodMixin:
+    default_calories = 10
+
     @lazy_property
     def food(self) -> FoodHandler:
         return FoodHandler(self)
+
+    def at_object_creation(self):
+        super().at_object_creation()
+        self.tags.add("food", category=CATEGORY)
 
     def get_display_name(self, looker, **kwargs):
         name = super().get_display_name(looker, **kwargs)
@@ -89,7 +91,7 @@ class FoodMixin:
             return name
 
         if self.food.eaten_percentage == 1:
-            return f"rest of {name}"
+            return f"leftover {name}"
         if self.food.eaten_percentage > 0.5:
             return f"partially eaten {name}"
         if self.food.eaten_percentage > 0:

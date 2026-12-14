@@ -53,7 +53,7 @@ class CmdInventory(Command):
         caller.msg(text=("\n".join(lines), {"type": "inventory"}))
 
     def name(self, item) -> str:
-        return with_article(item.get_display_name(self.caller, hide_position=True))
+        return with_article(item.get_display_name(self.caller, hide_position=True), item)
 
     def contents_of(self, container, depth) -> list[str]:
         if not is_container(container):

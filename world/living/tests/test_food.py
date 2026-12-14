@@ -19,7 +19,10 @@ class TestFoodHandler(EvenniaTest):
         """Test FoodHandler initialization."""
         self.assertIsNotNone(self.food_handler)
         self.assertEqual(self.food_handler.obj, self.food_obj)
-        self.assertTrue(self.food_obj.tags.has("food", category="food"))
+
+    def test_food_typeclass_is_tagged(self):
+        apple = create_object("typeclasses.objects.Food", key="apple")
+        self.assertTrue(apple.tags.has("food", category="food"))
 
     def test_food_default_properties(self):
         """Test default food properties."""
@@ -114,10 +117,7 @@ class TestFoodMixin(EvenniaTest):
 
     def setUp(self):
         super().setUp()
-        # Create a test object with FoodMixin
-        self.food_obj = create_object("typeclasses.objects.Object", key="TestFood")
-        # Add FoodMixin manually since it's not in the base Object
-        self.food_obj.food = FoodHandler(self.food_obj)
+        self.food_obj = create_object("typeclasses.objects.Food", key="TestFood")
 
     def test_food_mixin_initialization(self):
         """Test FoodMixin provides food property."""
@@ -159,6 +159,10 @@ class TestFoodMixin(EvenniaTest):
         # Test the logic directly
         eaten_percentage = self.food_obj.food.eaten_percentage
         self.assertGreater(eaten_percentage, 0.9)
+
+    def test_food_display_name_leftover(self):
+        self.food_obj.food.calories = 0
+        self.assertIn("leftover", self.food_obj.get_display_name(self.char1))
 
 
 class TestFoodIntegration(EvenniaTest):

@@ -10,6 +10,7 @@ with a location in the game world (like Characters, Rooms, Exits).
 
 from evennia.objects.objects import DefaultObject
 from evennia import AttributeProperty
+from world.utils import _INFLECT, is_pair
 from world.equipment.equipment import WearableMixin
 from world.equipment.holding import HoldableMixin
 from world.physical.volume import VolumeMixin
@@ -54,7 +55,11 @@ class ObjectParent:
         bare = self.get_display_name(looker, **{**kwargs, "command_narration": True})
         full = self.get_display_name(looker, **kwargs)
         suffix = full[len(bare):] if full.startswith(bare) else ""
-        names = super().get_numbered_name(count, looker, key=bare, **{k: v for k, v in kwargs.items() if k != "return_string"})
+        if is_pair(self):
+            number = "a" if count == 1 else _INFLECT.number_to_words(count, threshold=12)
+            names = (f"a pair of {bare}", f"{number} pairs of {bare}")
+        else:
+            names = super().get_numbered_name(count, looker, key=bare, **{k: v for k, v in kwargs.items() if k != "return_string"})
         singular, plural = (f"{name}{suffix}" for name in names)
         if kwargs.get("return_string"):
             return singular if count == 1 else plural
@@ -290,10 +295,12 @@ class HeadItem(WearableItem):
 
 
 class FeetItem(WearableItem):
+    pair = True
     wear_location = AttributeProperty(default="feet", category="equipment")
 
 
 class HandsItem(WearableItem):
+    pair = True
     wear_location = AttributeProperty(default="hands", category="equipment")
 
 
@@ -316,6 +323,7 @@ class Backpack(ContainerMixin, WearableItem):
 class Saddlebags(ContainerMixin, WearableItem):
     """Worn on the back of a horse (or, awkwardly, a person)."""
 
+    pair = True
     default_weight = 2000
     default_volume = 2000
     wear_location = AttributeProperty(default="back", category="equipment")
@@ -333,6 +341,7 @@ class BeltPouch(ContainerMixin, WearableItem):
 class Trousers(ContainerMixin, WearableItem):
     """Worn on the legs; the pockets hold a couple of small things."""
 
+    pair = True
     default_weight = 500
     default_volume = 600
     wear_location = AttributeProperty(default="legs", category="equipment")

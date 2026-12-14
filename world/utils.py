@@ -22,7 +22,7 @@ class DisplayNameWrapper:
 
     def get_display_name(self, looker, **kwargs):
         name = self.obj.get_display_name(looker, **{**kwargs, **self.kwargs})
-        return with_article(name) if self.article else name
+        return with_article(name, self.obj) if self.article else name
 
 
 class Possessive:
@@ -43,6 +43,13 @@ class Possessive:
 
 
 
-def with_article(name: str) -> str:
-    """'stick' -> 'a stick', 'apple' -> 'an apple'."""
+def is_pair(obj) -> bool:
+    """Plural-only nouns sold in pairs: boots, trousers, saddlebags."""
+    return bool(obj is not None and (getattr(obj, "pair", False) or obj.tags.has("pair", category="grammar")))
+
+
+def with_article(name: str, obj=None) -> str:
+    """'stick' -> 'a stick', 'apple' -> 'an apple', 'boots' -> 'a pair of boots'."""
+    if is_pair(obj):
+        return f"a pair of {name}"
     return _INFLECT.an(name)

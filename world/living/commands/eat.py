@@ -40,7 +40,7 @@ class CmdEat(Command):
         if not obj.food.can_eat(caller):
             return caller.msg("It doesn't look edible.")
         if obj.food.eaten_percentage == 1:
-            return caller.msg(f"There's nothing left of {self.get_display_name(obj)} to eat.")
+            return caller.msg(f"There's nothing left of the {obj.key} to eat.")
 
         message = "$You() $conj(finish) the $obj(food)." if obj.food.is_last_bite else "$You() $conj(take) a bite of the $obj(food)."
         self.send_room_message(message, mapping={"food": obj}, sound="You hear eating sounds.")

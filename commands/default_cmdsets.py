@@ -23,7 +23,8 @@ from world.body.commands import CmdRestoreBody, CmdSever
 from world.light.commands import CmdExtinguish, CmdLight
 from .external import CmdMakeExternal
 from .hex import CmdSetHex, CmdWeather
-from .weight import CmdSetWeight
+from .weight import CmdSetPhysical
+from .forage import CmdForage
 from world.physical.commands import CmdFill, CmdEmpty
 
 
@@ -51,7 +52,8 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         # Builder utilities
         self.add(CmdSetHex())
         self.add(CmdWeather())
-        self.add(CmdSetWeight())
+        self.add(CmdSetPhysical())
+        self.add(CmdForage())
         self.add(CmdSkills())
         self.add(CmdFill())
         self.add(CmdEmpty())

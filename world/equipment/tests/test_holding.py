@@ -44,6 +44,11 @@ class TestHoldableDisplay(HoldingTestCase):
         self.assertEqual(self.stick.get_numbered_name(2, self.holder, return_string=True), "two sticks ░")
         self.assertEqual(self.stick.get_numbered_name(1, self.holder, return_string=True), "a stick ░")
 
+    def test_pairs(self):
+        boots = create_object("typeclasses.objects.FeetItem", key="boots", location=self.room1)
+        self.assertEqual(boots.get_numbered_name(1, self.holder, return_string=True), "a pair of boots ░")
+        self.assertEqual(boots.get_numbered_name(3, self.holder, return_string=True), "three pairs of boots ░")
+
     def test_held_item_shows_grip(self):
         self.holder.held_items.add(self.stick, ["right hand"])
         self.assertIn("(right hand)", self.stick.get_display_name(self.holder))
