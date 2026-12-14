@@ -1,12 +1,11 @@
 from .hold import CmdHold
 from .equip import CmdEquip, CmdUnequip
-from evennia import default_cmds
+from evennia import CmdSet
 
-class HoldCmdSet(default_cmds.CharacterCmdSet):
+class HoldCmdSet(CmdSet):
     key = "Hold"
 
     def at_cmdset_creation(self):
-        super().at_cmdset_creation()
         self.add(CmdHold())
         self.add(CmdEquip())
         self.add(CmdUnequip())

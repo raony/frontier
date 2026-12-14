@@ -6,9 +6,9 @@ from .status import CmdStatus
 from .kill import CmdKill
 from .reset import CmdResetChar
 from .darkvision import CmdDarkvision
-from evennia import default_cmds
+from evennia import CmdSet
 
-class AliveCmdSet(default_cmds.CharacterCmdSet):
+class AliveCmdSet(CmdSet):
     """
     Commands available only to living characters.
     """
@@ -16,19 +16,17 @@ class AliveCmdSet(default_cmds.CharacterCmdSet):
     key = "AliveCharacter"
 
     def at_cmdset_creation(self):
-        super().at_cmdset_creation()
         self.add(CmdEat())
         self.add(CmdDrink())
         self.add(CmdRest())
         self.add(CmdStand())
         self.add(CmdStatus())
 
-class LivingBuilderCmdSet(default_cmds.CharacterCmdSet):
+class LivingBuilderCmdSet(CmdSet):
 
     key = "LivingBuilderCharacter"
 
     def at_cmdset_creation(self):
-        super().at_cmdset_creation()
         self.add(CmdResetChar())
         self.add(CmdKill())
         self.add(CmdDarkvision())
