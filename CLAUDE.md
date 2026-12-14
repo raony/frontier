@@ -23,11 +23,37 @@
   Never store live object instances in Attributes; store ids. Avoid writing Attributes in
   `at_init` or during server startup.
 
-## Manual testing
-After code changes, start or reload the server (`uv run evennia start` / `uv run evennia reload`, or
-`reload` in-game), connect via telnet to `localhost:4000` and check: `look`, `inventory`,
-`ex <obj>` to inspect attributes/tags, the command itself, and its error cases (no args,
-missing object, wrong object type, invalid state).
+## Testing workflow
+Every change gets unit tests, an integration test and a manual check.
+
+1. **Unit tests** (`uv run evennia test --settings settings.py .`): Evennia's test runner,
+   in-process, fast feedback on handlers, typeclasses and command logic.
+2. **Integration tests** (`uv run pytest`): `integration/conftest.py` copies the game to a
+   temp dir and boots a real, isolated server (own DB and random ports, so the dev server
+   keeps running), then drives it over telnet. Fixtures:
+   - `player` - fresh account standing in a fresh lit room (`room` fixture, a dbref)
+   - `make_player(room)` - more players, e.g. to check what bystanders see
+   - `admin` - superuser session for setup: `admin.create(typeclass, key, location)`,
+     `admin.lit_room(key)`, `admin.exit(key, src, dst, typeclass)`, `admin.py(code)`,
+     `admin.eval(expr)`, `admin.obj(dbref)` (expression resolving a dbref)
+   - `client.send(cmd)` returns the cleaned response; `client.read(quiet=0.5)` collects
+     messages caused by others.
+   A test fails if the server logs a traceback while it runs. Known bugs are kept as
+   `xfail(strict=True)` tests until fixed. `FRONTIER_KEEP_IT_DIR=1` keeps the temp game dir
+   (and its `server/logs/`) for debugging.
+3. **Manual testing** against the dev server: `uv run evennia start` (or `reload` after code
+   changes), then script a session with `tools/mud.py`, which logs in, runs commands and
+   prints the transcript:
+   ```
+   uv run python tools/mud.py "look" "get apple" ":wait 2" "inventory"
+   uv run python tools/mud.py --register --user alice --password alice "look"
+   uv run python tools/mud.py --user alice --password alice "east" ":expect Creek"
+   ```
+   Log in as `owner` for builder/`py` commands; use a regular account to see the player's
+   perspective (superusers bypass locks). Check the happy path, error cases (no args,
+   missing object, wrong type, invalid state) and `server/logs/server.log` for tracebacks.
+   For local dev, `server/conf/secret_settings.py` (gitignored) can disable throttles:
+   `CREATION_THROTTLE_LIMIT = None`, `LOGIN_THROTTLE_LIMIT = None`, `AUTH_PASSWORD_VALIDATORS = []`.
 
 ## Docs
 - `docs/game-goal.md` - survival game design goals
