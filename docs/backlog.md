@@ -3,11 +3,10 @@
 Working list for the maintainer. Top item is in progress. Remove items when done
 (the commit history keeps the record). See `docs/architecture.md` for the design.
 
-## Creatures (next)
-- `unequip <item> from <animal>` to take saddlebags off a horse.
-- Animal behaviour: follow, fetch, being led or ridden.
+## Creatures
+- Animal behaviour on their own: dogs following their owner unled, fetching, wandering.
 
-## Light
+## Light (next)
 - Lanterns that burn oil and can be refilled; campfires as room light sources.
 
 ## Design questions for the owner

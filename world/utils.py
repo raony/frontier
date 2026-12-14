@@ -15,14 +15,22 @@ class DisplayNameWrapper:
 
     is_display_wrapper = True
 
-    def __init__(self, obj, article=False, **kwargs):
+    def __init__(self, obj, article=False, capitalize=False, **kwargs):
         self.obj = obj
         self.article = article
+        self.capitalize = capitalize
         self.kwargs = kwargs
 
     def get_display_name(self, looker, **kwargs):
         name = self.obj.get_display_name(looker, **{**kwargs, **self.kwargs})
-        return with_article(name, self.obj) if self.article else name
+        if self.article:
+            name = with_article(name, self.obj)
+        if self.capitalize:
+            name = name[:1].upper() + name[1:]
+        return name
+
+    def __str__(self):
+        return self.obj.get_display_name(None, **self.kwargs)
 
 
 class Possessive:

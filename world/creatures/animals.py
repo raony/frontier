@@ -9,6 +9,7 @@ class Dog(Creature):
     """Carries things in its mouth and gets hungry fast."""
 
     body_plan = "quadruped"
+    stamina = 1.5
     default_weight = 25000
     need_rates = {"hunger": 0.5, "thirst": 1.6, "tiredness": 0.8}
     holding_strength = AttributeProperty(default=3000, category="holding")
@@ -21,6 +22,8 @@ class Horse(Creature):
     """Cannot pick things up, but carries a lot on its back."""
 
     body_plan = "equine"
+    rideable = True
+    stamina = 4.0
     default_weight = 500000
     need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.5}
     carry_capacity = AttributeProperty(default=100000, category="holding")

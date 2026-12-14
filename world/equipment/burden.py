@@ -25,8 +25,13 @@ class BurdenHandler:
         return sum(item.weight.total for item in self.carrier.equipment.all)
 
     @property
+    def rider_weight(self) -> float:
+        rider = getattr(self.carrier, "rider", None)
+        return rider.weight.total if rider else 0
+
+    @property
     def load(self) -> float:
-        return self.held_weight * HELD_FACTOR + self.worn_weight * WORN_FACTOR
+        return self.held_weight * HELD_FACTOR + (self.worn_weight + self.rider_weight) * WORN_FACTOR
 
     @property
     def ratio(self) -> float:

@@ -22,9 +22,9 @@ def test_other_players_see_arrival_and_departure(make_player, two_rooms):
     walker = make_player(room)
     watcher = make_player(creek)
     walker.send("east")
-    assert f"{walker.name} arrives" in watcher.read(quiet=0.5)
+    assert f"{walker.name.capitalize()} walks in from" in watcher.read(quiet=0.5)
     walker.send("west")
-    assert f"{walker.name} is leaving" in watcher.read(quiet=0.5)
+    assert f"{walker.name.capitalize()} walks away, heading for" in watcher.read(quiet=0.5)
 
 
 def test_unknown_direction_is_rejected(player, two_rooms):

@@ -11,7 +11,6 @@ from .plans import get_plan
 
 CATEGORY = "body"
 CRAWL_FACTOR = 4.0
-GAIT_VERBS = {"limp": "limp", "crawl": "crawl"}
 
 
 class BodyHandler:
@@ -147,18 +146,6 @@ class BodyMixin:
             self.msg("You can't move.")
             return False
         return super().at_pre_move(destination, move_type=move_type, **kwargs)
-
-    def announce_move_from(self, destination, msg=None, mapping=None, move_type="move", **kwargs):
-        gait = self.body.gait
-        if msg is None and move_type == "traverse" and gait in GAIT_VERBS:
-            msg = f"$You() $conj({GAIT_VERBS[gait]}) away, heading for {{destination}}."
-        super().announce_move_from(destination, msg=msg, mapping=mapping, move_type=move_type, **kwargs)
-
-    def announce_move_to(self, source_location, msg=None, mapping=None, move_type="move", **kwargs):
-        gait = self.body.gait
-        if msg is None and move_type == "traverse" and gait in GAIT_VERBS:
-            msg = f"$You() $conj({GAIT_VERBS[gait]}) in from {{origin}}."
-        super().announce_move_to(source_location, msg=msg, mapping=mapping, move_type=move_type, **kwargs)
 
     def at_body_parts_lost(self, parts: list[BodyPart]) -> None:
         getattr(super(), "at_body_parts_lost", null_func)(parts)

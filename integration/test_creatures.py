@@ -42,3 +42,48 @@ def test_dog_cannot_take_a_log(player, admin, room):
     admin.py(f"{admin.obj(log)}.weight.value = 5000")
     player.send("get log")
     assert "dog can't hold log." in player.send("give log to dog")
+
+
+def test_led_horse_follows_through_exits(make_player, admin, room):
+    leader = make_player(room)
+    creek = admin.lit_room("Creek")
+    admin.exit("east", room, creek, "typeclasses.exits.EasyExit")
+    admin.create("world.creatures.animals.Horse", "horse", room)
+    assert "You take horse by the lead." in leader.send("lead horse")
+    assert "horse (led by you)" in leader.send("look")
+    leader.send("east")
+    assert "horse (led by you)" in leader.send("look")
+    assert "You let go of horse." in leader.send("release horse")
+    assert "You are not leading horse." in leader.send("release horse")
+
+
+def test_cannot_lead_players_or_stolen_animals(make_player, admin, room):
+    first = make_player(room)
+    second = make_player(room)
+    admin.create("world.creatures.animals.Dog", "dog", room)
+    assert "You can't lead" in first.send(f"lead {second.name}")
+    first.send("lead dog")
+    assert "dog is already being led." in second.send("lead dog")
+
+
+def test_riding_a_horse(make_player, admin, room):
+    rider = make_player(room)
+    creek = admin.lit_room("Creek")
+    watcher = make_player(creek)
+    admin.exit("east", room, creek, "typeclasses.exits.HardExit")
+    admin.create("world.creatures.animals.Horse", "horse", room)
+    assert "You climb onto horse." in rider.send("mount horse")
+    assert "You are riding horse. Dismount first." in rider.send("release horse")
+    watcher.read(quiet=0.3)
+    assert "Creek" in rider.send("east")
+    arrival = watcher.read(quiet=0.5)
+    assert f"{rider.name.capitalize()} rides in from Room" in arrival
+    assert "Horse walks in" not in arrival
+    assert "Tiredness: rested" in rider.send("status")
+    assert "You climb down from horse." in rider.send("dismount")
+    assert "You are not riding anything." in rider.send("dismount")
+
+
+def test_cannot_ride_a_dog(player, admin, room):
+    admin.create("world.creatures.animals.Dog", "dog", room)
+    assert "You can't ride dog." in player.send("mount dog")
