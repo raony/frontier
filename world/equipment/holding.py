@@ -24,6 +24,19 @@ class HoldableMixin:
         super().at_object_creation()
         self.tags.add("holdable", category=HOLDING)
 
+    def at_pre_give(self, giver, getter, **kwargs):
+        """Refuse to hand over what the receiver has no free grip for."""
+        if hasattr(getter, "held_items"):
+            try:
+                getter.held_items.choose_slots(self)
+            except TooHeavyError:
+                giver.msg(f"{getter.get_display_name(giver)} can't hold {self.get_display_name(giver, command_narration=True)}.")
+                return False
+            except HandsFullError:
+                giver.msg(f"{getter.get_display_name(giver)} has no free grip for {self.get_display_name(giver, command_narration=True)}.")
+                return False
+        return super().at_pre_give(giver, getter, **kwargs)
+
     def get_display_weight(self, looker, **kwargs) -> str:
         if self.weight.total > 0 and hasattr(looker, "held_items"):
             return looker.held_items.weight_indicator(self)

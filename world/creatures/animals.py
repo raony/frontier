@@ -1,0 +1,26 @@
+"""Animals."""
+
+from evennia import AttributeProperty
+
+from .base import Creature
+
+
+class Dog(Creature):
+    """Carries things in its mouth and gets hungry fast."""
+
+    body_plan = "quadruped"
+    default_weight = 25000
+    need_rates = {"hunger": 0.5, "thirst": 1.6, "tiredness": 0.8}
+    holding_strength = AttributeProperty(default=3000, category="holding")
+    grasp_volume = AttributeProperty(default=3000, category="holding")
+    dominant_grasp = AttributeProperty(default="mouth", category="holding")
+    carry_capacity = AttributeProperty(default=8000, category="holding")
+
+
+class Horse(Creature):
+    """Cannot pick things up, but carries a lot on its back."""
+
+    body_plan = "equine"
+    default_weight = 500000
+    need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.5}
+    carry_capacity = AttributeProperty(default=100000, category="holding")

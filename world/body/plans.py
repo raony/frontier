@@ -52,7 +52,25 @@ QUADRUPED = BodyPlan(
     wear_locations={"neck": ("neck",), "back": ("back",)},
 )
 
-BODY_PLANS: dict[str, BodyPlan] = {plan.key: plan for plan in (HUMANOID, QUADRUPED)}
+EQUINE = BodyPlan(
+    key="equine",
+    parts=(
+        BodyPart("torso", wear_slots=("back",), vital=True),
+        BodyPart("head", attached_to="torso", wear_slots=("neck", "muzzle"), vital=True),
+        BodyPart("left eye", attached_to="head", capabilities=frozenset({SEE})),
+        BodyPart("right eye", attached_to="head", capabilities=frozenset({SEE})),
+        BodyPart("left ear", attached_to="head", capabilities=frozenset({HEAR})),
+        BodyPart("right ear", attached_to="head", capabilities=frozenset({HEAR})),
+        BodyPart("mouth", attached_to="head", capabilities=frozenset({EAT})),
+        BodyPart("left foreleg", attached_to="torso", capabilities=frozenset({WALK})),
+        BodyPart("right foreleg", attached_to="torso", capabilities=frozenset({WALK})),
+        BodyPart("left hind leg", attached_to="torso", capabilities=frozenset({WALK})),
+        BodyPart("right hind leg", attached_to="torso", capabilities=frozenset({WALK})),
+    ),
+    wear_locations={"neck": ("neck",), "back": ("back",), "muzzle": ("muzzle",)},
+)
+
+BODY_PLANS: dict[str, BodyPlan] = {plan.key: plan for plan in (HUMANOID, QUADRUPED, EQUINE)}
 
 
 def get_plan(key: str) -> BodyPlan:

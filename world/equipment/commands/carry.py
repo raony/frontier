@@ -37,6 +37,19 @@ def carried_containers(carrier) -> list:
     return found
 
 
+def find_container(caller, name):
+    """A container the caller can reach: carried, in the room, or worn by an animal here."""
+    found = caller.search_item(name)
+    if found:
+        return found
+    for creature in caller.location.contents:
+        if creature != caller and hasattr(creature, "equipment") and not creature.has_account:
+            found = caller.quiet_search(name, candidates=creature.equipment.all)
+            if found:
+                return found
+    return None
+
+
 def with_weight(item):
     return DisplayNameWrapper(item, article=True, hide_states=True)
 
@@ -100,7 +113,7 @@ class CmdGet(CarryCommand):
 
         container = None
         if container_name:
-            container = caller.search_item(container_name)
+            container = find_container(caller, container_name)
             if not container:
                 return caller.msg(f"You don't see {container_name}.")
             if not is_container(container):
@@ -200,7 +213,7 @@ class CmdPut(CarryCommand):
             return caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
 
         if container_name:
-            container = caller.search_item(container_name)
+            container = find_container(caller, container_name)
             if not container:
                 return caller.msg(f"You don't see {container_name}.")
             if not is_container(container):

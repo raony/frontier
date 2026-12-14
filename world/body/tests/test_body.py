@@ -3,7 +3,7 @@
 from evennia import create_object
 from evennia.utils.test_resources import EvenniaTest, EvenniaTestCase
 
-from world.body import GRASP, SEE, WALK, get_plan
+from world.body import BODY_PLANS, GRASP, SEE, WALK, get_plan
 
 
 class TestBodyPlans(EvenniaTestCase):
@@ -14,14 +14,14 @@ class TestBodyPlans(EvenniaTestCase):
         self.assertIn("left foot", [part.key for part in plan.attached_to("left leg")])
 
     def test_every_wear_location_maps_to_existing_slots(self):
-        for plan_key in ("humanoid", "quadruped"):
+        for plan_key in BODY_PLANS:
             plan = get_plan(plan_key)
             slots = {slot for part in plan.parts for slot in part.wear_slots}
             for location, covered in plan.wear_locations.items():
                 self.assertTrue(set(covered) <= slots, f"{plan_key}:{location}")
 
     def test_every_attachment_points_to_a_part(self):
-        for plan_key in ("humanoid", "quadruped"):
+        for plan_key in BODY_PLANS:
             plan = get_plan(plan_key)
             keys = {part.key for part in plan.parts}
             for part in plan.parts:

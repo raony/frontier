@@ -82,7 +82,7 @@ def test_taking_off_needs_a_free_hand(player, admin, room):
     assert "You need a free hand to take off hat." in player.send("remove hat")
 
 
-def test_given_item_falls_when_hands_are_full(make_player, admin, room):
+def test_cannot_give_to_full_hands(make_player, admin, room):
     giver = make_player(room)
     receiver = make_player(room)
     for key in ("stick", "stone", "apple"):
@@ -90,9 +90,8 @@ def test_given_item_falls_when_hands_are_full(make_player, admin, room):
     receiver.send("get stick")
     receiver.send("get stone")
     giver.send("get apple")
-    giver.send(f"give apple to {receiver.name}")
-    assert "apple falls to the ground." in receiver.read(quiet=0.5)
-    assert "apple" in receiver.send("look")
+    assert "has no free grip for apple." in giver.send(f"give apple to {receiver.name}")
+    assert "Right hand: an apple" in giver.send("inventory")
 
 
 def test_bulky_item_does_not_fit(player, admin, room):

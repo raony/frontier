@@ -38,7 +38,7 @@ class LivingMixin(MetabolismMixin, PerceptionMixin):
     def die(self):
         getattr(super(), "die", null_func)()
         self.location.msg_contents(
-            "$You() collapse lifelessly.",
+            "$You() $conj(collapse) lifelessly.",
             from_obj=self,
         )
         self.tags.add("dead", category="living_state")

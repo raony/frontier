@@ -12,7 +12,7 @@ class MetabolismHandler:
         self.attribute = attribute
         self.db_attribute = f"db_{attribute}"
         self.thresholds = thresholds
-        self.increase_modifier = increase_modifier
+        self.increase_modifier = getattr(obj, "need_rates", {}).get(attribute, increase_modifier)
         self._load()
 
     def _load(self):

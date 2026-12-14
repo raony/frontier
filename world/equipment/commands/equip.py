@@ -1,5 +1,7 @@
 """Equip and unequip wearable items."""
 
+import re
+
 from commands.command import Command
 from world.equipment.exceptions import (
     AlreadyEquippedError,
@@ -10,15 +12,16 @@ from world.equipment.exceptions import (
 
 
 class CmdEquip(Command):
-    """Wear an item in its equipment slot.
+    """Wear an item, or put it on an animal.
 
     Usage:
       equip <item>
       wear <item>
+      equip <item> on <animal>
 
     Examples:
-      equip hat
       wear boots
+      equip saddlebags on horse
     """
 
     key = "equip"
@@ -27,38 +30,59 @@ class CmdEquip(Command):
 
     def func(self):
         caller = self.caller
-        item_name = self.lhs
+        parts = re.split(r"\s+on\s+", self.args.strip(), maxsplit=1)
+        item_name = parts[0]
+        target_name = parts[1] if len(parts) > 1 else ""
 
         if not item_name:
             return caller.msg("Equip what?")
+
+        wearer = caller
+        if target_name:
+            wearer = caller.quiet_search(target_name, candidates=caller.location.contents)
+            if not wearer:
+                return caller.msg(f"You don't see {target_name}.")
+            if not hasattr(wearer, "equipment"):
+                return caller.msg(f"{self.get_display_name(wearer)} can't wear anything.")
+            if wearer != caller and wearer.has_account:
+                return caller.msg(f"{self.get_display_name(wearer)} can dress themselves.")
 
         item = caller.search_item(item_name)
         if not item:
             return caller.msg(f"You don't see {item_name}.")
 
-        if item in caller.equipment.all:
-            return caller.msg(f"You are already wearing {self.get_display_name(item)}.")
+        if item in wearer.equipment.all:
+            return caller.msg(f"{self.wearer_phrase(wearer)} already wearing {self.get_display_name(item)}.")
 
         try:
-            caller.equipment.slots_for(item)
+            wearer.equipment.slots_for(item)
         except MissingBodyPartError:
             return caller.msg(f"You can't wear {self.get_display_name(item)} without your {item.wear_location}.")
         except CannotWearError:
-            return caller.msg(f"You can't equip {self.get_display_name(item)}.")
+            if wearer == caller:
+                return caller.msg(f"You can't equip {self.get_display_name(item)}.")
+            return caller.msg(f"{self.get_display_name(item)} doesn't fit {self.get_display_name(wearer)}.")
 
-        if item.location != caller:
-            if not item.access(caller, "get"):
+        if item.location != wearer:
+            if item.location != caller and not item.access(caller, "get"):
                 return caller.msg(f"You can't pick up {self.get_display_name(item)}.")
-            item.move_to(caller, quiet=True, move_type="wear")
+            item.move_to(wearer, quiet=True, move_type="wear")
 
         try:
-            caller.equipment.add(item)
+            wearer.equipment.add(item)
         except AlreadyEquippedError as err:
             return caller.msg(
-                f"You are already wearing {self.get_display_name(err.worn)} on your {err.worn.wear_location}."
+                f"{self.wearer_phrase(wearer)} already wearing {self.get_display_name(err.worn)} on "
+                f"{'your' if wearer == caller else 'its'} {err.worn.wear_location}."
             )
 
-        self.send_room_message("$You() $conj(equip) $obj(item).", mapping={"item": item})
+        if wearer == caller:
+            self.send_room_message("$You() $conj(equip) $obj(item).", mapping={"item": item})
+        else:
+            self.send_room_message("$You() $conj(put) $obj(item) on $obj(wearer).", mapping={"item": item, "wearer": wearer})
+
+    def wearer_phrase(self, wearer):
+        return "You are" if wearer == self.caller else f"{self.get_display_name(wearer)} is"
 
 
 class CmdUnequip(Command):

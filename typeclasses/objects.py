@@ -311,6 +311,16 @@ class Backpack(ContainerMixin, WearableItem):
     container_weight_limit = AttributeProperty(default=15000)
 
 
+class Saddlebags(ContainerMixin, WearableItem):
+    """Worn on the back of a horse (or, awkwardly, a person)."""
+
+    default_weight = 2000
+    default_volume = 2000
+    wear_location = AttributeProperty(default="back", category="equipment")
+    container_volume = AttributeProperty(default=60000)
+    container_weight_limit = AttributeProperty(default=40000)
+
+
 class BeltPouch(ContainerMixin, WearableItem):
     default_volume = 100
     wear_location = AttributeProperty(default="waist", category="equipment")
