@@ -96,7 +96,7 @@ class TirednessManager(MetabolismHandler):
             recovery = 1 + self.value / 20
             self.decrease(recovery)
         else:
-            self.increase()
+            self.increase(1.0 + getattr(self.obj, "idle_effort", 0.0))
 
 class MetabolismMixin:
     """Mixin for managing metabolism of a living object."""

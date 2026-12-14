@@ -1,5 +1,6 @@
 """Holding items with grasping body parts and wearing items on wear slots."""
 
+from .burden import BurdenHandler, BurdenMixin
 from .equipment import EquipmentHandler, WearableMixin, WearerMixin
 from .exceptions import (
     AlreadyEquippedError,
@@ -14,6 +15,8 @@ from .holding import HeldItemsHandler, HoldableMixin, HolderMixin
 
 __all__ = [
     "AlreadyEquippedError",
+    "BurdenHandler",
+    "BurdenMixin",
     "CannotGrabError",
     "HandsFullError",
     "TooHeavyError",

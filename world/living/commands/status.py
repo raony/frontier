@@ -31,4 +31,6 @@ class CmdStatus(Command):
             f"  Thirst: {thirst_label}",
             f"  Tiredness: {tired_label}",
         ]
+        if hasattr(caller, "burden"):
+            lines.append(f"  Load: {caller.burden.label}")
         caller.msg("\n".join(lines))

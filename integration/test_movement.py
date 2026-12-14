@@ -35,3 +35,29 @@ def test_walking_through_exit_makes_player_tired(player, two_rooms):
     output = player.send("east")
     assert "You feel tired." in output
     assert "Tiredness: tired" in player.send("status")
+
+
+def tiredness(admin, player):
+    return float(admin.eval(f"{admin.obj(player.dbref)}.tiredness.value"))
+
+
+def test_carrying_in_hands_tires_more_than_in_a_backpack(player, admin, two_rooms):
+    room, _creek = two_rooms
+    sack = admin.create("typeclasses.objects.Item", "sack of stones", room)
+    admin.py(f"{admin.obj(sack)}.weight.value = 9000")
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+
+    player.send("get sack of stones")
+    assert "Load: heavily burdened" in player.send("status")
+    before = tiredness(admin, player)
+    player.send("east")
+    in_hands = tiredness(admin, player) - before
+
+    player.send("west")
+    player.send("wear backpack")
+    player.send("put sack of stones in backpack")
+    before = tiredness(admin, player)
+    player.send("east")
+    in_backpack = tiredness(admin, player) - before
+
+    assert in_hands > in_backpack > 10
