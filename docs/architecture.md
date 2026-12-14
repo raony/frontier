@@ -39,12 +39,11 @@ class SomethingMixin:                   # installed on typeclasses
 | Package | Responsibility |
 | --- | --- |
 | `world/body` | Body plans, parts, capabilities, injuries (losing parts) |
-| `world/equipment` | Holding with grasping parts, wearing on part wear slots |
-| `world/living` | Being alive, needs (hunger/thirst/fatigue), resting, death |
-| `world/perception` | Vision/hearing, light levels, multi-sense messages |
-| `world/light` | Light sources (torches), fuel, room light aggregation |
-| `world/physical` | Weight, containers, liquids |
-| `world/creatures` | Creature typeclasses composed from the above |
+| `world/equipment` | Holding with grasping parts, wearing on wear slots, carrying, burden |
+| `world/living` | Being alive, needs (hunger/thirst/tiredness), food, perception, death |
+| `world/light` | Light sources burning fuel, light level of a place |
+| `world/physical` | Weight, volume, containers, liquids |
+| `world/creatures` | Creature base class, animals, leading, riding, animal behaviour |
 | `world/gameclock.py` | In-game time (see `docs/game-time.md`) |
 
 ### Body
@@ -55,19 +54,23 @@ class SomethingMixin:                   # installed on typeclasses
   `world/body/plans.py`. A creature stores its plan key and its missing parts.
 - `creature.body.can("grasp")`, `creature.body.parts_with("walk")`,
   `creature.body.wear_slots`, `creature.body.lose(part)` (also loses attached parts and
-  calls `at_body_part_lost` so held/worn items fall).
+  calls `at_body_parts_lost` so held/worn items fall).
+- `creature.body.gait`: walk, limp, crawl or immobile, from the walking parts left;
+  `movement_cost(base)` chains gait, burden, stamina and riding.
 
 ### Items
 
-Item roles are mixins + tags: holdable (`hands_required`), wearable (wear slot),
-container, liquid container, food, light source. An item never knows who carries it;
-holder state is kept on the item as tags pointing at the holder's part keys.
+Item roles are mixins + tags: holdable (grasping parts needed by weight and bulk),
+wearable (`wear_location`, mapped to slots by the body plan), container (volume and
+weight limits), liquid container (accepted liquid kinds), food, light source. An item
+never knows who carries it; holder state is kept on the item as tags pointing at the
+holder's part keys. Display names are built by `ObjectParent.get_display_name`: each
+system contributes `get_display_weight` / `get_display_states` instead of overriding it.
+
+There is no loose inventory: a creature's direct contents are held or worn; everything
+else sits in containers (`world/equipment/README.md`).
 
 ## Roadmap
 
-1. Body foundation; holding and wearing derived from the body; losing parts.
-2. Locomotion and actions gated by capabilities (walk, see, eat, grasp).
-3. Light sources (torches with fuel) and room light aggregation.
-4. Creature types (dog, horse); needs configurable per creature.
-5. Clean-ups: inventory display, eating narration, unregistered or broken commands
-   (`forage`, `weight`, `examine`), dead code.
+The original roadmap (body, capabilities, light, creatures, clean-ups) is done. Open work
+lives in `docs/backlog.md`.
