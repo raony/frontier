@@ -18,8 +18,7 @@
 - `setskill <target> = <skill>[,<skill2>,...] : <novice|journeyman|master>` (builders): Sets levels.
 
 Registered in `commands/default_cmdsets.py`:
-- `AliveCmdSet`: `skills`.
-- `CharacterCmdSet`: `createskill`, `setskill` (perm-gated).
+- `CharacterCmdSet`: `skills`, `createskill`, `setskill` (builder commands perm-gated).
 
 ## Character API
 - `get_skill_level_label(skill_key) -> str`: returns normalized text level.

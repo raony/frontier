@@ -13,7 +13,6 @@ world/
 │   ├── food.py      # Food consumption mechanics
 │   ├── people.py    # Person class definition
 │   ├── perception.py # Sensory capabilities
-│   ├── consumables.py # (empty - future expansion)
 │   └── commands/    # Living-specific commands
 │       ├── __init__.py # AliveCmdSet and LivingBuilderCmdSet
 │       ├── eat.py
@@ -274,7 +273,7 @@ This architecture represents a migration from monolithic systems to modular pack
 4. **Command Grouping** - Commands packaged with their related systems
 5. **Tag-Based States** - Categorical properties use Django tags for performance
 
-## Related Memory Files
-- `system_patterns.md` - General patterns and conventions
-- `project_context.md` - High-level project structure
-- `active_context.md` - Current development status
+## Related Docs
+- `docs/command-patterns.md` - Command conventions
+- `docs/testing.md` - Testing guide
+- `docs/evennia-tags.md` - Tag usage

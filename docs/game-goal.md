@@ -12,9 +12,9 @@ Thresholds and effects
 - Warn at 50, strong penalties at 75, collapse/death risk at 100 (esp. thirst/hunger). Apply debuffs to movement, accuracy, and command cooldowns.
 
 ## Player actions and recovery
-- Drink: reduces Thirst based on liquid quality/volume. Uses `commands/drink.py` and `commands/liquid.py`.
-- Eat: reduces Hunger based on nutrition. Uses `commands/eat.py`.
-- Rest: reduces Fatigue gradually; slower than sleep; usable in most rooms. Uses `commands/rest.py`.
+- Drink: reduces Thirst based on liquid quality/volume. See `world/living/commands/drink.py` and `world/physical/liquid.py`.
+- Eat: reduces Hunger based on nutrition. See `world/living/commands/eat.py`.
+- Rest: reduces Fatigue gradually; slower than sleep; usable in most rooms. See `world/living/commands/rest.py`.
 - Sleep: reduces Sleepiness faster; ideally in safe rooms or with a `bed` object. Wake on danger.
 - Move/Explore: walking between `rooms` via `exits` consumes small Fatigue and accelerates Hunger/Thirst gain.
 
@@ -38,4 +38,3 @@ Thresholds and effects
 - Critical states (fainting/death) behave consistently and are communicated.
 - Tests cover ticking, consumption, thresholds, and recovery.
 
-Note: Keep this file first in `.cursor/memory/` so it’s read at session start to anchor design decisions.

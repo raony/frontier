@@ -229,9 +229,8 @@ world/
 4. Test permissions and access control
 
 ### Performance
-1. Use `--nomigrations` for faster test runs (requires django-test-without-migrations)
-2. Focus tests on business logic, not framework features
-3. Mock external dependencies when appropriate
+1. Focus tests on business logic, not framework features
+2. Mock external dependencies when appropriate
 
 ## Examples from Documentation
 
@@ -301,6 +300,4 @@ evennia test --settings settings.py .
 # Run specific package
 evennia test --settings settings.py world.physical.tests
 
-# Run with faster execution (no migrations)
-evennia test --settings settings.py --nomigrations .
 ```

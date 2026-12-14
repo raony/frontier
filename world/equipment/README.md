@@ -34,6 +34,9 @@ Centralized exception classes for the equipment system:
 - Weight-based holding restrictions
 - Automatic cleanup when items leave inventory
 - Display name integration showing holding status
+- Weight indicator on holdable items only, relative to the looker's `holding_strength`:
+  `░` (fits one hand), `▒` (fits all hands), `█` (too heavy). Hidden when
+  `command_narration=True` and for lookers without `holding_strength`.
 
 ## Usage
 
@@ -52,5 +55,6 @@ class Weapon(HoldableMixin, ...):
 ## Related Files
 
 - `world/equipment/equipment.py` - Equipment system for wearable items
-- `commands/hold.py` - Commands for holding/using items
-- `commands/equip.py` - Commands for equipping wearable items
+- `world/equipment/commands/hold.py` - Commands for holding/using items
+- `world/equipment/commands/equip.py` - Commands for equipping wearable items
+- `world/equipment/tests/` - Holding system tests
