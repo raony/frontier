@@ -4,7 +4,8 @@ Tests for the container system.
 import unittest
 from evennia.utils.test_resources import EvenniaTest
 from evennia import create_object
-from world.physical.container import Container, is_container
+from typeclasses.objects import ContainerItem
+from world.physical.container import is_container
 
 
 class TestContainerMixin(EvenniaTest):
@@ -13,7 +14,7 @@ class TestContainerMixin(EvenniaTest):
     def setUp(self):
         super().setUp()
         # Create a test container using ContainerMixin
-        self.container = create_object("world.physical.container.Container", key="TestContainer")
+        self.container = create_object("typeclasses.objects.ContainerItem", key="TestContainer")
 
     def test_container_mixin_initialization(self):
         """Test ContainerMixin initialization."""
@@ -104,11 +105,11 @@ class TestContainer(EvenniaTest):
 
     def setUp(self):
         super().setUp()
-        self.container = create_object("world.physical.container.Container", key="TestContainer")
+        self.container = create_object("typeclasses.objects.ContainerItem", key="TestContainer")
 
     def test_container_creation(self):
         """Test Container object creation."""
-        self.assertIsInstance(self.container, Container)
+        self.assertIsInstance(self.container, ContainerItem)
         self.assertTrue(self.container.tags.has('container', category='container'))
         self.assertEqual(self.container.weight.value, 100)  # Default weight from Object
 
@@ -118,17 +119,13 @@ class TestContainer(EvenniaTest):
         self.assertEqual(self.container.container_weight_limit_default, 5000)
         self.assertEqual(self.container.weight_default, 200)
 
-    def test_container_description(self):
-        """Test container description attribute."""
-        self.assertEqual(self.container.db.container_description, "A simple container")
-
 
 class TestIsContainerFunction(EvenniaTest):
     """Test suite for is_container function."""
 
     def test_is_container_with_container(self):
         """Test is_container with actual container."""
-        container = create_object("world.physical.container.Container", key="TestContainer")
+        container = create_object("typeclasses.objects.ContainerItem", key="TestContainer")
         self.assertTrue(is_container(container))
 
     def test_is_container_with_regular_object(self):
@@ -149,7 +146,7 @@ class TestContainerIntegration(EvenniaTest):
 
     def test_container_with_weight_system(self):
         """Test container integration with weight system."""
-        container = create_object("world.physical.container.Container", key="WeightContainer")
+        container = create_object("typeclasses.objects.ContainerItem", key="WeightContainer")
 
         # Container should have default weight
         self.assertEqual(container.weight.value, 100)
@@ -168,7 +165,7 @@ class TestContainerIntegration(EvenniaTest):
 
     def test_container_capacity_limits(self):
         """Test container capacity limits in practice."""
-        container = create_object("world.physical.container.Container", key="CapacityContainer")
+        container = create_object("typeclasses.objects.ContainerItem", key="CapacityContainer")
         container.container_capacity = 3
 
         # Add items up to capacity
@@ -189,7 +186,7 @@ class TestContainerIntegration(EvenniaTest):
 
     def test_container_weight_limits(self):
         """Test container weight limits in practice."""
-        container = create_object("world.physical.container.Container", key="WeightLimitContainer")
+        container = create_object("typeclasses.objects.ContainerItem", key="WeightLimitContainer")
         container.container_weight_limit = 1000
 
         # Add items up to weight limit

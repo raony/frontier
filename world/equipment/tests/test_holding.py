@@ -3,7 +3,7 @@ Tests for the holding system.
 """
 from evennia.utils.test_resources import EvenniaTest
 from evennia import create_object
-from world.equipment.holding import HoldableItem
+from typeclasses.objects import Item
 from world.living.people import Person
 
 
@@ -13,7 +13,7 @@ class TestHoldableMixin(EvenniaTest):
     def setUp(self):
         super().setUp()
         # Create a test holdable item
-        self.holdable_item = create_object("world.equipment.holding.HoldableItem", key="TestHoldable")
+        self.holdable_item = create_object("typeclasses.objects.Item", key="TestHoldable")
 
     def test_holdable_mixin_initialization(self):
         """Test HoldableMixin initialization."""
@@ -67,8 +67,8 @@ class TestHoldableMixin(EvenniaTest):
         self.char1.holding_strength = 1000
 
         # Add holding slots to character
-        self.char1.tags.add('main', category="holding_slot", data="main hand")
-        self.char1.tags.add('off', category="holding_slot", data="off hand")
+        self.char1.tags.add('main hand', category="holding_slot")
+        self.char1.tags.add('off hand', category="holding_slot")
 
         # Test not held
         display_name = self.holdable_item.get_display_name(self.char1)
@@ -77,7 +77,7 @@ class TestHoldableMixin(EvenniaTest):
 
         # Test held
         self.holdable_item.tags.add("held", category="holding")
-        self.holdable_item.tags.add("main", category="holding_slot")
+        self.holdable_item.tags.add("main hand", category="holding_slot")
         self.holdable_item.location = self.char1
 
         display_name = self.holdable_item.get_display_name(self.char1)
@@ -97,8 +97,8 @@ class TestHolderMixin(EvenniaTest):
         """Test HolderMixin initialization."""
         self.assertTrue(hasattr(self.holder_char, 'holding_strength'))
         self.assertTrue(hasattr(self.holder_char, 'held_items'))
-        self.assertTrue(self.holder_char.tags.has('main', category="holding_slot"))
-        self.assertTrue(self.holder_char.tags.has('off', category="holding_slot"))
+        self.assertTrue(self.holder_char.tags.has('main hand', category="holding_slot"))
+        self.assertTrue(self.holder_char.tags.has('off hand', category="holding_slot"))
 
     def test_holder_holding_strength_default(self):
         """Test default holding strength."""
@@ -108,5 +108,5 @@ class TestHolderMixin(EvenniaTest):
         """Test that held items handler is properly initialized."""
         self.assertIsNotNone(self.holder_char.held_items)
         self.assertEqual(len(self.holder_char.held_items.slots), 2)
-        self.assertIn('main', self.holder_char.held_items.slots)
-        self.assertIn('off', self.holder_char.held_items.slots)
+        self.assertIn('main hand', self.holder_char.held_items.slots)
+        self.assertIn('off hand', self.holder_char.held_items.slots)
