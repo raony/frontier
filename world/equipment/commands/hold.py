@@ -1,11 +1,20 @@
 from commands.command import Command
+from world.utils import Possessive
+
 
 class CmdHold(Command):
-    """Hold a carried item in your hand.
+    """Hold an item with your hands (or whatever you grasp with).
 
     Usage:
-      hold/<slot> <item>
-      hold/both <item>
+      hold <item>
+      hold/<part> <item>
+
+    Parts can be abbreviated: left, right, main (dominant), off, both.
+
+    Examples:
+      hold torch
+      hold/left shield
+      hold/both log
     """
 
     key = "hold"
@@ -14,63 +23,58 @@ class CmdHold(Command):
     def func(self):
         caller = self.caller
         item_key = self.lhs
+        held_items = caller.held_items
 
         if not item_key:
-            caller.msg("Hold what?")
-            return
+            return caller.msg("Hold what?")
 
-        switch = self.switches[0] if self.switches else None
-        if not switch:
-            slot_keys = []
-        elif switch == 'both':
-            slot_keys = ['main hand', 'off hand']
-        else:
-            available_slots = caller.held_items.slots
-            slot_keys = [slot for slot in available_slots if slot.lower().startswith(switch.lower())]
+        if not held_items.slots:
+            return caller.msg("You have nothing to hold things with.")
 
+        slot_keys = []
+        if self.switches:
+            slot_keys = held_items.resolve_slot(self.switches[0])
             if not slot_keys:
-                return caller.msg(f"No holding slot found starting with '{switch}'.")
+                return caller.msg(f"You can't hold anything with '{self.switches[0]}'.")
 
-        obj = caller.search_item(item_key)
-        if not obj:
+        item = caller.search_item(item_key)
+        if not item:
             return caller.msg(f"You can't find {item_key}.")
 
-        if not caller.held_items.is_holdable(obj):
-            return caller.msg(f"You can't hold {self.get_display_name(obj)}.")
+        if not held_items.is_holdable(item):
+            return caller.msg(f"You can't hold {self.get_display_name(item)}.")
 
         if not slot_keys:
-            current_slots = caller.held_items.get_slots_for(obj)
-            if not current_slots:
-                next_slot = caller.held_items.next_available_slot
-                if next_slot:
-                    slot_keys.append(next_slot)
-                else:
-                    return caller.msg("You have no free hands.")
+            current_slots = held_items.get_slots_for(item)
+            if current_slots:
+                slot_keys = current_slots[:1]
+            elif held_items.next_available_slot:
+                slot_keys = [held_items.next_available_slot]
             else:
-                slot_keys = [current_slots[0]]
+                return caller.msg("You have no free hands.")
 
-        if caller.held_items.is_too_heavy(obj, slot_keys):
-            return caller.msg(f"{self.get_display_name(obj)} is too heavy for you to hold.")
+        if held_items.is_too_heavy(item, slot_keys):
+            return caller.msg(f"{self.get_display_name(item)} is too heavy for you to hold.")
 
-        if caller.held_items.is_already_holding(obj, slot_keys):
-            return caller.msg(f"You are already holding {self.get_display_name(obj)}.")
+        if held_items.is_already_holding(item, slot_keys):
+            return caller.msg(f"You are already holding {self.get_display_name(item)}.")
 
-        if not caller.held_items.is_slots_available(obj, slot_keys):
-            return caller.msg(f"You don't have enough free hands.")
+        if not held_items.is_slots_available(item, slot_keys):
+            return caller.msg("You don't have enough free hands.")
 
-        if obj.location != caller:
-            obj.move_to(caller, quiet=True)
+        if item.location != caller:
+            if not item.access(caller, "get"):
+                return caller.msg(f"You can't pick up {self.get_display_name(item)}.")
+            item.move_to(caller, quiet=True)
 
-        if caller.held_items.can_hold(obj, slot_keys):
-            if len(slot_keys) == 1:
-                slot_display = slot_keys[0]
-            else:
-                slot_display = "both hands"
+        if hasattr(caller, "equipment"):
+            caller.equipment.remove(item)
 
-            self.send_room_message(
-                f"$You() $conj(hold) $obj(item) with {slot_display}.",
-                mapping={"item": obj}
-            )
-            caller.held_items.add(obj, slots=slot_keys)
-        else:
-            caller.msg(f"You can't hold {self.get_display_name(obj)}.")
+        if not held_items.add(item, slot_keys):
+            return caller.msg(f"You can't hold {self.get_display_name(item)}.")
+
+        grip = held_items.describe(item)
+        where = f"with {grip}" if grip == "both hands" else f"in $obj(own) {grip}"
+        self.send_room_message(
+            f"$You() $conj(hold) $obj(item) {where}.", mapping={"item": item, "own": Possessive(caller)}
+        )

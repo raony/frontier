@@ -70,7 +70,7 @@ def test_equip_held_item_frees_hand(player, admin, room):
     player.send("equip hat")
     inventory = player.send("inventory")
     assert "(head)" in inventory
-    assert "main hand" not in inventory
+    assert "right hand" not in inventory
 
 
 def test_unequip_hat(player, admin, room):
@@ -105,30 +105,30 @@ def test_dropping_worn_item_unequips_it(player, admin, room):
     assert "You equip helmet." in player.send("equip helmet")
 
 
-def test_hold_stick_in_main_hand(player, admin, room):
+def test_hold_stick_in_dominant_hand(player, admin, room):
     admin.create("typeclasses.objects.Item", "stick", room)
     player.send("get stick")
-    assert "You hold stick with main hand" in player.send("hold stick")
-    assert "stick (main hand)" in player.send("inventory")
+    assert "You hold stick in your right hand." in player.send("hold stick")
+    assert "stick ░ (right hand)" in player.send("inventory")
 
 
 def test_hold_picks_up_item_from_floor(player, admin, room):
     admin.create("typeclasses.objects.Item", "stick", room)
-    assert "You hold stick with main hand" in player.send("hold stick")
-    assert "stick (main hand)" in player.send("inventory")
+    assert "You hold stick in your right hand." in player.send("hold stick")
+    assert "stick ░ (right hand)" in player.send("inventory")
 
 
 def test_hold_second_item_uses_off_hand(player, admin, room):
     admin.create("typeclasses.objects.Item", "stick", room)
     admin.create("typeclasses.objects.Item", "stone", room)
     player.send("hold stick")
-    assert "You hold stone with off hand" in player.send("hold stone")
+    assert "You hold stone in your left hand." in player.send("hold stone")
 
 
 def test_hold_with_both_hands(player, admin, room):
     admin.create("typeclasses.objects.Item", "log", room)
     assert "You hold log with both hands" in player.send("hold/both log")
-    assert "log (both hands)" in player.send("inventory")
+    assert "log ░ (both hands)" in player.send("inventory")
 
 
 def test_switching_held_item_to_both_hands(player, admin, room):
@@ -142,7 +142,7 @@ def test_others_see_item_being_held(make_player, admin, room):
     watcher = make_player(room)
     admin.create("typeclasses.objects.Item", "stick", room)
     actor.send("hold stick")
-    assert f"{actor.name.capitalize()} holds stick with main hand." in watcher.read(quiet=0.5)
+    assert f"{actor.name.capitalize()} holds stick in their right hand." in watcher.read(quiet=0.5)
 
 
 def test_hold_without_free_hands(player, admin, room):
@@ -173,4 +173,4 @@ def test_dropping_held_item_frees_hand(player, admin, room):
     player.send("hold stick")
     player.send("drop stick")
     admin.create("typeclasses.objects.Item", "stone", room)
-    assert "You hold stone with main hand" in player.send("hold stone")
+    assert "You hold stone in your right hand." in player.send("hold stone")

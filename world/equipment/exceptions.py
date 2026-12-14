@@ -1,20 +1,21 @@
-"""
-Equipment system exceptions.
-
-This module centralizes all exceptions used by the equipment and holding systems.
-"""
+"""Equipment system exceptions."""
 
 
 class NotInInventoryError(Exception):
-    """Exception raised when an item is not in the inventory."""
-    pass
+    """The item is not carried by the wearer."""
 
 
-class NotEquippableError(Exception):
-    """Exception raised when an item is not equippable."""
-    pass
+class CannotWearError(Exception):
+    """The item cannot be worn by this wearer (not wearable, wrong anatomy, missing part)."""
+
+
+class MissingBodyPartError(CannotWearError):
+    """The wearer lacks a body part the item would cover."""
 
 
 class AlreadyEquippedError(Exception):
-    """Exception raised when an item is already equipped."""
-    pass
+    """Another worn item already covers one of the slots. `args[0]` is that item."""
+
+    @property
+    def worn(self):
+        return self.args[0] if self.args else None

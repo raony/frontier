@@ -1,7 +1,7 @@
 """Equip and unequip wearable items."""
 
 from commands.command import Command
-from world.equipment.exceptions import AlreadyEquippedError
+from world.equipment.exceptions import AlreadyEquippedError, CannotWearError, MissingBodyPartError
 
 
 class CmdEquip(Command):
@@ -31,16 +31,15 @@ class CmdEquip(Command):
         if not item:
             return caller.msg(f"You don't see {item_name}.")
 
-        if not item.tags.has("equipable", category="equipment"):
-            return caller.msg(f"You can't equip {self.get_display_name(item)}.")
-
         if item in caller.equipment.all:
             return caller.msg(f"You are already wearing {self.get_display_name(item)}.")
 
-        slot = item.default_slot_name
-        worn = caller.equipment.get_item_in_slot(slot)
-        if worn:
-            return caller.msg(f"You are already wearing {self.get_display_name(worn)} on your {slot}.")
+        try:
+            caller.equipment.slots_for(item)
+        except MissingBodyPartError:
+            return caller.msg(f"You can't wear {self.get_display_name(item)} without your {item.wear_location}.")
+        except CannotWearError:
+            return caller.msg(f"You can't equip {self.get_display_name(item)}.")
 
         if item.location != caller:
             if not item.access(caller, "get"):
@@ -49,8 +48,10 @@ class CmdEquip(Command):
 
         try:
             caller.equipment.add(item)
-        except AlreadyEquippedError:
-            return caller.msg(f"Your {slot} is already covered.")
+        except AlreadyEquippedError as err:
+            return caller.msg(
+                f"You are already wearing {self.get_display_name(err.worn)} on your {err.worn.wear_location}."
+            )
 
         self.send_room_message("$You() $conj(equip) $obj(item).", mapping={"item": item})
 

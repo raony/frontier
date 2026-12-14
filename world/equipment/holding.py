@@ -1,67 +1,92 @@
-"""Holding system for game entities."""
+"""Holding items with grasping body parts (hands, a dog's mouth, ...)."""
+
+from __future__ import annotations
 
 from evennia import AttributeProperty
 from evennia.utils.utils import lazy_property
-from evennia.help.models import Tag
-from world.equipment.commands import HoldCmdSet
-from world.utils import null_func
+
+from world.body import GRASP
+from world.equipment.commands import EquipmentCmdSet
+from world.utils import DisplayNameWrapper, null_func
+
+HOLDING = "holding"
+HOLDING_SLOT = "holding_slot"
+
 
 class HoldableMixin:
+    """An item that can be held. Heavier items need more grasping parts."""
+
     def at_object_creation(self):
         super().at_object_creation()
-        self.tags.add("holdable", category="holding")
+        self.tags.add("holdable", category=HOLDING)
 
-    def get_display_name(self, looker=None, **kwargs):
-        name = super().get_display_name(looker, **kwargs)
-        if self.tags.has("held", category="holding") and not kwargs.get("command_narration"):
-            name = f"{name} ({self.location.get_display_holding(self)})"
-        if self.weight.total > 0 and hasattr(looker, 'holding_strength') and not kwargs.get("command_narration"):
-            name = f"{name} {self.get_display_weight(looker)}"
-        return name
+    def get_display_weight(self, looker, **kwargs) -> str:
+        if self.weight.total > 0 and hasattr(looker, "held_items"):
+            return looker.held_items.weight_indicator(self)
+        return super().get_display_weight(looker, **kwargs)
 
-    def get_display_weight(self, looker, **kwargs):
-        if not hasattr(looker, 'holding_strength'):
-            return ''
-        if self.weight.total <= looker.holding_strength:
-            return '░'
-        elif self.weight.total <= looker.holding_strength * len(looker.held_items.slots):
-            return '▒'
-        else:
-            return '█'
+    def get_display_states(self, looker, **kwargs) -> list[str]:
+        states = super().get_display_states(looker, **kwargs)
+        if self.tags.has("held", category=HOLDING) and hasattr(self.location, "held_items"):
+            states.append(self.location.held_items.describe(self))
+        return states
+
 
 class HeldItemsHandler:
+    """Which items a holder holds, and with which grasping parts.
+
+    Holding state lives on the item as tags: `held` (category `holding`) and one
+    tag per grasping part used (category `holding_slot`).
+    """
+
     def __init__(self, holder):
         self.holder = holder
 
     @property
     def slots(self) -> list[str]:
-        return self.holder.tags.get(category="holding_slot", return_list=True)
-
-    @property
-    def used_slots(self) -> list[str]:
-        return sum([item.tags.get(category="holding_slot", return_list=True) for item in self.all], [])
-
-    @property
-    def available_slots(self) -> list[str]:
-        used_slots = self.used_slots
-        return [slot for slot in self.slots if slot not in used_slots]
-
-    @property
-    def next_available_slot(self) -> Tag:
-        return self.available_slots[0] if self.available_slots else None
+        """Grasping parts the holder still has, dominant one first."""
+        keys = [part.key for part in self.holder.body.parts_with(GRASP)]
+        dominant = self.holder.dominant_grasp
+        return sorted(keys, key=lambda key: key != dominant)
 
     @property
     def all(self) -> list:
-        return [obj for obj in self.holder.contents if obj.tags.has("held", category="holding")]
+        return [obj for obj in self.holder.contents if obj.tags.has("held", category=HOLDING)]
 
-    def is_valid_slot(self, slots: list[str]) -> bool:
-        return all(slot in self.slots for slot in slots)
+    @property
+    def used_slots(self) -> list[str]:
+        return [slot for item in self.all for slot in self.get_slots_for(item)]
 
-    def is_in_inventory(self, item) -> bool:
-        return item.location == self.holder
+    @property
+    def available_slots(self) -> list[str]:
+        used = self.used_slots
+        return [slot for slot in self.slots if slot not in used]
+
+    @property
+    def next_available_slot(self) -> str | None:
+        available = self.available_slots
+        return available[0] if available else None
+
+    def get_slots_for(self, item) -> list[str]:
+        return item.tags.get(category=HOLDING_SLOT, return_list=True)
+
+    def resolve_slot(self, prefix: str) -> list[str]:
+        """Slots matching a player shortcut: main, off, both, left, right, mouth..."""
+        prefix = prefix.lower()
+        slots = self.slots
+        if prefix == "both":
+            return slots[:2] if len(slots) >= 2 else []
+        if prefix == "main":
+            return slots[:1]
+        if prefix == "off":
+            return slots[1:2]
+        return [slot for slot in slots if slot.startswith(prefix)][:1]
 
     def is_holdable(self, item) -> bool:
-        return item.tags.has("holdable", category="holding")
+        return item.tags.has("holdable", category=HOLDING)
+
+    def is_valid_slot(self, slots: list[str]) -> bool:
+        return bool(slots) and all(slot in self.slots for slot in slots)
 
     def is_too_heavy(self, item, slots: list[str]) -> bool:
         return item.weight.total > len(slots) * self.holder.holding_strength
@@ -70,13 +95,13 @@ class HeldItemsHandler:
         return set(slots) == set(self.get_slots_for(item))
 
     def is_slots_available(self, item, slots: list[str]) -> bool:
-        available_slots = self.available_slots + self.get_slots_for(item)
-        return all(slot in available_slots for slot in slots)
+        available = self.available_slots + self.get_slots_for(item)
+        return all(slot in available for slot in slots)
 
     def can_hold(self, item, slots: list[str]) -> bool:
         return (
             self.is_valid_slot(slots)
-            and self.is_in_inventory(item)
+            and item.location == self.holder
             and self.is_holdable(item)
             and not self.is_too_heavy(item, slots)
             and not self.is_already_holding(item, slots)
@@ -86,32 +111,44 @@ class HeldItemsHandler:
     def add(self, item, slots: list[str]) -> bool:
         if not self.can_hold(item, slots):
             return False
-
-        item.tags.remove(category="holding_slot")
-        item.tags.remove(category="equipment_slot")
-        item.tags.remove("equipped", category="equipment")
+        item.tags.remove(category=HOLDING_SLOT)
         for slot in slots:
-            item.tags.add(slot, category="holding_slot")
-        item.tags.add("held", category="holding")
+            item.tags.add(slot, category=HOLDING_SLOT)
+        item.tags.add("held", category=HOLDING)
         return True
 
     def remove(self, item) -> bool:
-        if not item or item.location != self.holder:
+        if not item or item.location != self.holder or not item.tags.has("held", category=HOLDING):
             return False
+        item.tags.remove("held", category=HOLDING)
+        item.tags.remove(category=HOLDING_SLOT)
+        return True
 
-        if item.tags.has("held", category="holding"):
-            item.tags.remove("held", category="holding")
-            item.tags.remove(category="holding_slot")
-            return True
-        return False
+    def items_held_with(self, slots: list[str]) -> list:
+        return [item for item in self.all if set(self.get_slots_for(item)) & set(slots)]
 
-    def get_slots_for(self, item) -> list[str]:
-        return item.tags.get(category="holding_slot", return_list=True)
+    def describe(self, item) -> str:
+        slots = self.get_slots_for(item)
+        if len(slots) == 2 and all(slot.endswith("hand") for slot in slots):
+            return "both hands"
+        return " and ".join(slots)
+
+    def weight_indicator(self, item) -> str:
+        """░ fits one grasping part, ▒ needs several, █ is too heavy to hold."""
+        weight = item.weight.total
+        strength = self.holder.holding_strength
+        if weight <= strength:
+            return "░"
+        if weight <= strength * max(len(self.slots), 1):
+            return "▒"
+        return "█"
+
 
 class HolderMixin:
-    """Mixin for entities that can hold objects in their hands."""
+    """Lets a creature hold items with its grasping body parts. Requires BodyMixin."""
 
-    holding_strength = AttributeProperty(default=10000)
+    holding_strength = AttributeProperty(default=10000, category=HOLDING)
+    dominant_grasp = AttributeProperty(default="right hand", category=HOLDING)
 
     @lazy_property
     def held_items(self) -> HeldItemsHandler:
@@ -119,26 +156,25 @@ class HolderMixin:
 
     def load_cmdset(self):
         getattr(super(), "load_cmdset", null_func)()
-        if not self.cmdset.has(HoldCmdSet):
-            self.cmdset.add(HoldCmdSet, persistent=True)
+        if not self.cmdset.has(EquipmentCmdSet):
+            self.cmdset.add(EquipmentCmdSet, persistent=True)
 
     def clear_cmdset(self):
         getattr(super(), "clear_cmdset", null_func)()
-        self.cmdset.remove(HoldCmdSet)
-
-    def at_object_post_creation(self):
-        super().at_object_post_creation()
-        self.tags.add('main hand', category="holding_slot")
-        self.tags.add('off hand', category="holding_slot")
+        self.cmdset.remove(EquipmentCmdSet)
 
     def at_pre_object_leave(self, obj, target_location, **kwargs):
         self.held_items.remove(obj)
-        self.equipment.remove(obj)
         return super().at_pre_object_leave(obj, target_location, **kwargs)
 
-    def get_display_holding(self, item) -> str:
-        slots = self.held_items.get_slots_for(item)
-        if len(slots) == 1:
-            return slots[0]
-        elif len(slots) == 2:
-            return "both hands"
+    def at_body_parts_lost(self, parts):
+        lost = [part.key for part in parts]
+        for item in self.held_items.items_held_with(lost):
+            if self.location:
+                item.move_to(self.location, quiet=True)
+                self.location.msg_contents(
+                    "$Your() $obj(item) falls to the ground.",
+                    from_obj=self,
+                    mapping={"item": DisplayNameWrapper(item, command_narration=True)},
+                )
+        getattr(super(), "at_body_parts_lost", null_func)(parts)

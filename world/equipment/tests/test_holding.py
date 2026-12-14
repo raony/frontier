@@ -1,121 +1,105 @@
-"""
-Tests for the holding system.
-"""
-from evennia.utils.test_resources import EvenniaTest
+"""Tests for holding items with grasping body parts."""
+
 from evennia import create_object
-from typeclasses.objects import Item
-from world.living.people import Person
+from evennia.utils.test_resources import EvenniaTest
 
 
-class TestHoldableMixin(EvenniaTest):
-    """Test suite for HoldableMixin class."""
-
+class HoldingTestCase(EvenniaTest):
     def setUp(self):
         super().setUp()
-        # Create a test holdable item
-        self.holdable_item = create_object("typeclasses.objects.Item", key="TestHoldable")
+        self.holder = create_object("world.living.people.Person", key="Holder", location=self.room1)
+        self.holder.holding_strength = 1000
+        self.stick = self.item("stick", 500)
 
-    def test_holdable_mixin_initialization(self):
-        """Test HoldableMixin initialization."""
-        self.assertTrue(self.holdable_item.tags.has("holdable", category="holding"))
-
-    def test_holdable_items_show_weight_indicators(self):
-        """Test that holdable items show weight indicators correctly."""
-        # Set up character with holding strength
-        self.char1.holding_strength = 1000
-
-        # Test light weight
-        self.holdable_item.weight.value = 500
-        display_name = self.holdable_item.get_display_name(self.char1)
-        self.assertIn("░", display_name)
-
-        # Test medium weight
-        self.holdable_item.weight.value = 2000
-        display_name = self.holdable_item.get_display_name(self.char1)
-        self.assertIn("▒", display_name)
-
-        # Test heavy weight
-        self.holdable_item.weight.value = 5000
-        display_name = self.holdable_item.get_display_name(self.char1)
-        self.assertIn("█", display_name)
-
-    def test_holdable_items_no_weight_when_no_holding_strength(self):
-        """Test that holdable items don't show weight when looker has no holding strength."""
-        # Create character without holding strength
-        char_no_strength = create_object("typeclasses.objects.Object", key="NoStrengthChar")
-
-        # Should not show weight indicator
-        display_name = self.holdable_item.get_display_name(char_no_strength)
-        self.assertNotIn("░", display_name)
-        self.assertNotIn("▒", display_name)
-        self.assertNotIn("█", display_name)
-
-    def test_holdable_items_command_narration(self):
-        """Test that holdable items don't show weight in command narration."""
-        self.char1.holding_strength = 1000
-        self.holdable_item.weight.value = 500
-
-        # Command narration should not show weight indicators
-        display_name = self.holdable_item.get_display_name(self.char1, command_narration=True)
-        self.assertNotIn("░", display_name)
-        self.assertNotIn("▒", display_name)
-        self.assertNotIn("█", display_name)
-
-    def test_holdable_items_held_status(self):
-        """Test that holdable items show held status correctly."""
-        # Set up character with holding strength
-        self.char1.holding_strength = 1000
-
-        # Add holding slots to character
-        self.char1.tags.add('main hand', category="holding_slot")
-        self.char1.tags.add('off hand', category="holding_slot")
-
-        # Test not held
-        display_name = self.holdable_item.get_display_name(self.char1)
-        self.assertIn("░", display_name)  # Should show weight
-        self.assertNotIn("(main hand)", display_name)  # Should not show held status
-
-        # Test held
-        self.holdable_item.tags.add("held", category="holding")
-        self.holdable_item.tags.add("main hand", category="holding_slot")
-        self.holdable_item.location = self.char1
-
-        display_name = self.holdable_item.get_display_name(self.char1)
-        self.assertIn("░", display_name)  # Should still show weight
-        self.assertIn("(main hand)", display_name)  # Should show held status
-
-    def test_command_narration_hides_held_status(self):
-        self.char1.tags.add('main hand', category="holding_slot")
-        self.holdable_item.tags.add("held", category="holding")
-        self.holdable_item.tags.add("main hand", category="holding_slot")
-        self.holdable_item.location = self.char1
-
-        display_name = self.holdable_item.get_display_name(self.char1, command_narration=True)
-        self.assertNotIn("(main hand)", display_name)
+    def item(self, key, weight=100):
+        item = create_object("typeclasses.objects.Item", key=key, location=self.holder)
+        item.weight.value = weight
+        return item
 
 
-class TestHolderMixin(EvenniaTest):
-    """Test suite for HolderMixin class."""
+class TestHoldableDisplay(HoldingTestCase):
+    def test_holdable_tag(self):
+        self.assertTrue(self.stick.tags.has("holdable", category="holding"))
 
-    def setUp(self):
-        super().setUp()
-        # Create a test character with holder mixin using Person class
-        self.holder_char = create_object("world.living.people.Person", key="TestHolder")
+    def test_weight_indicator_relative_to_strength(self):
+        self.assertIn("░", self.stick.get_display_name(self.holder))
+        self.stick.weight.value = 2000
+        self.assertIn("▒", self.stick.get_display_name(self.holder))
+        self.stick.weight.value = 5000
+        self.assertIn("█", self.stick.get_display_name(self.holder))
 
-    def test_holder_mixin_initialization(self):
-        """Test HolderMixin initialization."""
-        self.assertTrue(hasattr(self.holder_char, 'holding_strength'))
-        self.assertTrue(hasattr(self.holder_char, 'held_items'))
-        self.assertTrue(self.holder_char.tags.has('main hand', category="holding_slot"))
-        self.assertTrue(self.holder_char.tags.has('off hand', category="holding_slot"))
+    def test_no_weight_indicator_for_lookers_without_hands(self):
+        rock = create_object("typeclasses.objects.Object", key="rock")
+        self.assertNotIn("░", self.stick.get_display_name(rock))
 
-    def test_holder_holding_strength_default(self):
-        """Test default holding strength."""
-        self.assertEqual(self.holder_char.holding_strength, 10000)
+    def test_command_narration_hides_weight_and_grip(self):
+        self.holder.held_items.add(self.stick, ["right hand"])
+        name = self.stick.get_display_name(self.holder, command_narration=True)
+        self.assertNotIn("░", name)
+        self.assertNotIn("right hand", name)
 
-    def test_holder_held_items_handler(self):
-        """Test that held items handler is properly initialized."""
-        self.assertIsNotNone(self.holder_char.held_items)
-        self.assertEqual(len(self.holder_char.held_items.slots), 2)
-        self.assertIn('main hand', self.holder_char.held_items.slots)
-        self.assertIn('off hand', self.holder_char.held_items.slots)
+    def test_held_item_shows_grip(self):
+        self.holder.held_items.add(self.stick, ["right hand"])
+        self.assertIn("(right hand)", self.stick.get_display_name(self.holder))
+
+
+class TestHeldItemsHandler(HoldingTestCase):
+    def test_slots_come_from_grasping_parts_dominant_first(self):
+        self.assertEqual(self.holder.held_items.slots, ["right hand", "left hand"])
+        self.holder.dominant_grasp = "left hand"
+        self.assertEqual(self.holder.held_items.slots, ["left hand", "right hand"])
+
+    def test_resolve_slot_shortcuts(self):
+        held = self.holder.held_items
+        self.assertEqual(held.resolve_slot("main"), ["right hand"])
+        self.assertEqual(held.resolve_slot("off"), ["left hand"])
+        self.assertEqual(held.resolve_slot("left"), ["left hand"])
+        self.assertEqual(held.resolve_slot("both"), ["right hand", "left hand"])
+        self.assertEqual(held.resolve_slot("tail"), [])
+
+    def test_add_and_remove(self):
+        held = self.holder.held_items
+        self.assertTrue(held.add(self.stick, ["right hand"]))
+        self.assertEqual(held.all, [self.stick])
+        self.assertEqual(held.available_slots, ["left hand"])
+        self.assertTrue(held.remove(self.stick))
+        self.assertEqual(held.all, [])
+
+    def test_cannot_hold_too_heavy_item_with_one_hand(self):
+        log = self.item("log", 1500)
+        self.assertFalse(self.holder.held_items.add(log, ["right hand"]))
+        self.assertTrue(self.holder.held_items.add(log, ["right hand", "left hand"]))
+        self.assertEqual(self.holder.held_items.describe(log), "both hands")
+
+    def test_cannot_use_occupied_hand(self):
+        stone = self.item("stone")
+        self.holder.held_items.add(self.stick, ["right hand"])
+        self.assertFalse(self.holder.held_items.add(stone, ["right hand"]))
+
+    def test_dropping_releases_item(self):
+        self.holder.held_items.add(self.stick, ["right hand"])
+        self.stick.move_to(self.room1, quiet=True)
+        self.assertFalse(self.stick.tags.has("held", category="holding"))
+
+
+class TestLosingHands(HoldingTestCase):
+    def test_losing_a_hand_removes_the_slot(self):
+        self.holder.body.lose("left hand")
+        self.assertEqual(self.holder.held_items.slots, ["right hand"])
+
+    def test_item_in_lost_hand_falls(self):
+        self.holder.held_items.add(self.stick, ["left hand"])
+        self.holder.body.lose("left arm")
+        self.assertEqual(self.stick.location, self.room1)
+        self.assertFalse(self.stick.tags.has("held", category="holding"))
+
+    def test_item_in_other_hand_stays(self):
+        self.holder.held_items.add(self.stick, ["right hand"])
+        self.holder.body.lose("left hand")
+        self.assertEqual(self.holder.held_items.all, [self.stick])
+
+    def test_two_handed_item_falls_when_one_hand_is_lost(self):
+        log = self.item("log", 1500)
+        self.holder.held_items.add(log, ["right hand", "left hand"])
+        self.holder.body.lose("right hand")
+        self.assertEqual(log.location, self.room1)

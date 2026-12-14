@@ -1,41 +1,18 @@
-"""
-Equipment package for the Frontier MUD game.
+"""Holding items with grasping body parts and wearing items on wear slots."""
 
-This package contains equipment-related systems including:
-- Holding system for items that can be held in hands
-- Equipment system for wearable items
-"""
-
-from .holding import (
-    HoldableMixin,
-    HeldItemsHandler,
-    HolderMixin,
-)
-
-from .exceptions import (
-    NotInInventoryError,
-    NotEquippableError,
-    AlreadyEquippedError,
-)
-
-from .equipment import (
-    EquippableMixin,
-    EquipmentHandler,
-    WearerMixin,
-    EQUIPMENT_SLOTS,
-    normalize_slot,
-)
+from .equipment import EquipmentHandler, WearableMixin, WearerMixin
+from .exceptions import AlreadyEquippedError, CannotWearError, MissingBodyPartError, NotInInventoryError
+from .holding import HeldItemsHandler, HoldableMixin, HolderMixin
 
 __all__ = [
-    'HoldableMixin',
-    'HeldItemsHandler',
-    'HolderMixin',
-    'NotInInventoryError',
-    'NotEquippableError',
-    'AlreadyEquippedError',
-    'EquippableMixin',
-    'EquipmentHandler',
-    'WearerMixin',
-    'EQUIPMENT_SLOTS',
-    'normalize_slot',
+    "AlreadyEquippedError",
+    "CannotWearError",
+    "EquipmentHandler",
+    "HeldItemsHandler",
+    "HoldableMixin",
+    "MissingBodyPartError",
+    "HolderMixin",
+    "NotInInventoryError",
+    "WearableMixin",
+    "WearerMixin",
 ]

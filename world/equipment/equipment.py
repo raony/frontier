@@ -1,70 +1,39 @@
-"""
-Equipment system constants and helpers.
+"""Wearing items on body parts."""
 
-This module centralizes slot definitions to avoid circular imports between
-typeclasses and commands.
-"""
+from __future__ import annotations
 
-from typing import List, Optional
+from evennia import AttributeProperty
 from evennia.utils.utils import lazy_property
-from .exceptions import NotInInventoryError, NotEquippableError, AlreadyEquippedError
+
+from world.utils import null_func
+
+from .exceptions import AlreadyEquippedError, CannotWearError, MissingBodyPartError, NotInInventoryError
+
+EQUIPMENT = "equipment"
+EQUIPMENT_SLOT = "equipment_slot"
 
 
-# Canonical equipment slots
-EQUIPMENT_SLOTS: List[str] = [
-    "head",
-    "body",
-    "legs",
-    "waist",
-    "hands",
-    "feet",
-]
+class WearableMixin:
+    """An item worn at a wear location (head, feet, ...) of a body plan."""
 
-
-def normalize_slot(slot: Optional[str]) -> Optional[str]:
-    """Normalize a slot string to the canonical form.
-
-    Returns None if the input is falsy or not recognized.
-    """
-    if not slot:
-        return None
-    value = str(slot).strip().lower()
-    return value if value in EQUIPMENT_SLOTS else None
-
-
-class EquippableMixin:
-    """Mixin for items that can be equipped to a specific slot.
-
-    This mixin adds tag-based equipment functionality alongside the existing
-    attribute-based system for comparison.
-    """
+    wear_location = AttributeProperty(default=None, category=EQUIPMENT)
 
     def at_object_creation(self):
         super().at_object_creation()
-        # Add wearable tag for tag-based system
-        self.tags.add("equipable", category="equipment")
+        self.tags.add("wearable", category=EQUIPMENT)
 
-        # Set the slot tag if slot_name is defined
-        if hasattr(self, 'default_slot_name') and self.default_slot_name:
-            slot = normalize_slot(self.default_slot_name)
-            if slot:
-                self.tags.add(slot, category="default_wearing_slot")
-
-    def get_display_name(self, looker=None, **kwargs):
-        name = super().get_display_name(looker, **kwargs)
-        if self.tags.has("equipable", category="equipment") and not kwargs.get("command_narration"):
-            slot_tags = self.tags.get(category="equipment_slot", return_list=True)
-            if slot_tags:
-                slot_name = slot_tags[0]  # Get the first slot tag
-                return f"{name} ({slot_name})"
-        return name
+    def get_display_states(self, looker, **kwargs) -> list[str]:
+        states = super().get_display_states(looker, **kwargs)
+        if self.tags.has("equipped", category=EQUIPMENT):
+            states.append(self.wear_location)
+        return states
 
 
 class EquipmentHandler:
-    """Handler for managing worn items using tags.
+    """Which items a wearer wears, and on which wear slots.
 
-    This provides tag-based equipment management alongside the existing
-    attribute-based system for comparison.
+    Wear state lives on the item as tags: `equipped` (category `equipment`) and
+    one tag per covered slot (category `equipment_slot`).
     """
 
     def __init__(self, wearer):
@@ -72,78 +41,67 @@ class EquipmentHandler:
 
     @property
     def slots(self) -> list[str]:
-        """Get all available equipment slots."""
-        return self.wearer.tags.get(category="equipment_slot", return_list=True)
-
-    @property
-    def used_slots(self) -> list[str]:
-        """Get all slots that currently have items equipped."""
-        used = []
-        for obj in self.wearer.contents:
-            if obj.tags.has("equipped", category="equipment"):
-                slot_tags = obj.tags.get(category="equipment_slot", return_list=True)
-                used.extend(slot_tags)
-        return used
-
-    @property
-    def available_slots(self) -> list[str]:
-        """Get all slots that are currently empty."""
-        used_slots = self.used_slots
-        return [slot for slot in self.slots if slot not in used_slots]
+        return self.wearer.body.wear_slots
 
     @property
     def all(self) -> list:
-        """Get all currently worn items."""
-        return [obj for obj in self.wearer.contents if obj.tags.has("equipped", category="equipment")]
+        return [obj for obj in self.wearer.contents if obj.tags.has("equipped", category=EQUIPMENT)]
 
-    def get_item_in_slot(self, slot: str) -> object | None:
-        for obj in self.all:
-            if obj.tags.has(slot, category="equipment_slot"):
-                return obj
-        return None
+    def get_slots_for(self, item) -> list[str]:
+        return item.tags.get(category=EQUIPMENT_SLOT, return_list=True)
 
-    def add(self, item, slot: str=None) -> bool:
-        """Equip an item to a specific slot."""
+    def get_items_in_slots(self, slots) -> list:
+        return [item for item in self.all if set(self.get_slots_for(item)) & set(slots)]
+
+    def slots_for(self, item) -> tuple[str, ...]:
+        """The wear slots `item` would cover on this wearer. Raises CannotWearError."""
+        if not item.tags.has("wearable", category=EQUIPMENT):
+            raise CannotWearError("not wearable")
+        slots = self.wearer.body.wear_location_slots(item.wear_location or "")
+        if not slots:
+            raise CannotWearError("no such wear location")
+        if any(slot not in self.slots for slot in slots):
+            raise MissingBodyPartError(item.wear_location)
+        return slots
+
+    def add(self, item) -> bool:
         if item.location != self.wearer:
             raise NotInInventoryError
-
-        if not item.tags.has("equipable", category="equipment"):
-            raise NotEquippableError
-
-        if slot:
-            slot = normalize_slot(slot)
-        else:
-            slot = normalize_slot(item.default_slot_name)
-
-        if item == self.get_item_in_slot(slot):
+        slots = self.slots_for(item)
+        if item in self.all:
             return False
-
-        if slot in self.used_slots:
-            raise AlreadyEquippedError
-
-        item.tags.remove(category="equipment_slot")
-        item.tags.remove(category="holding_slot")
-        item.tags.remove("held", category="holding")
-        item.tags.add("equipped", category="equipment")
-        item.tags.add(slot, category="equipment_slot")
+        worn = self.get_items_in_slots(slots)
+        if worn:
+            raise AlreadyEquippedError(worn[0])
+        if hasattr(self.wearer, "held_items"):
+            self.wearer.held_items.remove(item)
+        for slot in slots:
+            item.tags.add(slot, category=EQUIPMENT_SLOT)
+        item.tags.add("equipped", category=EQUIPMENT)
         return True
 
     def remove(self, item) -> bool:
-        if item.location != self.wearer:
-            raise NotInInventoryError
-
-        item.tags.remove(category="equipment_slot")
-        item.tags.remove("equipped", category="equipment")
+        if not item or item.location != self.wearer or item not in self.all:
+            return False
+        item.tags.remove(category=EQUIPMENT_SLOT)
+        item.tags.remove("equipped", category=EQUIPMENT)
         return True
 
+
 class WearerMixin:
-    """Mixin for objects that can wear items."""
+    """Lets a creature wear items on its body's wear slots. Requires BodyMixin."""
 
     @lazy_property
     def equipment(self) -> EquipmentHandler:
         return EquipmentHandler(self)
 
-    def at_object_creation(self):
-        super().at_object_creation()
-        for slot in EQUIPMENT_SLOTS:
-            self.tags.add(slot, category="equipment_slot")
+    def at_pre_object_leave(self, obj, target_location, **kwargs):
+        self.equipment.remove(obj)
+        return super().at_pre_object_leave(obj, target_location, **kwargs)
+
+    def at_body_parts_lost(self, parts):
+        lost_slots = [slot for part in parts for slot in part.wear_slots]
+        for item in self.equipment.get_items_in_slots(lost_slots):
+            self.equipment.remove(item)
+            self.msg(f"{item.get_display_name(self, command_narration=True)} no longer fits you.")
+        getattr(super(), "at_body_parts_lost", null_func)(parts)

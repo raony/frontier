@@ -9,7 +9,8 @@ with a location in the game world (like Characters, Rooms, Exits).
 """
 
 from evennia.objects.objects import DefaultObject
-from world.equipment.equipment import EquippableMixin
+from evennia import AttributeProperty
+from world.equipment.equipment import WearableMixin
 from world.equipment.holding import HoldableMixin
 from world.physical.weight import WeightMixin
 from world.living.food import FoodMixin
@@ -26,6 +27,25 @@ class ObjectParent:
     take precedence.
 
     """
+
+    def get_display_name(self, looker=None, **kwargs):
+        """Name, then weight indicator, then state suffixes like '(right hand)'.
+
+        Systems contribute through `get_display_weight` and `get_display_states`
+        instead of overriding this method. Command narration shows the bare name.
+        """
+        name = super().get_display_name(looker, **kwargs)
+        if kwargs.get("command_narration"):
+            return name
+        weight = self.get_display_weight(looker, **kwargs)
+        states = "".join(f" ({state})" for state in self.get_display_states(looker, **kwargs))
+        return f"{name}{f' {weight}' if weight else ''}{states}"
+
+    def get_display_weight(self, looker, **kwargs) -> str:
+        return ""
+
+    def get_display_states(self, looker, **kwargs) -> list[str]:
+        return []
 
     def quiet_search(self, *args, **kwargs):
         """Search for an object in the object's location.
@@ -241,8 +261,20 @@ class Food(FoodMixin, Item):
     pass
 
 
-class HeadItem(EquippableMixin, Item):
-    default_slot_name = "head"
+class WearableItem(WearableMixin, Item):
+    """Something worn. Set `wear_location` (head, body, waist, legs, hands, feet, ...)."""
+
+
+class HeadItem(WearableItem):
+    wear_location = AttributeProperty(default="head", category="equipment")
+
+
+class FeetItem(WearableItem):
+    wear_location = AttributeProperty(default="feet", category="equipment")
+
+
+class HandsItem(WearableItem):
+    wear_location = AttributeProperty(default="hands", category="equipment")
 
 
 class ContainerItem(ContainerMixin, Item):
