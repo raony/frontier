@@ -14,7 +14,7 @@ CLOCK = "evennia.utils.gametime.gametime"
 class TestLightSource(EvenniaTest):
     def setUp(self):
         super().setUp()
-        self.torch = create_object("typeclasses.objects.Torch", key="torch", location=self.room1)
+        self.torch = create_object("typeclasses.light.Torch", key="torch", location=self.room1)
 
     def test_unlit_torch_gives_no_light(self):
         self.assertEqual(self.torch.light.level, 0)
@@ -53,10 +53,20 @@ class TestLightSource(EvenniaTest):
         self.assertFalse(self.torch.light.light())
 
     def test_burn_out(self):
-        self.torch.light.light()
-        self.torch.at_burn_out()
+        self.torch.stored_fuel = 10
+        with patch(CLOCK, return_value=1000):
+            self.torch.light.light()
+        with patch(CLOCK, return_value=1020):
+            self.torch.at_burn_out()
         self.assertFalse(self.torch.light.is_lit)
         self.assertFalse(self.torch.scripts.get("burn"))
+        self.assertEqual(self.torch.light.fuel, 0)
+
+    def test_early_burn_out_timer_reschedules_when_refuelled(self):
+        self.torch.light.light()
+        self.torch.at_burn_out()
+        self.assertTrue(self.torch.light.is_lit)
+        self.assertTrue(self.torch.scripts.get("burn"))
 
     def test_lighting_starts_a_burn_timer(self):
         self.torch.light.light()
@@ -71,14 +81,14 @@ class TestLightCommands(EvenniaCommandTest):
 
     def setUp(self):
         super().setUp()
-        self.torch = create_object("typeclasses.objects.Torch", key="torch", location=self.room1)
+        self.torch = create_object("typeclasses.light.Torch", key="torch", location=self.room1)
         self.torch.move_to(self.char1, quiet=True)
 
     def test_needs_fire(self):
         self.call(CmdLight(), "torch", "You have nothing to light it with.")
 
     def test_light_with_tinderbox(self):
-        create_object("typeclasses.objects.Tinderbox", key="tinderbox", location=self.room1)
+        create_object("typeclasses.light.Tinderbox", key="tinderbox", location=self.room1)
         self.call(CmdLight(), "torch", "You light torch.")
         self.assertTrue(self.torch.light.is_lit)
         self.call(CmdLight(), "torch", "torch is already lit.")
@@ -86,7 +96,7 @@ class TestLightCommands(EvenniaCommandTest):
         self.call(CmdExtinguish(), "torch", "torch is not lit.")
 
     def test_light_from_another_flame(self):
-        candle = create_object("typeclasses.objects.Candle", key="candle", location=self.room1)
+        candle = create_object("typeclasses.light.Candle", key="candle", location=self.room1)
         candle.light.light()
         self.call(CmdLight(), "torch", "You light torch.")
 
@@ -97,3 +107,49 @@ class TestLightCommands(EvenniaCommandTest):
     def test_cannot_light_a_stick(self):
         create_object("typeclasses.objects.Item", key="stick", location=self.room1)
         self.call(CmdLight(), "stick", "You can't light stick.")
+
+
+class TestLantern(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.lantern = create_object("typeclasses.light.Lantern", key="lantern", location=self.room1)
+        self.oil = create_object("world.physical.liquid.Oil", key="oil", location=self.room1)
+        self.oil.weight.value = 1000
+
+    def test_empty_lantern_will_not_light(self):
+        self.assertFalse(self.lantern.light.light())
+
+    def test_burns_oil(self):
+        self.assertTrue(self.lantern.fill(self.oil))
+        self.assertEqual(self.lantern.liquid_amount, 250)
+        self.assertEqual(self.lantern.light.fuel, 250 * 60)
+        with patch(CLOCK, return_value=0):
+            self.lantern.light.light()
+        with patch(CLOCK, return_value=600):
+            self.lantern.light.extinguish()
+        self.assertEqual(self.lantern.liquid_amount, 240)
+
+    def test_refuses_water(self):
+        water = create_object("world.physical.liquid.Water", key="water", location=self.room1)
+        water.weight.value = 100
+        self.assertFalse(self.lantern.fill(water))
+
+
+class TestCampfire(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.fire = create_object("typeclasses.light.Campfire", key="campfire", location=self.room1)
+
+    def test_feeding_adds_fuel(self):
+        wood = create_object("typeclasses.light.Firewood", key="log", location=self.room1)
+        self.fire.light.add_fuel(wood.fuel_value)
+        self.assertTrue(self.fire.light.light())
+        self.assertEqual(light_level(self.room1), 70)
+
+    def test_dies_down_to_ashes(self):
+        self.fire.stored_fuel = 5
+        with patch(CLOCK, return_value=0):
+            self.fire.light.light()
+        with patch(CLOCK, return_value=10):
+            self.fire.at_burn_out()
+        self.assertFalse(self.fire.pk)

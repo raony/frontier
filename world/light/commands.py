@@ -1,6 +1,8 @@
 """Lighting and putting out light sources."""
 
-from evennia import CmdSet
+import re
+
+from evennia import CmdSet, create_object
 
 from commands.command import Command
 from world.light.levels import emitted
@@ -45,7 +47,7 @@ class CmdLight(Command):
             return caller.msg(f"You don't see {self.args.strip()}.")
         if not hasattr(item, "light"):
             return caller.msg(f"You can't light {self.get_display_name(item)}.")
-        if item not in caller.held_items.all:
+        if caller.held_items.is_holdable(item) and item not in caller.held_items.all:
             return caller.msg(f"You need to hold {self.get_display_name(item)} to light it.")
         if item.light.is_lit:
             return caller.msg(f"{self.get_display_name(item)} is already lit.")
@@ -85,9 +87,89 @@ class CmdExtinguish(Command):
         self.send_room_message("$You() $conj(put) out $obj(item).", mapping={"item": item})
 
 
+def is_firewood(obj) -> bool:
+    return obj.tags.has("firewood", category="light")
+
+
+def find_firewood(caller, name=""):
+    """Firewood in hand first, then on the ground."""
+    candidates = list(caller.contents) + list(caller.location.contents)
+    if name:
+        found = caller.quiet_search(name, candidates=candidates)
+        return found if found and is_firewood(found) else None
+    return next((obj for obj in candidates if is_firewood(obj)), None)
+
+
+class CmdBuildFire(Command):
+    """Build a campfire from firewood and light it.
+
+    Usage:
+      build fire
+      make fire
+
+    You need firewood and something to light it with.
+    """
+
+    key = "build fire"
+    aliases = ["make fire", "build campfire", "make campfire"]
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        if any(obj.is_typeclass("typeclasses.light.Campfire", exact=False) for obj in caller.location.contents):
+            return caller.msg("There is already a fire here.")
+
+        wood = find_firewood(caller)
+        if not wood:
+            return caller.msg("You need firewood.")
+        if not has_fire(caller):
+            return caller.msg("You have nothing to light it with.")
+
+        fire = create_object("typeclasses.light.Campfire", key="campfire", location=caller.location)
+        fire.stored_fuel = wood.fuel_value
+        wood.delete()
+        fire.light.light()
+        self.send_room_message("$You() $conj(build) a campfire and $conj(light) it.")
+
+
+class CmdFeed(Command):
+    """Add firewood to a fire.
+
+    Usage:
+      feed <fire>
+      feed <fire> with <firewood>
+    """
+
+    key = "feed"
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        parts = re.split(r"\s+with\s+", self.args.strip(), maxsplit=1)
+        fire_name = parts[0]
+        wood_name = parts[1] if len(parts) > 1 else ""
+
+        if not fire_name:
+            return caller.msg("Feed what?")
+
+        fire = caller.quiet_search(fire_name, candidates=caller.location.contents)
+        if not fire or not fire.is_typeclass("typeclasses.light.Campfire", exact=False):
+            return caller.msg(f"You don't see a fire called {fire_name}.")
+
+        wood = find_firewood(caller, wood_name)
+        if not wood:
+            return caller.msg("You have no firewood to add.")
+
+        fire.light.add_fuel(wood.fuel_value)
+        self.send_room_message("$You() $conj(add) $obj(wood) to the fire.", mapping={"wood": wood})
+        wood.delete()
+
+
 class LightCmdSet(CmdSet):
     key = "Light"
 
     def at_cmdset_creation(self):
         self.add(CmdLight())
         self.add(CmdExtinguish())
+        self.add(CmdBuildFire())
+        self.add(CmdFeed())

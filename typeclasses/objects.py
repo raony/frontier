@@ -16,7 +16,6 @@ from world.equipment.holding import HoldableMixin
 from world.physical.volume import VolumeMixin
 from world.physical.weight import WeightMixin
 from world.living.food import FoodMixin
-from world.light import LightSourceMixin
 from world.physical.container import ContainerMixin
 
 
@@ -347,31 +346,3 @@ class Trousers(ContainerMixin, WearableItem):
     wear_location = AttributeProperty(default="legs", category="equipment")
     container_volume = AttributeProperty(default=400)
     container_weight_limit = AttributeProperty(default=500)
-
-class Torch(LightSourceMixin, Item):
-    """Bright, burns for about two game hours."""
-
-    default_weight = 500
-    default_volume = 800
-    default_fuel = 7200
-    brightness = AttributeProperty(default=60, category="light")
-
-
-class Candle(LightSourceMixin, Item):
-    """Barely enough to see by, but burns for a long time."""
-
-    default_weight = 100
-    default_volume = 100
-    default_fuel = 6 * 3600
-    brightness = AttributeProperty(default=25, category="light")
-
-
-class Tinderbox(Item):
-    """Flint, steel and tinder: lights fires."""
-
-    default_weight = 200
-    default_volume = 200
-
-    def at_object_creation(self):
-        super().at_object_creation()
-        self.tags.add("firestarter", category="light")

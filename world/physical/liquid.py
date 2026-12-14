@@ -16,9 +16,11 @@ class LiquidVolumeHandler(VolumeHandler):
         pass
 
 
-class Water(Object):
-    type = AttributeProperty(default="water", category="physical")
-    potable = AttributeProperty(default=True, category="physical")
+class Liquid(Object):
+    """Some amount of a liquid; its weight is its amount. Subclasses set `type`."""
+
+    type = AttributeProperty(default="liquid", category="physical")
+    potable = AttributeProperty(default=False, category="physical")
 
     @lazy_property
     def volume(self):
@@ -56,10 +58,29 @@ class Water(Object):
         self.weight.value += liquid.weight.value
         liquid.delete()
 
+
+class Water(Liquid):
+    type = AttributeProperty(default="water", category="physical")
+    potable = AttributeProperty(default=True, category="physical")
+
+
+class Oil(Liquid):
+    """Lamp oil: burns in lanterns, not fit to drink."""
+
+    type = AttributeProperty(default="oil", category="physical")
+
 class LiquidContainerMixin:
+    accepted_liquids: tuple[str, ...] | None = None
+
     @property
     def liquid_capacity(self):
         return float('inf')
+
+    def accepts(self, liquid) -> bool:
+        """Only liquids of the kind it is made for, and never two kinds mixed."""
+        if self.accepted_liquids is not None and liquid.type not in self.accepted_liquids:
+            return False
+        return self.liquid is None or self.liquid.type == liquid.type
 
     @property
     def liquid_amount(self):
@@ -70,24 +91,31 @@ class LiquidContainerMixin:
         return self.liquid_amount >= self.liquid_capacity
 
     def fill(self, source):
-        if source is None or not source.is_typeclass(Water, exact=False):
+        if source is None or not source.is_typeclass(Liquid, exact=False) or not self.accepts(source):
             return False
 
         amount = min(source.weight.value, self.liquid_capacity - self.liquid_amount)
 
         transferred = source.drain(amount)
 
-        if self.liquid:
-            self.liquid.mix(transferred)
+        same = self.liquid_of(source.type)
+        if same and same != transferred:
+            same.mix(transferred)
         else:
             transferred.move_to(self, quiet=True)
 
         return True
 
+    def liquid_of(self, liquid_type):
+        return next(
+            (content for content in self.contents if content.is_typeclass(Liquid, exact=False) and content.type == liquid_type),
+            None,
+        )
+
     @property
     def liquid(self):
         for content in self.contents:
-            if content.is_typeclass(Water, exact=False):
+            if content.is_typeclass(Liquid, exact=False):
                 return content
         return None
 

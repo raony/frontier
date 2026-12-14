@@ -1,5 +1,5 @@
 from commands.command import Command
-from world.physical.liquid import LiquidContainer, Water
+from world.physical.liquid import Liquid, LiquidContainer
 
 
 class CmdDrink(Command):
@@ -19,7 +19,7 @@ class CmdDrink(Command):
         if not obj:
             return caller.msg(f"You don't see {target}.")
 
-        if not obj.is_typeclass(LiquidContainer, exact=False) and not obj.is_typeclass(Water, exact=False):
+        if not obj.is_typeclass(LiquidContainer, exact=False) and not obj.is_typeclass(Liquid, exact=False):
             return caller.msg(f"You can't drink from {self.get_display_name(obj)}.")
 
         liquid = None
@@ -30,7 +30,7 @@ class CmdDrink(Command):
         else:
             liquid = obj
 
-        if not liquid.is_typeclass(Water, exact=False):
+        if not liquid.is_typeclass(Liquid, exact=False):
             return caller.msg(f"You can't drink {self.get_display_name(liquid)}.")
 
         if not getattr(liquid, 'potable', True):

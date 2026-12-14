@@ -1,5 +1,5 @@
 from commands.command import Command
-from world.physical.liquid import LiquidContainer, Water
+from world.physical.liquid import Liquid, LiquidContainer
 
 
 class CmdFill(Command):
@@ -28,17 +28,22 @@ class CmdFill(Command):
         if not source:
             return caller.msg(f"You don't see {source_name}.")
 
-        if not dest.is_typeclass(LiquidContainer, exact=False):
+        if not hasattr(dest, "accepts"):
             return caller.msg(f"You can't fill {self.get_display_name(dest)}.")
 
         if dest.is_full:
             return caller.msg(f"{self.get_display_name(dest)} is full.")
 
-        if not source.is_typeclass(Water, exact=False) and not source.is_typeclass(LiquidContainer, exact=False):
+        if not source.is_typeclass(Liquid, exact=False) and not source.is_typeclass(LiquidContainer, exact=False):
             return caller.msg(f"You can't fill {self.get_display_name(dest)} with {self.get_display_name(source)}.")
 
         if source.is_typeclass(LiquidContainer, exact=False):
             source = source.liquid
+            if not source:
+                return caller.msg(f"{self.get_display_name(self.caller.search_item(source_name))} is empty.")
+
+        if not dest.accepts(source):
+            return caller.msg(f"You can't fill {self.get_display_name(dest)} with {source.type}.")
 
         dest.fill(source)
         self.send_room_message(

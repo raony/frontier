@@ -26,7 +26,7 @@ class LightHandler:
     @property
     def fuel(self) -> float:
         """Game seconds of burning left."""
-        fuel = self.obj.attributes.get("fuel", default=self.obj.default_fuel, category=CATEGORY)
+        fuel = self.obj.stored_fuel
         if self.is_lit:
             lit_at = self.obj.attributes.get("lit_at", default=gametime.gametime(), category=CATEGORY)
             fuel -= gametime.gametime() - lit_at
@@ -37,15 +37,26 @@ class LightHandler:
             return False
         self.obj.attributes.add("lit_at", gametime.gametime(), category=CATEGORY)
         self.obj.tags.add("lit", category=CATEGORY)
-        self.obj.scripts.add(BurnScript, autostart=False).start(interval=max(1, self.fuel / settings.TIME_FACTOR))
+        self._schedule_burn_out()
         return True
+
+    def _schedule_burn_out(self):
+        for script in self.obj.scripts.get("burn"):
+            script.delete()
+        self.obj.scripts.add(BurnScript, autostart=False).start(interval=max(1, self.fuel / settings.TIME_FACTOR))
+
+    def add_fuel(self, amount: float) -> None:
+        """Feed the flame; a lit source burns on for longer."""
+        self.obj.stored_fuel = self.obj.stored_fuel + amount
+        if self.is_lit:
+            self._schedule_burn_out()
 
     def extinguish(self) -> bool:
         if not self.is_lit:
             return False
         remaining = self.fuel
-        self.obj.attributes.add("fuel", remaining, category=CATEGORY)
         self.obj.tags.remove("lit", category=CATEGORY)
+        self.obj.stored_fuel = remaining
         for script in self.obj.scripts.get("burn"):
             script.delete()
         return True
@@ -62,6 +73,15 @@ class LightSourceMixin:
     def light(self) -> LightHandler:
         return LightHandler(self)
 
+    @property
+    def stored_fuel(self) -> float:
+        """Fuel left as of the last time the flame was lit or put out."""
+        return self.attributes.get("fuel", default=self.default_fuel, category=CATEGORY)
+
+    @stored_fuel.setter
+    def stored_fuel(self, value: float) -> None:
+        self.attributes.add("fuel", max(0.0, value), category=CATEGORY)
+
     def get_display_states(self, looker, **kwargs) -> list[str]:
         states = super().get_display_states(looker, **kwargs)
         if self.light.is_lit:
@@ -69,6 +89,9 @@ class LightSourceMixin:
         return states
 
     def at_burn_out(self):
+        if self.light.fuel > 1:
+            self.light._schedule_burn_out()
+            return
         self.light.extinguish()
         holder = self.location
         room = holder if holder and not holder.location else (holder.location if holder else None)

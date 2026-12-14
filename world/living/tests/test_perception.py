@@ -92,7 +92,7 @@ class TestVisionManager(EvenniaTest):
     def test_vision_can_see_with_light_source(self):
         """Test can_see with light source in room."""
         # Create light source in room
-        light = create_object("typeclasses.objects.Torch", key="Light", location=self.room1)
+        light = create_object("typeclasses.light.Torch", key="Light", location=self.room1)
         light.brightness = 30
         light.light.light()
 
@@ -101,7 +101,7 @@ class TestVisionManager(EvenniaTest):
     def test_vision_can_see_with_light_in_contents(self):
         """Test can_see with light source in room contents."""
         # Create light source in room contents
-        light = create_object("typeclasses.objects.Torch", key="Light", location=self.room1)
+        light = create_object("typeclasses.light.Torch", key="Light", location=self.room1)
         light.brightness = 25
         light.light.light()
 
@@ -202,7 +202,7 @@ class TestPerceptionMixin(EvenniaTest):
         self.perception_obj.move_to(self.room1)
 
         # Add light source
-        light = create_object("typeclasses.objects.Torch", key="Light", location=self.room1)
+        light = create_object("typeclasses.light.Torch", key="Light", location=self.room1)
         light.brightness = 30
         light.light.light()
 

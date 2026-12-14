@@ -26,6 +26,10 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
     properties and methods available on all Objects.
     """
 
+    def accepts(self, liquid) -> bool:
+        """Spilled liquids of different kinds lie side by side on the floor."""
+        return True
+
     def set_hex_by_coords(self, q: int, r: int, s: int):
         """Link this room to a hex tile identified by cube coords.
 

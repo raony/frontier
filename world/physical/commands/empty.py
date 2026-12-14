@@ -47,6 +47,9 @@ class CmdEmpty(Command):
         if dest.is_full:
             return caller.msg(f"{self.get_display_name(dest)} is full.")
 
+        if not dest.accepts(source.liquid):
+            return caller.msg(f"You can't pour {source.liquid.type} into {self.get_display_name(dest)}.")
+
         is_room_dest = dest.is_typeclass(Room, exact=False)
         sound_effect = "You hear liquid splashing." if is_room_dest else "You hear liquid pouring."
         msg_content = f"$You() empty the $obj(source) into the {'floor' if is_room_dest else '$obj(dest)'}"
