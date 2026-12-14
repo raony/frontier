@@ -31,8 +31,7 @@ def test_unknown_direction_is_rejected(player, two_rooms):
     assert "not available" in player.send("north")
 
 
-@pytest.mark.xfail(reason="Exit.at_post_traverse calls increase_tiredness(), which no longer exists", strict=True)
 def test_walking_through_exit_makes_player_tired(player, two_rooms):
-    player.send("east")
-    player.send("west")
+    output = player.send("east")
+    assert "You feel tired." in output
     assert "Tiredness: tired" in player.send("status")

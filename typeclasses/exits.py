@@ -23,8 +23,8 @@ class Exit(ObjectParent, DefaultExit):
         """Increase tiredness when traversed based on `tiredness_cost`."""
         super().at_post_traverse(traversing_object, source_location, **kwargs)
         cost = self.tiredness_cost or 0
-        if hasattr(traversing_object, "increase_tiredness") and cost:
-            traversing_object.increase_tiredness(cost)
+        if cost and hasattr(traversing_object, "tiredness"):
+            traversing_object.tiredness.increase(cost)
 
 
 class EasyExit(Exit):
