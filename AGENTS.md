@@ -1,9 +1,12 @@
 - main evennia docs https://www.evennia.com/docs/latest/index.html
-  - initial setup: evennia migrate
+- the project is managed with uv (Python 3.14, Evennia 6.x); prefix every
+  command with `uv run` (no manual virtualenv activation needed)
+  - initial setup: uv sync && uv run evennia migrate
 - how to create and run unit tests: https://www.evennia.com/docs/latest/Coding/Unit-Testing.html
-  - running test: evennia test --settings settings.py .
+  - running test: uv run evennia test --settings settings.py .
 - how to run the MUD and test the commands manually:
-  - evennia start
+  - uv run evennia start (on an empty database, set EVENNIA_SUPERUSER_USERNAME and
+    EVENNIA_SUPERUSER_PASSWORD to create the superuser non-interactively)
   - then telnet to localhost:4000
 - Do not add the codex chat link to the PRs
 - All code, commit messages, command names and any repository text must be in

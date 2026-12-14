@@ -1,0 +1,12 @@
+[project]
+name = "frontier"
+version = "0.1.0"
+description = "Frontier, a survival-focused MUD built on Evennia."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "evennia>=6.1,<7",
+]
+
+[tool.uv]
+package = false

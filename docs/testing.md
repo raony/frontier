@@ -12,20 +12,18 @@ This guide covers how to write unit tests for Evennia projects, including the he
 
 ### Basic Commands
 ```bash
-# From game directory, activate virtualenv first
-source .venv/bin/activate
-
+# From the game directory
 # Run all tests in current directory and subdirectories
-evennia test --settings settings.py .
+uv run evennia test --settings settings.py .
 
 # Run specific test file
-evennia test --settings settings.py tests.test_filename
+uv run evennia test --settings settings.py tests.test_filename
 
 # Run specific test class
-evennia test --settings settings.py tests.test_filename.TestClassName
+uv run evennia test --settings settings.py tests.test_filename.TestClassName
 
 # Run specific test method
-evennia test --settings settings.py tests.test_filename.TestClassName.test_method_name
+uv run evennia test --settings settings.py tests.test_filename.TestClassName.test_method_name
 ```
 
 ### Important Notes
@@ -291,13 +289,10 @@ class Test[ClassName](EvenniaTest):
 
 ### Running Tests Quickly
 ```bash
-# Setup
-source .venv/bin/activate
-
 # Run all tests
-evennia test --settings settings.py .
+uv run evennia test --settings settings.py .
 
 # Run specific package
-evennia test --settings settings.py world.physical.tests
+uv run evennia test --settings settings.py world.physical.tests
 
 ```

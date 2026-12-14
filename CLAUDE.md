@@ -1,11 +1,15 @@
 @AGENTS.md
 
 ## Environment
-- Activate the virtualenv before any `evennia` command: `source .venv/bin/activate`.
-- Run tests: `evennia test --settings settings.py .` (or a dotted path such as
+- Dependencies are managed with uv (`pyproject.toml` + `uv.lock`, Python pinned in
+  `.python-version`). Run everything through `uv run`; add deps with `uv add <pkg>`.
+- Run tests: `uv run evennia test --settings settings.py .` (or a dotted path such as
   `world.living.tests.test_food`). Never pass `-v`: it only prints the framework version.
-- To run arbitrary Python against the game, use `evennia shell -c "..."` instead of
+- To run arbitrary Python against the game, use `uv run evennia shell -c "..."` instead of
   `python -c`, so Django and Evennia are initialized.
+- Local dev superuser is `owner` / `123`. On a fresh database run
+  `EVENNIA_SUPERUSER_USERNAME=owner EVENNIA_SUPERUSER_PASSWORD=123 uv run evennia start`;
+  without those variables Evennia prompts for it and recurses forever when there is no TTY.
 
 ## Code style
 - No inline or section comments (`# Check if...`, `# --- Lighting ---`). Code should be
@@ -20,7 +24,7 @@
   `at_init` or during server startup.
 
 ## Manual testing
-After code changes, start or reload the server (`evennia start` / `evennia reload`, or
+After code changes, start or reload the server (`uv run evennia start` / `uv run evennia reload`, or
 `reload` in-game), connect via telnet to `localhost:4000` and check: `look`, `inventory`,
 `ex <obj>` to inspect attributes/tags, the command itself, and its error cases (no args,
 missing object, wrong object type, invalid state).
