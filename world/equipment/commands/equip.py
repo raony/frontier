@@ -86,14 +86,16 @@ class CmdEquip(Command):
 
 
 class CmdUnequip(Command):
-    """Take off a worn item. It ends up in your hand.
+    """Take off a worn item, yours or an animal's. It ends up in your hand.
 
     Usage:
       unequip <item>
       remove <item>
+      unequip <item> from <animal>
 
     Examples:
-      unequip hat
+      remove hat
+      unequip saddlebags from horse
     """
 
     key = "unequip"
@@ -102,20 +104,42 @@ class CmdUnequip(Command):
 
     def func(self):
         caller = self.caller
-        item_name = self.lhs
+        parts = re.split(r"\s+from\s+", self.args.strip(), maxsplit=1)
+        item_name = parts[0]
+        target_name = parts[1] if len(parts) > 1 else ""
 
         if not item_name:
             return caller.msg("Unequip what?")
 
-        item = caller.search_item(item_name, search_location=False)
-        if not item or item not in caller.equipment.all:
-            return caller.msg(f"You are not wearing {item_name}.")
+        wearer = caller
+        if target_name:
+            wearer = caller.quiet_search(target_name, candidates=caller.location.contents)
+            if not wearer:
+                return caller.msg(f"You don't see {target_name}.")
+            if not hasattr(wearer, "equipment"):
+                return caller.msg(f"{self.get_display_name(wearer)} isn't wearing anything.")
+            if wearer != caller and wearer.has_account:
+                return caller.msg(f"{self.get_display_name(wearer)} can undress themselves.")
+
+        item = caller.quiet_search(item_name, candidates=wearer.equipment.all)
+        if not item:
+            if wearer == caller:
+                return caller.msg(f"You are not wearing {item_name}.")
+            return caller.msg(f"{self.get_display_name(wearer)} is not wearing {item_name}.")
 
         try:
             slots = caller.held_items.choose_slots(item)
         except CannotGrabError:
             return caller.msg(f"You need a free hand to take off {self.get_display_name(item)}.")
 
-        caller.equipment.remove(item)
+        wearer.equipment.remove(item)
+        if wearer != caller:
+            item.move_to(caller, quiet=True, move_type="hold")
         caller.held_items.add(item, slots)
-        self.send_room_message("$You() $conj(take) off $obj(item).", mapping={"item": item})
+
+        if wearer == caller:
+            self.send_room_message("$You() $conj(take) off $obj(item).", mapping={"item": item})
+        else:
+            self.send_room_message(
+                "$You() $conj(take) $obj(item) off $obj(wearer).", mapping={"item": item, "wearer": wearer}
+            )

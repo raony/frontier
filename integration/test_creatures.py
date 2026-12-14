@@ -17,6 +17,10 @@ def test_horse_carries_saddlebags(player, admin, room):
     player.send("get supplies")
     assert "You put a supplies in saddlebags." in player.send("put supplies in saddlebags")
     assert "You take a supplies ░ out of saddlebags." in player.send("get supplies from saddlebags")
+    player.send("drop supplies")
+    assert "You take saddlebags off horse." in player.send("unequip saddlebags from horse")
+    assert "Right hand: a pair of saddlebags" in player.send("inventory")
+    assert "horse is not wearing saddlebags." in player.send("unequip saddlebags from horse")
 
 
 def test_horse_cannot_wear_a_hat(player, admin, room):
