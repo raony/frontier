@@ -108,4 +108,3 @@ class ExternalRoom(Room):
     def at_object_creation(self):
         super().at_object_creation()
         self.tags.add("external", category="environment")
-        self.tags.add("light_source", category="vision")

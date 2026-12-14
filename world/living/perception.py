@@ -1,5 +1,9 @@
 from evennia.utils.utils import lazy_property
+
+from world.light import light_level
 from world.utils import null_func
+
+CATEGORY = "vision"
 
 
 class MsgObj(object):
@@ -28,31 +32,22 @@ class MsgObj(object):
 
 
 class VisionManager:
+    """Whether a creature can see: working eyes and enough light where it stands."""
+
     def __init__(self, obj):
         self.obj = obj
-        self._load()
-
-    def _load(self):
-        self._light_threshold = self.obj.attributes.get("db_light_threshold", default=20, category="vision")
-        self._disabled = self.obj.attributes.get("db_vision_disabled", default=False, category="vision")
-
-    def _save(self):
-        self.obj.attributes.add("db_light_threshold", self._light_threshold, category="vision")
-        self.obj.attributes.add("db_vision_disabled", self._disabled, category="vision")
-        self._load()
 
     @property
     def light_threshold(self):
-        return self._light_threshold
+        return self.obj.attributes.get("light_threshold", default=20, category=CATEGORY)
 
     @light_threshold.setter
     def light_threshold(self, value):
-        self._light_threshold = value
-        self._save()
+        self.obj.attributes.add("light_threshold", value, category=CATEGORY)
 
     @property
     def disabled(self):
-        return self._disabled
+        return self.obj.attributes.get("vision_disabled", default=False, category=CATEGORY)
 
     @property
     def blind(self) -> bool:
@@ -68,17 +63,7 @@ class VisionManager:
     def can_see(self):
         if self.blind:
             return False
-        light_level = self._get_light_level(self.obj.location)
-        if light_level >= self.light_threshold:
-            return True
-        for obj in self.obj.location.contents:
-            light_level = max(light_level, self._get_light_level(obj))
-        return light_level >= self.light_threshold
-
-    def _get_light_level(self, obj):
-        if obj.tags.has("light_source", category="vision"):
-            return obj.light.level
-        return 0
+        return light_level(self.obj.location) >= self.light_threshold
 
     def can_receive_message(self, msg_obj: MsgObj):
         if msg_obj.has_visual():
@@ -86,12 +71,10 @@ class VisionManager:
         return True
 
     def disable(self):
-        self._disabled = True
-        self._save()
+        self.obj.attributes.add("vision_disabled", True, category=CATEGORY)
 
     def enable(self):
-        self._disabled = False
-        self._save()
+        self.obj.attributes.add("vision_disabled", False, category=CATEGORY)
 
 class PerceptionMixin:
     @lazy_property
@@ -110,7 +93,7 @@ class PerceptionMixin:
         raw_msg_obj = kwargs.pop("msg_obj", None)
         if raw_msg_obj:
             msg_obj = MsgObj.from_dict(raw_msg_obj)
-            if not self.vision.can_receive_message(msg_obj):
+            if from_obj is not self and not self.vision.can_receive_message(msg_obj):
                 if not self.vision.can_hear or not msg_obj.has_sound():
                     return None
                 text = msg_obj.sound
@@ -123,29 +106,3 @@ class PerceptionMixin:
             return "It's too dark to see anything."
 
         return super().at_look(target, **kwargs)
-
-
-class LightManager:
-    def __init__(self, obj, level=0):
-        self.obj = obj
-        self.level = level
-
-    def _load(self):
-        self._light_level = self.obj.attributes.get("light_level", default=0, category="vision")
-
-    def _save(self):
-        self.obj.attributes.add("light_level", self._light_level, category="vision")
-        if self._light_level > 0:
-            self.obj.tags.add("light_source", category="vision")
-        else:
-            self.obj.tags.remove("light_source", category="vision")
-        self._load()
-
-    @property
-    def level(self):
-        return self._light_level
-
-    @level.setter
-    def level(self, value):
-        self._light_level = value
-        self._save()

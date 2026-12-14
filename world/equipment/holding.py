@@ -44,6 +44,8 @@ class HoldableMixin:
 
     def get_display_states(self, looker, **kwargs) -> list[str]:
         states = super().get_display_states(looker, **kwargs)
+        if kwargs.get("hide_position"):
+            return states
         if self.tags.has("held", category=HOLDING) and hasattr(self.location, "held_items"):
             states.append(self.location.held_items.describe(self))
         return states

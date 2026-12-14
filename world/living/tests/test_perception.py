@@ -4,7 +4,7 @@ Tests for the perception system.
 import unittest
 from evennia.utils.test_resources import EvenniaTest
 from evennia import create_object
-from world.living.perception import MsgObj, VisionManager, PerceptionMixin, LightManager
+from world.living.perception import MsgObj, VisionManager, PerceptionMixin
 
 
 class TestMsgObj(EvenniaTest):
@@ -92,18 +92,18 @@ class TestVisionManager(EvenniaTest):
     def test_vision_can_see_with_light_source(self):
         """Test can_see with light source in room."""
         # Create light source in room
-        light = create_object("typeclasses.objects.Object", key="Light", location=self.room1)
-        light.tags.add("light_source", category="vision")
-        light.light = LightManager(light, 30)
+        light = create_object("typeclasses.objects.Torch", key="Light", location=self.room1)
+        light.brightness = 30
+        light.light.light()
 
         self.assertTrue(self.vision.can_see)
 
     def test_vision_can_see_with_light_in_contents(self):
         """Test can_see with light source in room contents."""
         # Create light source in room contents
-        light = create_object("typeclasses.objects.Object", key="Light", location=self.room1)
-        light.tags.add("light_source", category="vision")
-        light.light = LightManager(light, 25)
+        light = create_object("typeclasses.objects.Torch", key="Light", location=self.room1)
+        light.brightness = 25
+        light.light.light()
 
         self.assertTrue(self.vision.can_see)
 
@@ -202,51 +202,10 @@ class TestPerceptionMixin(EvenniaTest):
         self.perception_obj.move_to(self.room1)
 
         # Add light source
-        light = create_object("typeclasses.objects.Object", key="Light", location=self.room1)
-        light.tags.add("light_source", category="vision")
-        light.light = LightManager(light, 30)
+        light = create_object("typeclasses.objects.Torch", key="Light", location=self.room1)
+        light.brightness = 30
+        light.light.light()
 
         # Should call parent at_look
         result = self.perception_obj.at_look(self.room1)
         # Result should not be the error messages
-
-
-class TestLightManager(EvenniaTest):
-    """Test suite for LightManager class."""
-
-    def setUp(self):
-        super().setUp()
-        self.light_obj = create_object("typeclasses.objects.Object", key="Light")
-        self.light_manager = LightManager(self.light_obj, 50)
-
-    def test_light_manager_initialization(self):
-        """Test LightManager initialization."""
-        self.assertIsNotNone(self.light_manager)
-        self.assertEqual(self.light_manager.obj, self.light_obj)
-
-    def test_light_level_default(self):
-        """Test default light level."""
-        # Create new light manager without initial level
-        new_light_manager = LightManager(self.light_obj)
-        self.assertEqual(new_light_manager.level, 0)
-
-    def test_light_level_setter(self):
-        """Test light level setter."""
-        self.light_manager.level = 75
-        self.assertEqual(self.light_manager.level, 75)
-
-    def test_light_source_tag_management(self):
-        """Test light source tag management."""
-        # Create new light manager without initial level
-        new_light_manager = LightManager(self.light_obj)
-
-        # No light level, should not have tag
-        self.assertFalse(self.light_obj.tags.has("light_source", category="vision"))
-
-        # Set light level, should have tag
-        new_light_manager.level = 30
-        self.assertTrue(self.light_obj.tags.has("light_source", category="vision"))
-
-        # Set light level to 0, should not have tag
-        new_light_manager.level = 0
-        self.assertFalse(self.light_obj.tags.has("light_source", category="vision"))

@@ -43,3 +43,10 @@ class TestCapabilities(EvenniaCommandTest):
         create_object("typeclasses.objects.Food", key="apple", location=self.room1)
         self.lose("mouth")
         self.call(CmdEat(), "apple", "You have no mouth to eat with.")
+
+    def test_own_actions_are_always_perceived(self):
+        self.lose("left eye", "right eye")
+        message = MsgObj(visual="You wave.", sound="You hear a rustle.").to_dict()
+        with patch("evennia.objects.objects.DefaultObject.msg") as sent:
+            self.char1.msg("You wave.", from_obj=self.char1, msg_obj=message)
+        self.assertEqual(sent.call_args.args[0], "You wave.")

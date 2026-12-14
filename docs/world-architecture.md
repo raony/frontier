@@ -17,6 +17,8 @@ world/
 │   ├── burden.py     # BurdenMixin: carried weight tires (hands count double)
 │   └── commands/     # get, drop, put/store, inventory, hold, equip/wear, unequip/remove
 ├── creatures/     # Creature base class and animals (Dog, Horse)
+├── light/         # Light sources (torch, candle) burning fuel; light level of a place
+│   └── commands.py   # light, extinguish
 ├── living/        # Life: metabolism (hunger, thirst, tiredness), food, perception, death
 │   └── commands/     # eat, drink, rest, stand, status, builder commands
 ├── physical/      # Matter: weight, volume, containers, liquids

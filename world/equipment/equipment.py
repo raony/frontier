@@ -24,7 +24,7 @@ class WearableMixin:
 
     def get_display_states(self, looker, **kwargs) -> list[str]:
         states = super().get_display_states(looker, **kwargs)
-        if self.tags.has("equipped", category=EQUIPMENT):
+        if self.tags.has("equipped", category=EQUIPMENT) and not kwargs.get("hide_position"):
             states.append(self.wear_location)
         return states
 

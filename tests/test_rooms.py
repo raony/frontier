@@ -19,7 +19,6 @@ class TestExternalRoomSunlight(EvenniaTest):
 
     def test_external_room_is_tagged(self):
         self.assertTrue(self.outside.tags.has("external", category="environment"))
-        self.assertTrue(self.outside.tags.has("light_source", category="vision"))
 
     def test_can_see_at_noon(self):
         with self.at_hour(12):
