@@ -43,8 +43,72 @@ def test_unequip_hat(player, admin, room):
     assert "You unequip hat" in player.send("unequip hat")
 
 
-@pytest.mark.xfail(reason="hold is locked behind a 'holder' tag new characters do not get", strict=True)
-def test_hold_stick(player, admin, room):
+def test_hold_stick_in_main_hand(player, admin, room):
     admin.create("typeclasses.objects.Item", "stick", room)
     player.send("get stick")
-    assert "not available" not in player.send("hold stick")
+    assert "You hold stick with main hand" in player.send("hold stick")
+    assert "stick (main hand)" in player.send("inventory")
+
+
+def test_hold_picks_up_item_from_floor(player, admin, room):
+    admin.create("typeclasses.objects.Item", "stick", room)
+    assert "You hold stick with main hand" in player.send("hold stick")
+    assert "stick (main hand)" in player.send("inventory")
+
+
+def test_hold_second_item_uses_off_hand(player, admin, room):
+    admin.create("typeclasses.objects.Item", "stick", room)
+    admin.create("typeclasses.objects.Item", "stone", room)
+    player.send("hold stick")
+    assert "You hold stone with off hand" in player.send("hold stone")
+
+
+def test_hold_with_both_hands(player, admin, room):
+    admin.create("typeclasses.objects.Item", "log", room)
+    assert "You hold log with both hands" in player.send("hold/both log")
+    assert "log (both hands)" in player.send("inventory")
+
+
+def test_switching_held_item_to_both_hands(player, admin, room):
+    admin.create("typeclasses.objects.Item", "stick", room)
+    player.send("hold stick")
+    assert "You hold stick with both hands." in player.send("hold/both stick")
+
+
+def test_others_see_item_being_held(make_player, admin, room):
+    actor = make_player(room)
+    watcher = make_player(room)
+    admin.create("typeclasses.objects.Item", "stick", room)
+    actor.send("hold stick")
+    assert f"{actor.name.capitalize()} holds stick with main hand." in watcher.read(quiet=0.5)
+
+
+def test_hold_without_free_hands(player, admin, room):
+    for key in ("stick", "stone", "branch"):
+        admin.create("typeclasses.objects.Item", key, room)
+    player.send("hold stick")
+    player.send("hold stone")
+    assert "You have no free hands" in player.send("hold branch")
+
+
+def test_hold_too_heavy_item(player, admin, room):
+    boulder = admin.create("typeclasses.objects.Item", "boulder", room)
+    admin.py(f"{admin.obj(boulder)}.weight.value = 50000")
+    assert "too heavy for you to hold" in player.send("hold boulder")
+
+
+def test_hold_non_holdable_object(player, admin, room):
+    admin.create("typeclasses.objects.Object", "statue", room)
+    assert "You can't hold statue" in player.send("hold statue")
+
+
+def test_hold_without_argument(player):
+    assert "Hold what?" in player.send("hold")
+
+
+def test_dropping_held_item_frees_hand(player, admin, room):
+    admin.create("typeclasses.objects.Item", "stick", room)
+    player.send("hold stick")
+    player.send("drop stick")
+    admin.create("typeclasses.objects.Item", "stone", room)
+    assert "You hold stone with main hand" in player.send("hold stone")

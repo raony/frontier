@@ -84,6 +84,15 @@ class TestHoldableMixin(EvenniaTest):
         self.assertIn("░", display_name)  # Should still show weight
         self.assertIn("(main hand)", display_name)  # Should show held status
 
+    def test_command_narration_hides_held_status(self):
+        self.char1.tags.add('main hand', category="holding_slot")
+        self.holdable_item.tags.add("held", category="holding")
+        self.holdable_item.tags.add("main hand", category="holding_slot")
+        self.holdable_item.location = self.char1
+
+        display_name = self.holdable_item.get_display_name(self.char1, command_narration=True)
+        self.assertNotIn("(main hand)", display_name)
+
 
 class TestHolderMixin(EvenniaTest):
     """Test suite for HolderMixin class."""

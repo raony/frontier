@@ -9,7 +9,7 @@ class CmdHold(Command):
     """
 
     key = "hold"
-    locks = "cmd:tag(holder, category=holding)"
+    locks = "cmd:all()"
 
     def func(self):
         caller = self.caller
@@ -68,7 +68,7 @@ class CmdHold(Command):
                 slot_display = "both hands"
 
             self.send_room_message(
-                f"$You() $conj(hold) $obj(item) with {slot_display}",
+                f"$You() $conj(hold) $obj(item) with {slot_display}.",
                 mapping={"item": obj}
             )
             caller.held_items.add(obj, slots=slot_keys)
