@@ -65,7 +65,9 @@ class CarryCommand(Command):
     def explain_full(self, container, item):
         if container.is_locked():
             return f"{self.get_display_name(container)} is locked."
-        if container.is_full():
+        if container.is_too_big(item):
+            return f"{self.get_display_name(item)} is too big for {self.get_display_name(container)}."
+        if container.is_full(item):
             return f"{self.get_display_name(container)} is full."
         if container.is_too_heavy(item):
             return f"{self.get_display_name(item)} is too heavy for {self.get_display_name(container)}."

@@ -1,207 +1,82 @@
-"""
-Tests for the container system.
-"""
-import unittest
-from evennia.utils.test_resources import EvenniaTest
+"""Tests for containers limited by volume and weight."""
+
 from evennia import create_object
-from typeclasses.objects import ContainerItem
+from evennia.utils.test_resources import EvenniaTest
+
 from world.physical.container import is_container
 
 
-class TestContainerMixin(EvenniaTest):
-    """Test suite for ContainerMixin class."""
-
+class ContainerTestCase(EvenniaTest):
     def setUp(self):
         super().setUp()
-        # Create a test container using ContainerMixin
-        self.container = create_object("typeclasses.objects.ContainerItem", key="TestContainer")
+        self.sack = create_object("typeclasses.objects.ContainerItem", key="sack", location=self.room1)
+        self.sack.container_volume = 1000
+        self.sack.container_weight_limit = 1000
 
-    def test_container_mixin_initialization(self):
-        """Test ContainerMixin initialization."""
-        self.assertTrue(hasattr(self.container, 'container_capacity'))
-        self.assertTrue(hasattr(self.container, 'container_weight_limit'))
-        self.assertTrue(hasattr(self.container, 'container_locked'))
-        self.assertTrue(self.container.tags.has('container', category='container'))
-
-    def test_container_default_properties(self):
-        """Test default container properties."""
-        self.assertEqual(self.container.container_capacity, 10)
-        self.assertEqual(self.container.container_weight_limit, 5000)
-        self.assertEqual(self.container.container_locked, False)
-
-    def test_container_is_locked(self):
-        """Test container locked state."""
-        self.assertFalse(self.container.is_locked())
-
-        # Set container as locked
-        self.container.container_locked = True
-        self.assertTrue(self.container.is_locked())
-
-    def test_container_is_full(self):
-        """Test container capacity checking."""
-        # Container should not be full initially
-        self.assertFalse(self.container.is_full())
-
-        # Add items up to capacity
-        for i in range(10):
-            item = create_object("typeclasses.objects.Object", key=f"Item{i}", location=self.container)
-
-        # Container should be full now
-        self.assertTrue(self.container.is_full())
-
-    def test_container_is_too_heavy(self):
-        """Test container weight limit checking."""
-        # Create a heavy item
-        heavy_item = create_object("typeclasses.objects.Object", key="HeavyItem")
-        heavy_item.weight.value = 6000  # Above weight limit
-
-        # Container should be too heavy with this item
-        self.assertTrue(self.container.is_too_heavy(heavy_item))
-
-        # Create a light item
-        light_item = create_object("typeclasses.objects.Object", key="LightItem")
-        light_item.weight.value = 1000  # Below weight limit
-
-        # Container should not be too heavy with this item
-        self.assertFalse(self.container.is_too_heavy(light_item))
-
-    def test_container_can_hold_item(self):
-        """Test container can hold item logic."""
-        # Create a valid item
-        item = create_object("typeclasses.objects.Object", key="ValidItem")
-        item.weight.value = 1000
-
-        # Container should be able to hold valid item
-        self.assertTrue(self.container.can_hold_item(item))
-
-        # Test locked container
-        self.container.container_locked = True
-        self.assertFalse(self.container.can_hold_item(item))
-        self.container.container_locked = False
-
-        # Test full container
-        for i in range(10):
-            create_object("typeclasses.objects.Object", key=f"Item{i}", location=self.container)
-        self.assertFalse(self.container.can_hold_item(item))
-
-    def test_container_at_pre_object_receive(self):
-        """Test container pre-receive hook."""
-        # Create a valid item
-        item = create_object("typeclasses.objects.Object", key="TestItem")
-        item.weight.value = 1000
-
-        # Should allow valid item
-        result = self.container.at_pre_object_receive(item, self.room1)
-        self.assertIsNotNone(result)  # Should not return False
-
-        # Test with locked container
-        self.container.container_locked = True
-        result = self.container.at_pre_object_receive(item, self.room1)
-        self.assertFalse(result)  # Should return False for locked container
+    def thing(self, key, weight=100, volume=100, location=None):
+        obj = create_object("typeclasses.objects.Item", key=key, location=location or self.room1)
+        obj.weight.value = weight
+        obj.volume.value = volume
+        return obj
 
 
-class TestContainer(EvenniaTest):
-    """Test suite for Container class."""
+class TestContainer(ContainerTestCase):
+    def test_is_container(self):
+        self.assertTrue(is_container(self.sack))
+        self.assertFalse(is_container(self.thing("stone")))
 
-    def setUp(self):
-        super().setUp()
-        self.container = create_object("typeclasses.objects.ContainerItem", key="TestContainer")
+    def test_defaults(self):
+        sack = create_object("typeclasses.objects.ContainerItem", key="new sack")
+        self.assertEqual(sack.container_volume, 20000)
+        self.assertEqual(sack.container_weight_limit, 10000)
+        self.assertFalse(sack.container_rigid)
+        self.assertEqual(sack.volume.value, 300)
 
-    def test_container_creation(self):
-        """Test Container object creation."""
-        self.assertIsInstance(self.container, ContainerItem)
-        self.assertTrue(self.container.tags.has('container', category='container'))
-        self.assertEqual(self.container.weight.value, 100)  # Default weight from Object
+    def test_bulky_light_items_fill_it_by_volume(self):
+        self.thing("feathers", weight=50, volume=900, location=self.sack)
+        pillow = self.thing("pillow", weight=50, volume=200)
+        self.assertTrue(self.sack.is_full(pillow))
+        self.assertFalse(self.sack.is_too_heavy(pillow))
+        self.assertFalse(self.sack.can_hold_item(pillow))
 
-    def test_container_default_properties(self):
-        """Test Container default properties."""
-        self.assertEqual(self.container.container_capacity, 10)
-        self.assertEqual(self.container.container_weight_limit, 5000)
+    def test_dense_small_items_fill_it_by_weight(self):
+        self.thing("lead", weight=900, volume=50, location=self.sack)
+        ingot = self.thing("ingot", weight=200, volume=50)
+        self.assertFalse(self.sack.is_full(ingot))
+        self.assertTrue(self.sack.is_too_heavy(ingot))
+        self.assertFalse(self.sack.can_hold_item(ingot))
 
+    def test_too_big_even_when_empty(self):
+        log = self.thing("log", volume=5000)
+        self.assertTrue(self.sack.is_too_big(log))
 
-class TestIsContainerFunction(EvenniaTest):
-    """Test suite for is_container function."""
+    def test_own_weight_does_not_count_against_the_limit(self):
+        self.sack.weight.value = 5000
+        self.assertTrue(self.sack.can_hold_item(self.thing("stone")))
 
-    def test_is_container_with_container(self):
-        """Test is_container with actual container."""
-        container = create_object("typeclasses.objects.ContainerItem", key="TestContainer")
-        self.assertTrue(is_container(container))
+    def test_refuses_items_that_do_not_fit(self):
+        log = self.thing("log", volume=5000)
+        self.assertFalse(log.move_to(self.sack, quiet=True))
+        self.assertEqual(log.location, self.room1)
 
-    def test_is_container_with_regular_object(self):
-        """Test is_container with regular object."""
-        obj = create_object("typeclasses.objects.Object", key="RegularObject")
-        self.assertFalse(is_container(obj))
+    def test_locked(self):
+        self.sack.container_locked = True
+        self.assertFalse(self.sack.can_hold_item(self.thing("stone")))
 
-    def test_is_container_with_container_mixin(self):
-        """Test is_container with object using ContainerMixin."""
-        # Create object with ContainerMixin
-        obj = create_object("typeclasses.objects.Object", key="MixinObject")
-        obj.tags.add("container", category="container")
-        self.assertTrue(is_container(obj))
+    def test_flexible_container_swells(self):
+        self.thing("wool", volume=400, location=self.sack)
+        self.assertEqual(self.sack.volume.total, 300 + 400)
 
+    def test_rigid_container_keeps_its_volume(self):
+        self.sack.container_rigid = True
+        self.thing("wool", volume=400, location=self.sack)
+        self.assertEqual(self.sack.volume.total, 300)
 
-class TestContainerIntegration(EvenniaTest):
-    """Integration tests for container system."""
+    def test_weight_total_includes_contents(self):
+        self.thing("stone", weight=150, location=self.sack)
+        self.assertEqual(self.sack.weight.total, self.sack.weight.value + 150)
 
-    def test_container_with_weight_system(self):
-        """Test container integration with weight system."""
-        container = create_object("typeclasses.objects.ContainerItem", key="WeightContainer")
-
-        # Container should have default weight
-        self.assertEqual(container.weight.value, 100)
-
-        # Add items and check total weight
-        item1 = create_object("typeclasses.objects.Object", key="Item1", location=container)
-        item1.weight.value = 100
-
-        item2 = create_object("typeclasses.objects.Object", key="Item2", location=container)
-        item2.weight.value = 150
-
-        # Total weight should include container + items
-        self.assertEqual(container.weight.total, 350)
-
-
-
-    def test_container_capacity_limits(self):
-        """Test container capacity limits in practice."""
-        container = create_object("typeclasses.objects.ContainerItem", key="CapacityContainer")
-        container.container_capacity = 3
-
-        # Add items up to capacity
-        items = []
-        for i in range(3):
-            item = create_object("typeclasses.objects.Object", key=f"Item{i}", location=container)
-            items.append(item)
-
-        # Try to add one more item
-        extra_item = create_object("typeclasses.objects.Object", key="ExtraItem", location=self.room1)
-
-        # Should not be able to hold extra item
-        self.assertFalse(container.can_hold_item(extra_item))
-
-        # Move should be prevented
-        result = container.at_pre_object_receive(extra_item, self.room1)
-        self.assertFalse(result)
-
-    def test_container_weight_limits(self):
-        """Test container weight limits in practice."""
-        container = create_object("typeclasses.objects.ContainerItem", key="WeightLimitContainer")
-        container.container_weight_limit = 1000
-
-        # Add items up to weight limit
-        item1 = create_object("typeclasses.objects.Object", key="Item1", location=container)
-        item1.weight.value = 600
-
-        item2 = create_object("typeclasses.objects.Object", key="Item2", location=container)
-        item2.weight.value = 300
-
-        # Try to add heavy item
-        heavy_item = create_object("typeclasses.objects.Object", key="HeavyItem", location=self.room1)
-        heavy_item.weight.value = 500
-
-        # Should not be able to hold heavy item
-        self.assertFalse(container.can_hold_item(heavy_item))
-
-        # Move should be prevented
-        result = container.at_pre_object_receive(heavy_item, self.room1)
-        self.assertFalse(result)
+    def test_liquid_volume_follows_weight(self):
+        water = create_object("world.physical.liquid.Water", key="water", location=self.room1)
+        water.weight.value = 750
+        self.assertEqual(water.volume.total, 750)

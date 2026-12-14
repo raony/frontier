@@ -3,10 +3,8 @@
 Working list for the maintainer. Top item is in progress. Remove items when done
 (the commit history keeps the record). See `docs/architecture.md` for the design.
 
-## Volume and weight (next)
-- Every object has a volume as well as a weight.
-- Every container has a volume limit and a weight limit, checked semi-independently (a
-  sack can be full of feathers long before it is too heavy).
+## Encumbrance (next)
+- Bulky items (large volume) need both hands even when light.
 - Encumbrance: carried weight adds tiredness. Weight held in hands tires more than the same
   weight worn or inside worn containers.
 

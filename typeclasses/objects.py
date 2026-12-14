@@ -12,6 +12,7 @@ from evennia.objects.objects import DefaultObject
 from evennia import AttributeProperty
 from world.equipment.equipment import WearableMixin
 from world.equipment.holding import HoldableMixin
+from world.physical.volume import VolumeMixin
 from world.physical.weight import WeightMixin
 from world.living.food import FoodMixin
 from world.physical.container import ContainerMixin
@@ -73,7 +74,7 @@ class ObjectParent:
         return result[0] if result else None
 
 
-class Object(WeightMixin, ObjectParent, DefaultObject):
+class Object(WeightMixin, VolumeMixin, ObjectParent, DefaultObject):
     """
     This is the root Object typeclass, representing all entities that
     have an actual presence in-game. DefaultObjects generally have a
@@ -265,6 +266,7 @@ class Object(WeightMixin, ObjectParent, DefaultObject):
     """
 
     default_weight = 100
+    default_volume = 250
 
 
 class Item(HoldableMixin, Object):
@@ -294,24 +296,33 @@ class HandsItem(WearableItem):
 
 
 class ContainerItem(ContainerMixin, Item):
-    """A container carried in hand: a sack, a basket."""
+    """A container carried in hand: a sack."""
+
+    default_volume = 300
+    container_volume = AttributeProperty(default=20000)
+    container_weight_limit = AttributeProperty(default=10000)
 
 
 class Backpack(ContainerMixin, WearableItem):
+    default_weight = 800
+    default_volume = 1000
     wear_location = AttributeProperty(default="back", category="equipment")
-    container_capacity = AttributeProperty(default=12)
+    container_volume = AttributeProperty(default=25000)
     container_weight_limit = AttributeProperty(default=15000)
 
 
 class BeltPouch(ContainerMixin, WearableItem):
+    default_volume = 100
     wear_location = AttributeProperty(default="waist", category="equipment")
-    container_capacity = AttributeProperty(default=3)
+    container_volume = AttributeProperty(default=1000)
     container_weight_limit = AttributeProperty(default=1000)
 
 
 class Trousers(ContainerMixin, WearableItem):
     """Worn on the legs; the pockets hold a couple of small things."""
 
+    default_weight = 500
+    default_volume = 600
     wear_location = AttributeProperty(default="legs", category="equipment")
-    container_capacity = AttributeProperty(default=2)
+    container_volume = AttributeProperty(default=400)
     container_weight_limit = AttributeProperty(default=500)

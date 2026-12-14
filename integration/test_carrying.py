@@ -52,7 +52,8 @@ def test_take_out_of_container(player, admin, room):
 def test_trouser_pockets_are_small(player, admin, room):
     admin.create("typeclasses.objects.Trousers", "trousers", room)
     for key in ("pebble", "coin", "button"):
-        admin.create("typeclasses.objects.Item", key, room)
+        dbref = admin.create("typeclasses.objects.Item", key, room)
+        admin.py(f"{admin.obj(dbref)}.volume.value = 150")
     player.send("wear trousers")
     player.send("put pebble in trousers")
     player.send("put coin in trousers")
@@ -92,3 +93,19 @@ def test_given_item_falls_when_hands_are_full(make_player, admin, room):
     giver.send(f"give apple to {receiver.name}")
     assert "apple falls to the ground." in receiver.read(quiet=0.5)
     assert "apple" in receiver.send("look")
+
+
+def test_bulky_item_does_not_fit(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    log = admin.create("typeclasses.objects.Item", "log", room)
+    admin.py(f"{admin.obj(log)}.volume.value = 40000")
+    player.send("wear backpack")
+    assert "log is too big for backpack." in player.send("put log in backpack")
+
+
+def test_heavy_item_tears_the_pouch(player, admin, room):
+    admin.create("typeclasses.objects.BeltPouch", "pouch", room)
+    ingot = admin.create("typeclasses.objects.Item", "ingot", room)
+    admin.py(f"{admin.obj(ingot)}.weight.value = 2000")
+    player.send("wear pouch")
+    assert "ingot is too heavy for pouch." in player.send("put ingot in pouch")

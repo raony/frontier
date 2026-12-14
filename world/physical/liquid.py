@@ -1,9 +1,28 @@
 from evennia import AttributeProperty, create_object
+from evennia.utils.utils import lazy_property
 from typeclasses.objects import Item, Object
+from world.physical.volume import VolumeHandler
+
+
+class LiquidVolumeHandler(VolumeHandler):
+    """A liquid takes up one millilitre per gram."""
+
+    @property
+    def value(self):
+        return self.obj.weight.value
+
+    @value.setter
+    def value(self, value):
+        pass
+
 
 class Water(Object):
     type = AttributeProperty(default="water", category="physical")
     potable = AttributeProperty(default=True, category="physical")
+
+    @lazy_property
+    def volume(self):
+        return LiquidVolumeHandler(self)
 
     def at_object_creation(self):
         super().at_object_creation()
