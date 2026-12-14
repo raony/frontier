@@ -52,7 +52,7 @@ class EquippableMixin:
 
     def get_display_name(self, looker=None, **kwargs):
         name = super().get_display_name(looker, **kwargs)
-        if self.tags.has("equipable", category="equipment"):
+        if self.tags.has("equipable", category="equipment") and not kwargs.get("command_narration"):
             slot_tags = self.tags.get(category="equipment_slot", return_list=True)
             if slot_tags:
                 slot_name = slot_tags[0]  # Get the first slot tag

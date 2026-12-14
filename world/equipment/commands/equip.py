@@ -1,16 +1,19 @@
-"""
-Equip/unequip and enhanced inventory display.
-"""
+"""Equip and unequip wearable items."""
 
 from commands.command import Command
+from world.equipment.exceptions import AlreadyEquippedError
 
 
 class CmdEquip(Command):
-    """Equip an item using the tag-based system.
+    """Wear an item in its equipment slot.
 
     Usage:
       equip <item>
       wear <item>
+
+    Examples:
+      equip hat
+      wear boots
     """
 
     key = "equip"
@@ -19,15 +22,64 @@ class CmdEquip(Command):
 
     def func(self):
         caller = self.caller
-        target_name = self.lhs
+        item_name = self.lhs
 
-        obj = caller.quiet_search(target_name)
-        if not obj:
-            caller.msg(f"You don't have {target_name}.")
-            return
+        if not item_name:
+            return caller.msg("Equip what?")
 
-        if obj.location != caller:
-            caller.execute_cmd(f"get {obj.get_display_name(caller)}")
+        item = caller.search_item(item_name)
+        if not item:
+            return caller.msg(f"You don't see {item_name}.")
 
-        caller.msg(f"You equip {obj.get_display_name()}.")
-        caller.equipment.add(obj)
+        if not item.tags.has("equipable", category="equipment"):
+            return caller.msg(f"You can't equip {self.get_display_name(item)}.")
+
+        if item in caller.equipment.all:
+            return caller.msg(f"You are already wearing {self.get_display_name(item)}.")
+
+        slot = item.default_slot_name
+        worn = caller.equipment.get_item_in_slot(slot)
+        if worn:
+            return caller.msg(f"You are already wearing {self.get_display_name(worn)} on your {slot}.")
+
+        if item.location != caller:
+            if not item.access(caller, "get"):
+                return caller.msg(f"You can't pick up {self.get_display_name(item)}.")
+            item.move_to(caller, quiet=True)
+
+        try:
+            caller.equipment.add(item)
+        except AlreadyEquippedError:
+            return caller.msg(f"Your {slot} is already covered.")
+
+        self.send_room_message("$You() $conj(equip) $obj(item).", mapping={"item": item})
+
+
+class CmdUnequip(Command):
+    """Take off a worn item.
+
+    Usage:
+      unequip <item>
+      remove <item>
+
+    Examples:
+      unequip hat
+    """
+
+    key = "unequip"
+    aliases = ["remove"]
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        item_name = self.lhs
+
+        if not item_name:
+            return caller.msg("Unequip what?")
+
+        item = caller.search_item(item_name, search_location=False)
+        if not item or item not in caller.equipment.all:
+            return caller.msg(f"You are not wearing {item_name}.")
+
+        caller.equipment.remove(item)
+        self.send_room_message("$You() $conj(take) off $obj(item).", mapping={"item": item})

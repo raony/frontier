@@ -31,16 +31,78 @@ def test_store_item_in_container(player, admin, room):
 def test_equip_hat(player, admin, room):
     admin.create("typeclasses.objects.HeadItem", "hat", room)
     player.send("get hat")
-    assert "You equip hat" in player.send("equip hat")
+    assert "You equip hat." in player.send("equip hat")
     assert "hat ░ (head)" in player.send("inventory")
 
 
-@pytest.mark.xfail(reason="CmdUnequip is not registered in any cmdset", strict=True)
+def test_equip_picks_up_item_from_floor(player, admin, room):
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    assert "You equip hat." in player.send("wear hat")
+    assert "hat ░ (head)" in player.send("inventory")
+
+
+def test_equip_twice(player, admin, room):
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    player.send("equip hat")
+    assert "You are already wearing hat." in player.send("equip hat")
+
+
+def test_equip_occupied_slot(player, admin, room):
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    admin.create("typeclasses.objects.HeadItem", "helmet", room)
+    player.send("equip hat")
+    assert "You are already wearing hat on your head." in player.send("equip helmet")
+
+
+def test_equip_non_wearable(player, admin, room):
+    admin.create("typeclasses.objects.Item", "stick", room)
+    assert "You can't equip stick." in player.send("equip stick")
+
+
+def test_equip_missing_item(player):
+    assert "You don't see hat." in player.send("equip hat")
+    assert "Equip what?" in player.send("equip")
+
+
+def test_equip_held_item_frees_hand(player, admin, room):
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    player.send("hold hat")
+    player.send("equip hat")
+    inventory = player.send("inventory")
+    assert "(head)" in inventory
+    assert "main hand" not in inventory
+
+
 def test_unequip_hat(player, admin, room):
     admin.create("typeclasses.objects.HeadItem", "hat", room)
-    player.send("get hat")
     player.send("equip hat")
-    assert "You unequip hat" in player.send("unequip hat")
+    assert "You take off hat." in player.send("unequip hat")
+    assert "(head)" not in player.send("inventory")
+    admin.create("typeclasses.objects.HeadItem", "helmet", room)
+    assert "You equip helmet." in player.send("equip helmet")
+
+
+def test_unequip_item_not_worn(player, admin, room):
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    player.send("get hat")
+    assert "You are not wearing hat." in player.send("remove hat")
+    assert "Unequip what?" in player.send("unequip")
+
+
+def test_others_see_equip(make_player, admin, room):
+    actor = make_player(room)
+    watcher = make_player(room)
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    actor.send("equip hat")
+    assert f"{actor.name.capitalize()} equips hat." in watcher.read(quiet=0.5)
+
+
+def test_dropping_worn_item_unequips_it(player, admin, room):
+    admin.create("typeclasses.objects.HeadItem", "hat", room)
+    player.send("equip hat")
+    player.send("drop hat")
+    admin.create("typeclasses.objects.HeadItem", "helmet", room)
+    assert "You equip helmet." in player.send("equip helmet")
 
 
 def test_hold_stick_in_main_hand(player, admin, room):
