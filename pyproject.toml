@@ -14,9 +14,10 @@ package = false
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["integration"]
 pythonpath = [".", "tools"]
-addopts = "-ra"
+addopts = "-ra -n 4"

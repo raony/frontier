@@ -28,7 +28,7 @@ Every change gets unit tests, an integration test and a manual check.
 
 1. **Unit tests** (`uv run evennia test --settings settings.py .`): Evennia's test runner,
    in-process, fast feedback on handlers, typeclasses and command logic.
-2. **Integration tests** (`uv run pytest`): `integration/conftest.py` copies the game to a
+2. **Integration tests** (`uv run pytest`, 4 parallel workers each with its own server; `-n 0` to run serially): `integration/conftest.py` copies the game to a
    temp dir and boots a real, isolated server (own DB and random ports, so the dev server
    keeps running), then drives it over telnet. Fixtures:
    - `player` - fresh account standing in a fresh lit room (`room` fixture, a dbref)
