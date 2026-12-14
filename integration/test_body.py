@@ -59,3 +59,22 @@ def test_restoring_the_body(player, admin, room):
 def test_losing_the_head_kills(player, admin):
     sever(admin, player, "head")
     assert "collapse lifelessly" in player.read(quiet=0.5)
+
+
+def test_blind_player_cannot_look(player, admin):
+    sever(admin, player, "left eye")
+    sever(admin, player, "right eye")
+    assert "You can't see anything." in player.send("look")
+
+
+def test_blind_player_hears_eating(make_player, admin, room):
+    blind = make_player(room)
+    eater = make_player(room)
+    sever(admin, blind, "left eye")
+    sever(admin, blind, "right eye")
+    blind.read(quiet=0.3)
+    admin.create("typeclasses.objects.Food", "apple", room)
+    eater.send("eat apple")
+    heard = blind.read(quiet=0.5)
+    assert "You hear eating sounds." in heard
+    assert "bite" not in heard

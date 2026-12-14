@@ -55,8 +55,18 @@ class VisionManager:
         return self._disabled
 
     @property
+    def blind(self) -> bool:
+        body = getattr(self.obj, "body", None)
+        return self.disabled or (body is not None and not body.can("see"))
+
+    @property
+    def can_hear(self) -> bool:
+        body = getattr(self.obj, "body", None)
+        return not self.disabled and (body is None or body.can("hear"))
+
+    @property
     def can_see(self):
-        if self.disabled:
+        if self.blind:
             return False
         light_level = self._get_light_level(self.obj.location)
         if light_level >= self.light_threshold:
@@ -101,11 +111,13 @@ class PerceptionMixin:
         if raw_msg_obj:
             msg_obj = MsgObj.from_dict(raw_msg_obj)
             if not self.vision.can_receive_message(msg_obj):
+                if not self.vision.can_hear or not msg_obj.has_sound():
+                    return None
                 text = msg_obj.sound
         return super().msg(text, from_obj, **kwargs)
 
     def at_look(self, target, **kwargs):
-        if self.vision.disabled:
+        if self.vision.blind:
             return "You can't see anything."
         if not self.vision.can_see:
             return "It's too dark to see anything."

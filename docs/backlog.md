@@ -3,11 +3,7 @@
 Working list for the maintainer. Top item is in progress. Remove items when done
 (the commit history keeps the record). See `docs/architecture.md` for the design.
 
-## Body and capabilities (next)
-- Locomotion gated by `walk` parts: missing legs means crawling (slower, more tiring) or no
-  movement at all.
-- Actions gated by capabilities: eat needs `eat`, look needs `see`, hearing room sounds
-  needs `hear`.
+## Creatures (next)
 - Creature types: dog and horse typeclasses on the quadruped plan (mouth grasps, saddlebags on
   the back), with configurable needs (hunger, thirst, tiredness rates).
 

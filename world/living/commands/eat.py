@@ -28,6 +28,10 @@ class CmdEat(Command):
         if not target:
             return caller.msg("What do you want to eat?")
 
+        body = getattr(caller, "body", None)
+        if body is not None and not body.can("eat"):
+            return caller.msg("You have no mouth to eat with.")
+
         obj = caller.search_item(target)
         if not obj:
             return caller.msg(f"You don't have {target}.")
