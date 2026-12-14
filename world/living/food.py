@@ -1,5 +1,8 @@
 from evennia.utils.utils import lazy_property
 
+BITE_CALORIES = 7
+
+
 class FoodHandler:
     """Handler for food objects."""
 
@@ -50,12 +53,16 @@ class FoodHandler:
     def eaten_percentage(self):
         return 1 - (self.calories / self.total_calories)
 
+    @property
+    def is_last_bite(self) -> bool:
+        return self.calories <= BITE_CALORIES
+
     def can_eat(self, eater):
         return True
 
     def eat(self, eater):
         if hasattr(eater, "eat"):
-            calories = min(self.calories, 7)
+            calories = min(self.calories, BITE_CALORIES)
             bite_size = calories / self.calories
             weight_eaten = (1 - self.waste_proportion) * bite_size
             eater.eat(self, calories=calories)

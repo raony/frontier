@@ -8,8 +8,10 @@ def test_eating_reduces_hunger(player, admin, room):
     assert "Hunger: starving" in player.send("status")
     admin.create("typeclasses.objects.Food", "apple", room)
     player.send("get apple")
-    assert "You eat" in player.send("eat apple")
+    assert "You take a bite of the apple." in player.send("eat apple")
     assert float(admin.eval(f"{admin.obj(player.dbref)}.hunger.value")) < 40
+    assert "You finish the partially eaten apple." in player.send("eat apple")
+    assert "There's nothing left of rest of apple to eat." in player.send("eat apple")
 
 
 def test_fill_waterskin_and_drink(player, admin, room):
