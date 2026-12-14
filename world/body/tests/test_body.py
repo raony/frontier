@@ -77,3 +77,47 @@ class TestBodyHandler(EvenniaTest):
         self.person.body.lose("left arm")
         self.assertIn("You are missing your left arm.", self.person.get_display_desc(self.person))
         self.assertIn("Person is missing a left arm.", self.person.get_display_desc(self.char1))
+
+
+class TestGait(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="Person", location=self.room1)
+
+    def test_whole_body_walks(self):
+        self.assertEqual(self.person.body.gait, "walk")
+        self.assertEqual(self.person.movement_cost(10), 10)
+
+    def test_lost_foot_limps(self):
+        self.person.body.lose("left foot")
+        self.assertEqual(self.person.body.gait, "limp")
+        self.assertAlmostEqual(self.person.body.movement_factor, 4 / 3)
+
+    def test_lost_leg_limps_harder(self):
+        self.person.body.lose("left leg")
+        self.assertEqual(self.person.body.movement_factor, 2.0)
+
+    def test_no_legs_crawls(self):
+        self.person.body.lose("left leg")
+        self.person.body.lose("right leg")
+        self.assertEqual(self.person.body.gait, "crawl")
+        self.assertEqual(self.person.movement_cost(10), 40)
+
+    def test_no_legs_and_no_arms_cannot_move(self):
+        for part in ("left leg", "right leg", "left arm", "right arm"):
+            self.person.body.lose(part)
+        self.assertEqual(self.person.body.gait, "immobile")
+
+    def test_gait_and_burden_multiply(self):
+        self.person.body.lose("left leg")
+        self.person.carry_capacity = 1000
+        rock = create_object("typeclasses.objects.Item", key="rock", location=self.room1)
+        rock.weight.value = 250
+        rock.move_to(self.person, quiet=True)
+        self.assertEqual(self.person.movement_cost(10), 10 * 2.0 * 1.5)
+
+    def test_quadruped_on_three_legs_limps(self):
+        dog = create_object("world.living.people.Person", key="Dog", location=self.room1)
+        dog.attributes.add("plan", "quadruped", category="body")
+        dog.body.lose("left foreleg")
+        self.assertEqual(dog.body.gait, "limp")

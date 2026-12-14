@@ -61,3 +61,21 @@ def test_carrying_in_hands_tires_more_than_in_a_backpack(player, admin, two_room
     in_backpack = tiredness(admin, player) - before
 
     assert in_hands > in_backpack > 10
+
+
+def test_legless_player_crawls(make_player, admin, two_rooms):
+    room, creek = two_rooms
+    crawler = make_player(room)
+    watcher = make_player(creek)
+    admin.run(f"@sever {crawler.name} = left leg", expect="loses")
+    admin.run(f"@sever {crawler.name} = right leg", expect="loses")
+    before = tiredness(admin, crawler)
+    assert "Creek" in crawler.send("east")
+    assert tiredness(admin, crawler) - before >= 40
+    assert f"{crawler.name.capitalize()} crawls in from Room" in watcher.read(quiet=0.5)
+
+
+def test_limbless_player_cannot_move(player, admin, two_rooms):
+    for part in ("left leg", "right leg", "left arm", "right arm"):
+        admin.run(f"@sever {player.name} = {part}", expect="loses")
+    assert "You can't move." in player.send("east")

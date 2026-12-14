@@ -6,10 +6,12 @@ from evennia.utils.utils import lazy_property
 
 from world.utils import null_func
 
-from .parts import BodyPart, BodyPlan
+from .parts import GRASP, WALK, BodyPart, BodyPlan
 from .plans import get_plan
 
 CATEGORY = "body"
+CRAWL_FACTOR = 4.0
+GAIT_VERBS = {"limp": "limp", "crawl": "crawl"}
 
 
 class BodyHandler:
@@ -54,6 +56,32 @@ class BodyHandler:
 
     def part_with_slot(self, slot: str) -> BodyPart | None:
         return next((part for part in self.plan.parts if slot in part.wear_slots), None)
+
+    @property
+    def gait(self) -> str:
+        """walk, limp, crawl or immobile, from the walking parts left."""
+        total = len([part for part in self.plan.parts if WALK in part.capabilities])
+        present = len(self.parts_with(WALK))
+        if total and present == total:
+            return "walk"
+        if total and present / total >= 0.5:
+            return "limp"
+        if self.can(GRASP):
+            return "crawl"
+        return "immobile"
+
+    @property
+    def movement_factor(self) -> float:
+        """Multiplier on the effort of moving with the current gait."""
+        gait = self.gait
+        if gait == "walk":
+            return 1.0
+        if gait == "limp":
+            total = len([part for part in self.plan.parts if WALK in part.capabilities])
+            return total / len(self.parts_with(WALK))
+        if gait == "crawl":
+            return CRAWL_FACTOR
+        return float("inf")
 
     @property
     def missing_roots(self) -> list[BodyPart]:
@@ -109,6 +137,28 @@ class BodyMixin:
             return f"{desc}\nYou are missing your {parts}."
         name = self.get_display_name(looker, command_narration=True)
         return f"{desc}\n{name[:1].upper()}{name[1:]} is missing a {parts}."
+
+    def movement_cost(self, base: float) -> float:
+        cost = base * self.body.movement_factor
+        return getattr(super(), "movement_cost", lambda value: value)(cost)
+
+    def at_pre_move(self, destination, move_type="move", **kwargs):
+        if move_type == "traverse" and self.body.gait == "immobile":
+            self.msg("You can't move.")
+            return False
+        return super().at_pre_move(destination, move_type=move_type, **kwargs)
+
+    def announce_move_from(self, destination, msg=None, mapping=None, move_type="move", **kwargs):
+        gait = self.body.gait
+        if msg is None and move_type == "traverse" and gait in GAIT_VERBS:
+            msg = f"$You() $conj({GAIT_VERBS[gait]}) away, heading for {{destination}}."
+        super().announce_move_from(destination, msg=msg, mapping=mapping, move_type=move_type, **kwargs)
+
+    def announce_move_to(self, source_location, msg=None, mapping=None, move_type="move", **kwargs):
+        gait = self.body.gait
+        if msg is None and move_type == "traverse" and gait in GAIT_VERBS:
+            msg = f"$You() $conj({GAIT_VERBS[gait]}) in from {{origin}}."
+        super().announce_move_to(source_location, msg=msg, mapping=mapping, move_type=move_type, **kwargs)
 
     def at_body_parts_lost(self, parts: list[BodyPart]) -> None:
         getattr(super(), "at_body_parts_lost", null_func)(parts)

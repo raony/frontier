@@ -63,7 +63,8 @@ class BurdenMixin:
         return BurdenHandler(self)
 
     def movement_cost(self, base: float) -> float:
-        return base * self.burden.movement_factor
+        cost = base * self.burden.movement_factor
+        return getattr(super(), "movement_cost", lambda value: value)(cost)
 
     @property
     def idle_effort(self) -> float:
