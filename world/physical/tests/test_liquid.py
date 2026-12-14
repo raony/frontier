@@ -70,6 +70,10 @@ class TestLiquidContainerMixin(EvenniaTest):
         self.assertFalse(self.liquid_container.is_full)
         self.assertIsNone(self.liquid_container.liquid)
 
+    def test_liquid_container_fill_with_nothing(self):
+        self.assertFalse(self.liquid_container.fill(None))
+        self.assertEqual(self.liquid_container.liquid_amount, 0)
+
     def test_liquid_container_fill_with_water(self):
         """Test filling liquid container with water."""
         # Create water source

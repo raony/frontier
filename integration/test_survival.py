@@ -30,11 +30,43 @@ def test_drinking_from_empty_container(player, admin, room):
     assert "waterskin is empty" in player.send("drink waterskin")
 
 
-@pytest.mark.xfail(reason="empty on an empty container raises AttributeError in LiquidContainerMixin.fill", strict=True)
 def test_emptying_empty_container(player, admin, room):
     admin.create("world.physical.liquid.LiquidContainer", "waterskin", room)
     player.send("get waterskin")
-    assert "Traceback" not in player.send("empty waterskin")
+    assert "waterskin is already empty." in player.send("empty waterskin")
+
+
+def test_emptying_container_on_the_floor(player, admin, room):
+    creek = admin.create("world.physical.liquid.Water", "creek", room)
+    admin.py(f"{admin.obj(creek)}.weight.value = 100000")
+    admin.create("world.physical.liquid.LiquidContainer", "waterskin", room)
+    player.send("get waterskin")
+    player.send("fill waterskin=creek")
+    assert "You empty the waterskin into the floor" in player.send("empty waterskin")
+    assert "empty waterskin" in player.send("inventory")
+
+
+def test_pouring_between_containers(player, admin, room):
+    creek = admin.create("world.physical.liquid.Water", "creek", room)
+    admin.py(f"{admin.obj(creek)}.weight.value = 100000")
+    admin.create("world.physical.liquid.LiquidContainer", "waterskin", room)
+    admin.create("world.physical.liquid.LiquidContainer", "flask", room)
+    player.send("get waterskin")
+    player.send("get flask")
+    player.send("fill waterskin=creek")
+    assert "You empty the waterskin into the flask" in player.send("empty waterskin=flask")
+    inventory = player.send("inventory")
+    assert "empty waterskin" in inventory
+    assert "full flask" in inventory
+
+
+def test_emptying_container_into_itself(player, admin, room):
+    creek = admin.create("world.physical.liquid.Water", "creek", room)
+    admin.py(f"{admin.obj(creek)}.weight.value = 100000")
+    admin.create("world.physical.liquid.LiquidContainer", "waterskin", room)
+    player.send("get waterskin")
+    player.send("fill waterskin=creek")
+    assert "into itself" in player.send("empty waterskin=waterskin")
 
 
 def test_rest_and_stand(player):

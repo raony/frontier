@@ -52,7 +52,7 @@ class LiquidContainerMixin:
         return self.liquid_amount >= self.liquid_capacity
 
     def fill(self, source):
-        if not source.is_typeclass(Water, exact=False):
+        if source is None or not source.is_typeclass(Water, exact=False):
             return False
 
         amount = min(source.weight.value, self.liquid_capacity - self.liquid_amount)

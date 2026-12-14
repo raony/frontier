@@ -35,6 +35,12 @@ class CmdEmpty(Command):
         if not source.is_typeclass(LiquidContainer, exact=False):
             return caller.msg(f"You can't empty {self.get_display_name(source)}.")
 
+        if not source.liquid:
+            return caller.msg(f"{self.get_display_name(source)} is already empty.")
+
+        if dest == source:
+            return caller.msg(f"You can't empty {self.get_display_name(source)} into itself.")
+
         if not dest.is_typeclass(LiquidContainer, exact=False) and not dest.is_typeclass(Room, exact=False):
             return caller.msg(f"You can't empty {self.get_display_name(source)} into {self.get_display_name(dest)}.")
 
