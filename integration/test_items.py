@@ -178,3 +178,12 @@ def test_dropping_held_item_frees_hand(player, admin, room):
     player.send("drop stick")
     admin.create("typeclasses.objects.Item", "stone", room)
     assert "You hold stone in your right hand." in player.send("hold stone")
+
+
+def test_room_lists_pairs_and_heaps(player, admin, room):
+    admin.create("typeclasses.objects.FeetItem", "boots", room)
+    berries = admin.create("typeclasses.objects.Food", "blackberries", room)
+    admin.py(f"{admin.obj(berries)}.tags.add('plural', category='grammar')")
+    seen = player.send("look")
+    assert "a pair of boots" in seen
+    assert "some blackberries" in seen

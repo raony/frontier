@@ -7,6 +7,7 @@ from world.equipment.exceptions import (
     AlreadyEquippedError,
     CannotGrabError,
     CannotWearError,
+    CoveredError,
     MissingBodyPartError,
 )
 
@@ -75,6 +76,11 @@ class CmdEquip(Command):
                 f"{self.wearer_phrase(wearer)} already wearing {self.get_display_name(err.worn)} on "
                 f"{'your' if wearer == caller else 'its'} {err.worn.wear_location}."
             )
+        except CoveredError as err:
+            return caller.msg(
+                f"{self.get_display_name(err.over)} is in the way. Take it off first to put "
+                f"{self.get_display_name(item)} on underneath."
+            )
 
         if wearer == caller:
             self.send_room_message("$You() $conj(equip) $obj(item).", mapping={"item": item})
@@ -127,6 +133,9 @@ class CmdUnequip(Command):
                 return caller.msg(f"You are not wearing {item_name}.")
             return caller.msg(f"{self.get_display_name(wearer)} is not wearing {item_name}.")
 
+        over = wearer.equipment.covering(item)
+        if over:
+            return caller.msg(f"{self.get_display_name(over)} is over it. Take that off first.")
         try:
             slots = caller.held_items.choose_slots(item)
         except CannotGrabError:

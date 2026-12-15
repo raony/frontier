@@ -21,6 +21,7 @@ from .time import CmdSetDateTime, CmdSetTime, CmdUptime
 from .gametime import CmdTime
 from world.body.commands import CmdRestoreBody, CmdSever
 from world.light.commands import LightCmdSet
+from world.temperature.commands import CmdTemperature
 from world.creatures.commands import CmdDismount, CmdLead, CmdMount, CmdRelease
 from .external import CmdMakeExternal
 from .hex import CmdSetHex, CmdWeather
@@ -55,6 +56,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdSetHex())
         self.add(CmdWeather())
         self.add(CmdSetPhysical())
+        self.add(CmdTemperature())
         self.add(CmdForage())
         self.add(CmdSkills())
         self.add(CmdFill())

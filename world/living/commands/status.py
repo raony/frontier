@@ -1,6 +1,7 @@
 """Status command to display survival need levels in text form."""
 
 from commands.command import Command
+from world.temperature import describe_air
 
 
 class CmdStatus(Command):
@@ -31,4 +32,8 @@ class CmdStatus(Command):
         ]
         if hasattr(caller, "burden"):
             lines.append(f"  Load: {caller.burden.label}")
+        if hasattr(caller, "thermal"):
+            lines.append(f"  Air: {describe_air(caller.thermal.ambient)}, and you feel {caller.thermal.feeling}")
+        if hasattr(caller, "health"):
+            lines.extend(f"  {label}" for label in caller.health.labels())
         caller.msg("\n".join(lines))

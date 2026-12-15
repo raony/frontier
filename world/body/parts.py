@@ -17,7 +17,9 @@ class BodyPart:
 
     `attached_to` names the part this one hangs from: losing an arm also loses
     the hand attached to it. `wear_slots` are the slots wearable items can
-    cover on this part. A creature dies when it loses a `vital` part.
+    cover on this part. A creature dies when it loses a `vital` part. `area`
+    is the part's share of the skin (all parts of a plan add up to 1.0); it
+    weighs how much covering the part matters for staying warm.
     """
 
     key: str
@@ -25,6 +27,7 @@ class BodyPart:
     capabilities: frozenset[str] = frozenset()
     wear_slots: tuple[str, ...] = ()
     vital: bool = False
+    area: float = 0.0
 
     @property
     def name(self) -> str:

@@ -5,6 +5,7 @@ Rooms are simple containers that has no location of their own.
 
 """
 
+from evennia import AttributeProperty
 from evennia.objects.objects import DefaultRoom
 import evennia
 from evennia.utils.utils import lazy_property
@@ -25,6 +26,19 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
     See mygame/typeclasses/objects.py for a list of
     properties and methods available on all Objects.
     """
+
+    temperature = AttributeProperty(default=20.0, category="environment")
+
+    def get_display_footer(self, looker, **kwargs):
+        """Mention the air when it is anything but mild."""
+        from world.temperature import ambient_temperature, describe_air
+
+        footer = super().get_display_footer(looker, **kwargs)
+        word = describe_air(ambient_temperature(self))
+        if word == "mild":
+            return footer
+        air = f"It is {word} here."
+        return f"{footer}\n{air}" if footer else air
 
     def accepts(self, liquid) -> bool:
         """Spilled liquids of different kinds lie side by side on the floor."""

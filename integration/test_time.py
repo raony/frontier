@@ -68,8 +68,10 @@ def test_clock_survives_server_reload(mud_server, clock):
 
 def test_metabolism_ticks_with_time(player, admin):
     character = admin.obj(player.dbref)
+    admin.py(f"{character}.metabolism = 100")
     admin.py(f"{character}.scripts.get('metabolism_script')[0].start(interval=1, force_restart=True)")
     before = float(admin.eval(f"{character}.thirst.value"))
     time.sleep(3.5)
     after = float(admin.eval(f"{character}.thirst.value"))
-    assert after >= before + 1.4 * 2
+    ten_game_minutes = 1.4 / 6
+    assert after >= before + ten_game_minutes * 2

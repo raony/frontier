@@ -82,6 +82,7 @@ class Campfire(LightSourceMixin, Object):
 
     default_fuel = 0
     brightness = AttributeProperty(default=70, category="light")
+    heat = AttributeProperty(default=10.0, category="temperature")
 
     def at_object_creation(self):
         super().at_object_creation()

@@ -49,8 +49,9 @@ class ObjectParent:
 
     def get_numbered_name(self, count, looker, **kwargs):
         """Inflect the bare name ('two sticks'), then add the weight and state suffixes."""
-        if "key" in kwargs or kwargs.get("command_narration"):
+        if kwargs.get("command_narration"):
             return super().get_numbered_name(count, looker, **kwargs)
+        kwargs.pop("key", None)
         bare = self.get_display_name(looker, **{**kwargs, "command_narration": True})
         full = self.get_display_name(looker, **kwargs)
         suffix = full[len(bare):] if full.startswith(bare) else ""
@@ -293,17 +294,55 @@ class WearableItem(WearableMixin, Item):
 
 
 class HeadItem(WearableItem):
+    """A hat or hood."""
+
     wear_location = AttributeProperty(default="head", category="equipment")
+    insulation = AttributeProperty(default=0.6, category="equipment")
 
 
 class FeetItem(WearableItem):
+    """Boots or shoes."""
+
     pair = True
     wear_location = AttributeProperty(default="feet", category="equipment")
+    insulation = AttributeProperty(default=0.8, category="equipment")
 
 
 class HandsItem(WearableItem):
+    """Gloves or mittens."""
+
     pair = True
     wear_location = AttributeProperty(default="hands", category="equipment")
+    insulation = AttributeProperty(default=0.8, category="equipment")
+
+
+class Shirt(WearableItem):
+    """Worn next to the skin on the torso and arms."""
+
+    default_weight = 200
+    default_volume = 400
+    wear_location = AttributeProperty(default="upper body", category="equipment")
+    wear_layer = AttributeProperty(default="base", category="equipment")
+    insulation = AttributeProperty(default=0.3, category="equipment")
+
+
+class Sweater(WearableItem):
+    """A warm middle layer: wool, knitted or felted."""
+
+    default_weight = 600
+    default_volume = 1500
+    wear_location = AttributeProperty(default="upper body", category="equipment")
+    wear_layer = AttributeProperty(default="mid", category="equipment")
+    insulation = AttributeProperty(default=0.9, category="equipment")
+
+
+class Coat(WearableItem):
+    """The outer layer: a coat, a parka or a cloak."""
+
+    default_weight = 1800
+    default_volume = 4000
+    wear_location = AttributeProperty(default="upper body", category="equipment")
+    insulation = AttributeProperty(default=1.6, category="equipment")
 
 
 class ContainerItem(ContainerMixin, Item):
@@ -347,5 +386,7 @@ class Trousers(ContainerMixin, WearableItem):
     default_weight = 500
     default_volume = 600
     wear_location = AttributeProperty(default="legs", category="equipment")
+    wear_layer = AttributeProperty(default="mid", category="equipment")
+    insulation = AttributeProperty(default=0.6, category="equipment")
     container_volume = AttributeProperty(default=400)
     container_weight_limit = AttributeProperty(default=500)

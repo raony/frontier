@@ -11,6 +11,7 @@ class Dog(AnimalBehaviourMixin, Creature):
 
     body_plan = "quadruped"
     stamina = 1.5
+    natural_insulation = 2.5
     follows_owner = True
     fetches = True
     wanders = True
@@ -28,6 +29,7 @@ class Horse(AnimalBehaviourMixin, Creature):
     body_plan = "equine"
     rideable = True
     stamina = 4.0
+    natural_insulation = 3.0
     wanders = True
     default_weight = 500000
     need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.5}

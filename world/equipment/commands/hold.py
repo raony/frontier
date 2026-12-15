@@ -64,6 +64,10 @@ class CmdHold(Command):
         if not held_items.is_slots_available(item, slot_keys):
             return caller.msg("You don't have enough free hands.")
 
+        over = caller.equipment.covering(item) if hasattr(caller, "equipment") and item in caller.equipment.all else None
+        if over:
+            return caller.msg(f"{self.get_display_name(over)} is over it. Take that off first.")
+
         if item.location != caller:
             if not item.access(caller, "get"):
                 return caller.msg(f"You can't pick up {self.get_display_name(item)}.")

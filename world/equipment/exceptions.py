@@ -21,6 +21,14 @@ class AlreadyEquippedError(Exception):
         return self.args[0] if self.args else None
 
 
+class CoveredError(Exception):
+    """An outer layer is in the way: take it off first. `args[0]` is that item."""
+
+    @property
+    def over(self):
+        return self.args[0] if self.args else None
+
+
 class CannotGrabError(Exception):
     """The holder cannot take the item in hand."""
 

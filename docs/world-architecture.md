@@ -17,10 +17,18 @@ world/
 │   ├── burden.py     # BurdenMixin: carried weight tires (hands count double)
 │   └── commands/     # get, drop, put/store, inventory, hold, equip/wear, unequip/remove
 ├── creatures/     # Creature base class and animals (Dog, Horse)
+├── health/        # Conditions instead of hit points (see docs/health-and-temperature.md)
+│   ├── conditions.py # ConditionType and Stage: staged conditions as data, registry
+│   └── handler.py    # HealthHandler (stages, effects, knock-out, lethal) and HealthMixin
 ├── light/         # Light sources burning fuel (torch, candle, lantern, campfire); light level
 │   └── commands.py   # light, extinguish, build fire, feed
 ├── living/        # Life: metabolism (hunger, thirst, tiredness), food, perception, death
 │   └── commands/     # eat, drink, rest, stand, status, builder commands
+├── temperature/   # Air temperature of places and body heat of creatures
+│   ├── ambient.py    # Room temperature plus heat from fires; air words
+│   ├── thermal.py    # ThermalHandler: insulation, comfort band, core temperature
+│   ├── conditions.py # Hypothermia and hyperthermia
+│   └── commands.py   # @temperature
 ├── physical/      # Matter: weight, volume, containers, liquids (water, oil; kinds never mix)
 │   └── commands/     # fill, empty
 ├── gameclock.py   # In-game calendar and sunlight (see docs/game-time.md)

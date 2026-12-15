@@ -6,18 +6,31 @@ from evennia.objects.objects import DefaultCharacter
 from typeclasses.objects import ObjectParent
 from world.body import BodyMixin
 from world.equipment import BurdenMixin, HolderMixin, WearerMixin
+from world.health import HealthMixin
 from world.living.base import LivingMixin
+from world.temperature import ThermalMixin
 from world.utils import DisplayNameWrapper
 
 RIDING_EFFORT = 0.2
 GAIT_VERBS = {"walk": "walks", "limp": "limps", "crawl": "crawls"}
 
 
-class Creature(LivingMixin, BodyMixin, ObjectParent, HolderMixin, WearerMixin, BurdenMixin, DefaultCharacter):
+class Creature(
+    LivingMixin,
+    HealthMixin,
+    ThermalMixin,
+    BodyMixin,
+    ObjectParent,
+    HolderMixin,
+    WearerMixin,
+    BurdenMixin,
+    DefaultCharacter,
+):
     """A living body that can hold, wear and carry things.
 
     Subclasses pick a `body_plan` and tune the class-level defaults: weight,
-    strength, carry capacity and `need_rates` (hunger, thirst, tiredness).
+    strength, carry capacity, `need_rates` (hunger, thirst, tiredness) and
+    body heat (`thermoneutral`, `natural_insulation`).
     """
 
     possessive_pronoun = AttributeProperty(default="its")
@@ -56,7 +69,7 @@ class Creature(LivingMixin, BodyMixin, ObjectParent, HolderMixin, WearerMixin, B
     def movement_cost(self, base: float) -> float:
         if self.mount:
             return base * RIDING_EFFORT
-        return super().movement_cost(base) / self.stamina
+        return super().movement_cost(base) * self.health.movement_factor / self.stamina
 
     def at_pre_move(self, destination, move_type="move", **kwargs):
         if move_type == "traverse" and self.is_unconscious:
@@ -112,6 +125,11 @@ class Creature(LivingMixin, BodyMixin, ObjectParent, HolderMixin, WearerMixin, B
             from_obj=self,
             mapping={"object": name(self, capitalize=True), "origin": name(origin), "destination": name(destination)},
         )
+
+    def reset_survival_stats(self):
+        super().reset_survival_stats()
+        self.health.clear()
+        self.thermal.reset()
 
     def die(self):
         self.stop_riding()

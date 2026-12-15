@@ -1,9 +1,11 @@
+from django.conf import settings
 from evennia import AttributeProperty
 from evennia.utils.utils import lazy_property
 from evennia.scripts.scripts import DefaultScript
 from world.utils import null_func
 
 GRAMS_PER_THIRST_POINT = 50
+TICK_GAME_MINUTES = 10
 
 
 class MetabolismHandler:
@@ -53,8 +55,8 @@ class MetabolismHandler:
         """The need reached 100."""
         self.obj.die()
 
-    def tick(self):
-        self.increase()
+    def tick(self, hours=1.0):
+        self.increase(self.increase_modifier * hours)
 
     def reset(self):
         if self.value > 0:
@@ -105,17 +107,16 @@ class TirednessManager(MetabolismHandler):
     def at_limit(self):
         self.obj.collapse_from_exhaustion()
 
-    def tick(self):
+    def tick(self, hours=1.0):
         effort = getattr(self.obj, "idle_effort", 0.0)
         if self.obj.is_resting:
-            self.decrease(2 + self.value / 10)
-            if self.obj.is_unconscious and self.value < self.WAKE_BELOW:
+            self.decrease((2 + self.value / 10) * hours)
+            if self.obj.tags.has("unconscious", category="living_state") and self.value < self.WAKE_BELOW:
                 self.obj.wake_up()
-        elif self.obj.attributes.get("moved_since_tick", default=False, category="metabolism"):
-            self.increase(1.0 + effort)
+        elif self.obj.is_active:
+            self.increase((1.0 + effort) * hours)
         else:
-            self.value += effort - self.idle_recovery
-        self.obj.attributes.add("moved_since_tick", False, category="metabolism")
+            self.value += (effort - self.idle_recovery) * hours
 
 
 class MetabolismMixin:
@@ -145,7 +146,16 @@ class MetabolismMixin:
 
     @property
     def is_unconscious(self) -> bool:
-        return self.tags.has("unconscious", category="living_state")
+        """Knocked out by exhaustion, or by a condition (severe hypothermia...)."""
+        if self.tags.has("unconscious", category="living_state"):
+            return True
+        health = getattr(self, "health", None)
+        return bool(health and health.has_effect("unconscious"))
+
+    @property
+    def is_active(self) -> bool:
+        """Walked somewhere since the last metabolism tick."""
+        return self.attributes.get("moved_since_tick", default=False, category="metabolism")
 
     def collapse_from_exhaustion(self):
         if self.is_unconscious:
@@ -166,7 +176,20 @@ class MetabolismMixin:
 
     @property
     def metabolism_interval(self) -> int:
-        return int(600 / self.metabolism)
+        """Real seconds between ticks: TICK_GAME_MINUTES of game time, scaled by metabolism."""
+        return max(1, int(TICK_GAME_MINUTES * 60 / settings.TIME_FACTOR / self.metabolism))
+
+    def metabolism_tick(self, hours: float) -> None:
+        """Everything a living body does over `hours` of game time."""
+        for handler in self.metabolism_handlers:
+            handler.tick(hours)
+        thermal = getattr(self, "thermal", None)
+        if thermal is not None:
+            thermal.tick(hours)
+        health = getattr(self, "health", None)
+        if health is not None:
+            health.tick(hours)
+        self.attributes.add("moved_since_tick", False, category="metabolism")
 
     def stop_resting(self):
         self.tags.remove("resting", category="living_state")
@@ -233,9 +256,9 @@ class MetabolismScript(DefaultScript):
         self.interval = self.obj.metabolism_interval
 
     def at_repeat(self):
-        """Increase hunger, thirst and tiredness each tick."""
         if self.obj.is_dead:
             return
-        for handler in self.obj.metabolism_handlers:
-            handler.tick()
-        self.interval = self.obj.metabolism_interval
+        hours = self.interval * self.obj.metabolism * settings.TIME_FACTOR / 3600
+        self.obj.metabolism_tick(hours)
+        if self.interval != self.obj.metabolism_interval:
+            self.interval = self.obj.metabolism_interval

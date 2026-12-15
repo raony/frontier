@@ -1,0 +1,191 @@
+from evennia import create_object
+from evennia.utils.test_resources import EvenniaTest
+
+from world.equipment.exceptions import AlreadyEquippedError, CoveredError
+from world.temperature import NORMAL_CORE, ambient_temperature, describe_air
+from world.temperature.thermal import hyperthermia_stage, hypothermia_stage
+
+
+class ThermalTestCase(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="person", location=self.room1)
+        self.room = create_object("typeclasses.rooms.Room", key="Cold place")
+        self.person.move_to(self.room, quiet=True)
+
+    def wear(self, typeclass, key, **attrs):
+        item = create_object(typeclass, key=key, location=self.person)
+        for name, value in attrs.items():
+            setattr(item, name, value)
+        self.person.equipment.add(item)
+        return item
+
+    def spend(self, hours, step=1 / 6):
+        elapsed = 0.0
+        while elapsed < hours - 1e-9 and not self.person.is_dead:
+            self.person.metabolism_tick(step)
+            elapsed += step
+
+
+class TestAmbient(ThermalTestCase):
+    def test_rooms_have_a_static_temperature(self):
+        self.assertEqual(ambient_temperature(self.room), 20.0)
+        self.room.temperature = -5
+        self.assertEqual(ambient_temperature(self.room), -5)
+
+    def test_a_burning_campfire_warms_the_place(self):
+        self.room.temperature = 0
+        fire = create_object("typeclasses.light.Campfire", key="campfire", location=self.room)
+        self.assertEqual(ambient_temperature(self.room), 0)
+        fire.light.add_fuel(3600)
+        fire.light.light()
+        self.assertEqual(ambient_temperature(self.room), fire.heat)
+
+    def test_air_words(self):
+        self.assertEqual(describe_air(-20), "bitterly cold")
+        self.assertEqual(describe_air(20), "mild")
+        self.assertEqual(describe_air(40), "scorching")
+
+
+class TestInsulation(ThermalTestCase):
+    def test_bare_skin(self):
+        self.assertEqual(self.person.thermal.insulation, 0.0)
+
+    def test_clothing_counts_by_the_skin_it_covers(self):
+        self.wear("typeclasses.objects.HandsItem", "gloves", insulation=1.0)
+        gloves_only = self.person.thermal.insulation
+        self.assertAlmostEqual(gloves_only, 0.04)
+        self.wear("typeclasses.objects.Coat", "coat", insulation=1.0)
+        self.assertAlmostEqual(self.person.thermal.insulation, 0.04 + 0.53)
+
+    def test_layers_add_up(self):
+        self.wear("typeclasses.objects.Shirt", "shirt")
+        self.wear("typeclasses.objects.Sweater", "sweater")
+        self.wear("typeclasses.objects.Coat", "coat")
+        local = self.person.thermal.part_insulation()
+        self.assertAlmostEqual(local["torso"], 0.3 + 0.9 + 1.6)
+        self.assertEqual(local["head"], 0.0)
+
+    def test_fur_insulates_animals(self):
+        dog = create_object("world.creatures.animals.Dog", key="dog", location=self.room)
+        self.assertGreater(dog.thermal.insulation, 2)
+
+
+class TestLayers(ThermalTestCase):
+    def test_one_item_per_layer(self):
+        self.wear("typeclasses.objects.Coat", "coat")
+        cloak = create_object("typeclasses.objects.Coat", key="cloak", location=self.person)
+        with self.assertRaises(AlreadyEquippedError):
+            self.person.equipment.add(cloak)
+
+    def test_put_on_from_the_inside_out(self):
+        self.wear("typeclasses.objects.Coat", "coat")
+        shirt = create_object("typeclasses.objects.Shirt", key="shirt", location=self.person)
+        with self.assertRaises(CoveredError):
+            self.person.equipment.add(shirt)
+
+    def test_take_off_from_the_outside_in(self):
+        shirt = self.wear("typeclasses.objects.Shirt", "shirt")
+        coat = self.wear("typeclasses.objects.Coat", "coat")
+        with self.assertRaises(CoveredError):
+            self.person.equipment.remove(shirt)
+        self.assertTrue(self.person.equipment.remove(coat))
+        self.assertTrue(self.person.equipment.remove(shirt))
+
+    def test_warmth_shows_in_the_description(self):
+        coat = create_object("typeclasses.objects.Coat", key="coat", location=self.room)
+        self.assertIn("It looks very warm.", coat.get_display_desc(self.person))
+
+
+class TestBodyHeat(ThermalTestCase):
+    def test_comfortable_air_keeps_the_core_steady(self):
+        self.room.temperature = 26
+        self.spend(10)
+        self.assertEqual(self.person.thermal.core, NORMAL_CORE)
+        self.assertEqual(self.person.thermal.feeling, "comfortable")
+
+    def test_clothes_and_walking_widen_what_is_bearable(self):
+        bare = self.person.thermal.band[0]
+        self.wear("typeclasses.objects.Coat", "coat")
+        dressed = self.person.thermal.band[0]
+        self.person.attributes.add("moved_since_tick", True, category="metabolism")
+        self.assertLess(dressed, bare)
+        self.assertLess(self.person.thermal.band[0], dressed)
+
+    def test_lying_still_feels_colder(self):
+        idle = self.person.thermal.comfort
+        self.person.start_resting()
+        self.assertGreater(self.person.thermal.comfort, idle)
+
+    def test_naked_in_the_cold_slides_into_hypothermia(self):
+        self.room.temperature = 0
+        self.spend(2)
+        self.assertTrue(self.person.health.has("hypothermia"))
+        self.assertEqual(self.person.health.stage_of("hypothermia"), 0)
+        self.assertGreater(self.person.tiredness.value, 0)
+        self.spend(10)
+        self.assertTrue(self.person.is_dead)
+
+    def test_warm_clothes_protect_in_the_cold(self):
+        self.room.temperature = 0
+        self.wear("typeclasses.objects.Shirt", "shirt")
+        self.wear("typeclasses.objects.Sweater", "sweater")
+        self.wear("typeclasses.objects.Coat", "coat")
+        self.wear("typeclasses.objects.Trousers", "trousers", insulation=1.6)
+        self.wear("typeclasses.objects.HeadItem", "hat", insulation=1.6)
+        self.wear("typeclasses.objects.HandsItem", "mittens", insulation=1.6)
+        self.wear("typeclasses.objects.FeetItem", "boots", insulation=1.6)
+        self.spend(10)
+        self.assertGreater(self.person.thermal.core, 36.5)
+        self.assertFalse(self.person.health.has("hypothermia"))
+
+    def test_hypothermia_knocks_out_then_the_fire_brings_you_back(self):
+        self.person.thermal.core = 30
+        self.assertEqual(self.person.health.stage_of("hypothermia"), 1)
+        self.person.thermal.core = 27
+        self.assertTrue(self.person.is_unconscious)
+        self.room.temperature = 15
+        fire = create_object("typeclasses.light.Campfire", key="campfire", location=self.room)
+        fire.light.add_fuel(36000)
+        fire.light.light()
+        self.spend(4)
+        self.assertFalse(self.person.is_unconscious)
+        self.spend(10)
+        self.assertFalse(self.person.health.has("hypothermia"))
+        self.assertFalse(self.person.is_dead)
+
+    def test_moderate_hypothermia_makes_walking_harder(self):
+        self.person.thermal.core = 31
+        self.assertEqual(self.person.health.movement_factor, 1.5)
+
+    def test_heat_without_water_is_worse(self):
+        self.room.temperature = 40
+        self.spend(3)
+        hydrated = self.person.thermal.core
+        self.person.thermal.reset()
+        self.person.thermal.core = NORMAL_CORE
+        self.person.thirst.value = 80
+        self.spend(3)
+        self.assertGreater(self.person.thermal.core, hydrated)
+
+    def test_heat_stroke(self):
+        self.room.temperature = 48
+        self.spend(4)
+        self.assertTrue(self.person.health.has("hyperthermia"))
+
+    def test_stages_from_core(self):
+        self.assertIsNone(hypothermia_stage(36))
+        self.assertEqual(hypothermia_stage(34), 0)
+        self.assertEqual(hypothermia_stage(31), 1)
+        self.assertEqual(hypothermia_stage(27), 2)
+        self.assertEqual(hypothermia_stage(24), 3)
+        self.assertIsNone(hyperthermia_stage(38))
+        self.assertEqual(hyperthermia_stage(39), 0)
+        self.assertEqual(hyperthermia_stage(41), 1)
+        self.assertEqual(hyperthermia_stage(43), 2)
+
+    def test_reset_restores_normal_core(self):
+        self.person.thermal.core = 33
+        self.person.reset_survival_stats()
+        self.assertEqual(self.person.thermal.core, NORMAL_CORE)
+        self.assertFalse(self.person.health.has("hypothermia"))
