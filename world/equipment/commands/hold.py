@@ -41,6 +41,8 @@ class CmdHold(Command):
         item = caller.search_item(item_key)
         if not item:
             return caller.msg(f"You can't find {item_key}.")
+        if not self.within_reach(item):
+            return
 
         if not held_items.is_holdable(item):
             return caller.msg(f"You can't hold {self.get_display_name(item)}.")

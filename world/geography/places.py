@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from evennia import AttributeProperty, create_object, search_tag
+from evennia.utils.utils import iter_to_str
 
 from typeclasses.exits import Exit
 from typeclasses.rooms import ExternalRoom, Room
@@ -10,6 +11,7 @@ from typeclasses.rooms import ExternalRoom, Room
 from .biomes import get_biome
 from .generator import GENERATOR, build_context
 from .lattice import ABBREVIATIONS, Hex, step_name
+from . import proximity
 from .memory import known_routes, remember_route
 
 CELL = "cell"
@@ -32,10 +34,66 @@ class Area(ExternalRoom):
     def biome(self):
         return get_biome(self.biome_key)
 
+    uses_spots = True
+
     def at_object_receive(self, obj, source_location, move_type="move", **kwargs):
         super().at_object_receive(obj, source_location, move_type=move_type, **kwargs)
         if isinstance(source_location, Area) and source_location != self:
             remember_route(obj, source_location, self)
+        proximity.arrive(obj)
+        if move_type == "drop" and source_location is not None:
+            dropper = proximity.on_the_ground(source_location)
+            if dropper.location == self:
+                proximity.join([obj], dropper)
+
+    def at_object_leave(self, obj, destination, **kwargs):
+        super().at_object_leave(obj, destination, **kwargs)
+        proximity.leave_spot(obj)
+
+    def filter_visible(self, obj_list, looker, **kwargs):
+        visible = super().filter_visible(obj_list, looker, **kwargs)
+        if kwargs.get("near_only"):
+            return [obj for obj in visible if proximity.together(looker, obj)]
+        return visible
+
+    def get_display_characters(self, looker, **kwargs):
+        """Who is here with you, then what you make out farther off, grouped by who is together."""
+        creatures = self.filter_visible(self.contents_get(content_type="character"), looker, **kwargs)
+        large = [
+            obj
+            for obj in self.filter_visible(self.contents_get(content_type="object"), looker, **kwargs)
+            if getattr(obj, "conspicuous", True)
+        ]
+        near = [obj for obj in creatures if proximity.together(looker, obj)]
+        groups: dict[str, list] = {}
+        alone = []
+        for obj in creatures + large:
+            if obj in near or proximity.together(looker, obj):
+                continue
+            spot = proximity.spot_of(obj)
+            if spot is None:
+                alone.append(obj)
+            else:
+                groups.setdefault(spot, []).append(obj)
+
+        def names(objs):
+            return iter_to_str([obj.get_display_name(looker, **kwargs) for obj in objs])
+
+        lines = []
+        if near:
+            lines.append(f"|wHere with you:|n {names(near)}")
+        for group in [group for group in groups.values() if len(group) == 1]:
+            alone.extend(group)
+        distant = [names(group) + " together" for group in groups.values() if len(group) > 1] + [
+            obj.get_display_name(looker, **kwargs) for obj in alone
+        ]
+        if distant:
+            lines.append("|wIn the distance:|n " + "; ".join(distant))
+        return "\n".join(lines)
+
+    def get_display_things(self, looker, **kwargs):
+        """Only the small things right by you can be made out."""
+        return super().get_display_things(looker, near_only=True, **kwargs)
 
 
 class LocalPlace(Room):

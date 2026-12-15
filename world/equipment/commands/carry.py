@@ -97,6 +97,8 @@ class CarryCommand(Command):
         if on_floor and not allow_floor:
             caller.msg(f"You aren't carrying {self.get_display_name(item)}.")
             return False
+        if on_floor and not self.within_reach(item):
+            return False
         if on_floor and not item.access(caller, "get"):
             caller.msg(item.db.get_err_msg or f"You can't pick up {self.get_display_name(item)}.")
             return False
@@ -156,6 +158,8 @@ class CmdGet(CarryCommand):
                 return caller.msg(f"You don't see {container_name}.")
             if not is_container(container):
                 return caller.msg(f"{self.get_display_name(container)} is not a container.")
+            if not self.within_reach(container):
+                return
             item = caller.quiet_search(item_name, candidates=container.contents)
             if not item:
                 return caller.msg(f"There is no {item_name} in {self.get_display_name(container)}.")
@@ -168,6 +172,8 @@ class CmdGet(CarryCommand):
 
         if item == caller:
             return caller.msg("You can't get yourself.")
+        if not self.within_reach(item):
+            return
         if not item.access(caller, "get") or not caller.held_items.is_holdable(item):
             return caller.msg(item.db.get_err_msg or f"You can't pick up {self.get_display_name(item)}.")
         if not item.at_pre_get(caller):
@@ -247,6 +253,8 @@ class CmdPut(CarryCommand):
         item = caller.search_item(item_name)
         if not item:
             return caller.msg(f"You don't see {item_name}.")
+        if not self.within_reach(item):
+            return
         if is_worn(item):
             return caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
 
@@ -256,6 +264,8 @@ class CmdPut(CarryCommand):
                 return caller.msg(f"You don't see {container_name}.")
             if not is_container(container):
                 return caller.msg(f"{self.get_display_name(container)} is not a container.")
+            if not self.within_reach(container):
+                return
             if contains(item, container):
                 return caller.msg(f"You can't put {self.get_display_name(item)} inside itself.")
             if item.location == container:
@@ -317,6 +327,8 @@ class CmdGive(CarryCommand):
             return caller.msg(f"You don't see {target_name}.")
         if target == caller:
             return caller.msg(f"You keep {self.get_display_name(item)} to yourself.")
+        if not self.within_reach(target):
+            return
         if not hasattr(target, "held_items"):
             return caller.msg(f"{self.get_display_name(target)} can't take anything.")
         if not item.at_pre_give(caller, target) or not self.ready_in_hand(item):

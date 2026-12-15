@@ -60,6 +60,28 @@ crossed at once.
 - `travel to <place>`: follow remembered ways to a known area (shortest known path).
 - `travel`: current journey and known places. `stop` halts (it stops any action).
 
+## Close by and far off
+
+An area is a mile across, so being in it is not being together. Everyone in it sees and
+hears what goes on there, but touching (get, give, put, lead, mount, feed, fill, light,
+kill...) needs a *spot* (`proximity.py`): a label shared by things that have met.
+
+- A spot exists only while two or more things share it; whoever is left alone in it
+  goes back to no spot.
+- `approach <target>` (an action of `APPROACH_MINUTES`) brings you and your party (what
+  you lead or ride, pets following you) into the target's spot, making one if needed.
+  `withdraw` moves you off; leaving the area or picking the last thing up dissolves it.
+- Dropping something puts it in a spot with you; walk off and it is lost to sight.
+- Small things (`Item`, `conspicuous = False`) are seen only from their own spot; an item
+  lying with no spot is hidden from everyone. Creatures and large things are seen across
+  the area. This goes through `ObjectParent.access` for the `view` and `search` locks,
+  so listing and searching both respect it.
+- `look` in an area lists "Here with you" and "In the distance" (grouped by spot); small
+  things you are by show under "You see".
+- An unminded animal at a spot drifts off on its own when it wanders.
+- Rooms without `uses_spots` (hand-built rooms, caves, indoors) keep everything within
+  reach. Commands check reach with `Command.within_reach(*objs)`.
+
 ## Looking out
 
 `look <direction>` in an area describes the next mile that way (`view.py`): the land

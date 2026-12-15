@@ -6,6 +6,7 @@ from evennia import CmdSet, create_object
 
 from commands.command import Command
 from world.equipment.commands.carry import CarryCommand
+from world.geography import proximity
 from world.light.levels import emitted
 
 
@@ -46,6 +47,8 @@ class CmdLight(CarryCommand):
         item = caller.search_item(self.args.strip())
         if not item:
             return caller.msg(f"You don't see {self.args.strip()}.")
+        if not self.within_reach(item):
+            return
         if not hasattr(item, "light"):
             return caller.msg(f"You can't light {self.get_display_name(item)}.")
         if item.light.is_lit:
@@ -81,6 +84,8 @@ class CmdExtinguish(Command):
         item = caller.search_item(self.args.strip())
         if not item:
             return caller.msg(f"You don't see {self.args.strip()}.")
+        if not self.within_reach(item):
+            return
         if not hasattr(item, "light") or not item.light.is_lit:
             return caller.msg(f"{self.get_display_name(item)} is not lit.")
 
@@ -94,7 +99,7 @@ def is_firewood(obj) -> bool:
 
 def find_firewood(caller, name=""):
     """Firewood in hand first, then on the ground."""
-    candidates = list(caller.contents) + list(caller.location.contents)
+    candidates = list(caller.contents) + [obj for obj in caller.location.contents if proximity.together(caller, obj)]
     if name:
         found = caller.quiet_search(name, candidates=candidates)
         return found if found and is_firewood(found) else None
@@ -156,6 +161,8 @@ class CmdFeed(Command):
         fire = caller.quiet_search(fire_name, candidates=caller.location.contents)
         if not fire or not fire.is_typeclass("typeclasses.light.Campfire", exact=False):
             return caller.msg(f"You don't see a fire called {fire_name}.")
+        if not self.within_reach(fire):
+            return
 
         wood = find_firewood(caller, wood_name)
         if not wood:

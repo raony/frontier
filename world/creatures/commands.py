@@ -23,6 +23,8 @@ class CmdLead(Command):
         animal = caller.quiet_search(name, candidates=caller.location.contents)
         if not animal:
             return caller.msg(f"You don't see {name}.")
+        if not self.within_reach(animal):
+            return
         if not hasattr(animal, "led_by_id") or animal.has_account or animal == caller:
             return caller.msg(f"You can't lead {self.get_display_name(animal)}.")
         if getattr(animal, "is_dead", False):
@@ -89,6 +91,8 @@ class CmdMount(Command):
         animal = caller.quiet_search(name, candidates=caller.location.contents)
         if not animal:
             return caller.msg(f"You don't see {name}.")
+        if not self.within_reach(animal):
+            return
         if not getattr(animal, "rideable", False):
             return caller.msg(f"You can't ride {self.get_display_name(animal)}.")
         if getattr(animal, "is_dead", False):

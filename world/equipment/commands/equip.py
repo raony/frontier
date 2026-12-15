@@ -43,6 +43,8 @@ class CmdEquip(Command):
             wearer = caller.quiet_search(target_name, candidates=caller.location.contents)
             if not wearer:
                 return caller.msg(f"You don't see {target_name}.")
+            if not self.within_reach(wearer):
+                return
             if not hasattr(wearer, "equipment"):
                 return caller.msg(f"{self.get_display_name(wearer)} can't wear anything.")
             if wearer != caller and wearer.has_account:
@@ -51,6 +53,8 @@ class CmdEquip(Command):
         item = caller.search_item(item_name)
         if not item:
             return caller.msg(f"You don't see {item_name}.")
+        if not self.within_reach(item):
+            return
 
         if item in wearer.equipment.all:
             return caller.msg(f"{self.wearer_phrase(wearer)} already wearing {self.get_display_name(item)}.")
@@ -122,6 +126,8 @@ class CmdUnequip(Command):
             wearer = caller.quiet_search(target_name, candidates=caller.location.contents)
             if not wearer:
                 return caller.msg(f"You don't see {target_name}.")
+            if not self.within_reach(wearer):
+                return
             if not hasattr(wearer, "equipment"):
                 return caller.msg(f"{self.get_display_name(wearer)} isn't wearing anything.")
             if wearer != caller and wearer.has_account:

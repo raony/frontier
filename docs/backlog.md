@@ -12,6 +12,14 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   and new players' start on it.
 - Walking a single step into unexplored land without `travel`.
 
+## Proximity follow-ups
+- Per-viewer sight of creatures: a wandering animal may slip out of sight depending on
+  the land (forest high, plains low); `search` / `look around` to find it again; players
+  hiding the same way.
+- Thrown things land with no spot (hidden); maybe keep them in sight of the thrower.
+- Large things that are not fixtures (carts) and how far off things can be seen.
+- `say` reaches the whole area; whisper to your spot, shout to neighbouring areas.
+
 ## Travel pace and effort
 - Speeds closer to the owner's reference (D&D-like, 20 miles a day on plains): plains
   ~2.5 mph, forest and hills ~1.25 mph, mountains and marsh ~0.6 mph.

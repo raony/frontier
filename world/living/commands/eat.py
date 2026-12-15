@@ -35,6 +35,8 @@ class CmdEat(Command):
         obj = caller.search_item(target)
         if not obj:
             return caller.msg(f"You don't have {target}.")
+        if not self.within_reach(obj):
+            return
         if not hasattr(obj, "food"):
             return caller.msg("You can't eat that.")
         if not obj.food.can_eat(caller):

@@ -27,6 +27,8 @@ class CmdFill(Command):
         source = caller.search_item(source_name)
         if not source:
             return caller.msg(f"You don't see {source_name}.")
+        if not self.within_reach(dest, source):
+            return
 
         if not hasattr(dest, "accepts"):
             return caller.msg(f"You can't fill {self.get_display_name(dest)}.")

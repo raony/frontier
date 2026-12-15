@@ -2,6 +2,7 @@
 
 from evennia.commands.default.muxcommand import MuxCommand
 
+from world.geography import proximity
 from world.living.perception import MsgObj
 from world.utils import DisplayNameWrapper
 
@@ -16,6 +17,15 @@ class Command(MuxCommand):
 
     def get_display_name(self, obj):
         return obj.get_display_name(self.caller, command_narration=True)
+
+    def within_reach(self, *objs) -> bool:
+        """True if the caller can touch every one of `objs`; otherwise say which is too far."""
+        for obj in objs:
+            if obj is not None and not proximity.together(self.caller, obj):
+                name = self.get_display_name(obj)
+                self.caller.msg(f"{name[0].upper()}{name[1:]} is too far away. Approach it first.")
+                return False
+        return True
 
     def send_room_message(self, msg_content, mapping=None, sound=None):
         """Narrate an action to everyone in the caller's location.

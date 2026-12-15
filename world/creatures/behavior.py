@@ -5,6 +5,7 @@ import random
 from evennia.scripts.scripts import DefaultScript
 from evennia.utils import delay
 
+from world.geography import proximity
 from world.utils import DisplayNameWrapper, Possessive
 
 WANDER_INTERVAL = 120
@@ -46,7 +47,10 @@ class AnimalBehaviourMixin:
         """Led, ridden, or with its owner close by."""
         if self.leader or self.rider:
             return True
-        return bool(self.location and any(obj.id == self.owner_id for obj in self.location.contents))
+        return bool(
+            self.location
+            and any(obj.id == self.owner_id and proximity.together(self, obj) for obj in self.location.contents)
+        )
 
     def at_object_creation(self):
         super().at_object_creation()
@@ -54,8 +58,13 @@ class AnimalBehaviourMixin:
             self.scripts.add(WanderScript)
 
     def wander(self) -> bool:
+        """Drift away from whoever it is by; once on its own, maybe wander off elsewhere."""
         if getattr(self, "is_dead", False) or self.is_minded or not self.location:
             return False
+        if proximity.spot_of(self) is not None:
+            proximity.withdraw(self)
+            self.location.msg_contents("$You() $conj(wander) off.", from_obj=self)
+            return True
         exits = [exit_obj for exit_obj in self.location.exits if exit_obj.access(self, "traverse")]
         if not exits:
             return False
@@ -98,6 +107,7 @@ class AnimalBehaviourMixin:
     def drop_at_feet(self, item, thrower):
         if item.location != self or thrower.location != self.location:
             return
+        proximity.approach(self, thrower)
         item.move_to(self.location, quiet=True, move_type="drop")
         self.location.msg_contents(
             "$You() $conj(drop) $obj(item) at $obj(thrower) feet.",

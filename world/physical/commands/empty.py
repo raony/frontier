@@ -31,6 +31,8 @@ class CmdEmpty(Command):
                 return caller.msg(f"You don't see {dest_name}.")
         else:
             dest = caller.location
+        if not self.within_reach(source, None if dest == caller.location else dest):
+            return
 
         if not source.is_typeclass(LiquidContainer, exact=False):
             return caller.msg(f"You can't empty {self.get_display_name(source)}.")

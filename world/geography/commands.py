@@ -9,6 +9,10 @@ from .biomes import biome_named
 from .lattice import COMPASS, Hex, region_center
 from .memory import known_path, known_routes
 from .places import Area, area_at, ensure_area
+from world.actions import ActionFailed
+
+from . import proximity
+from .approach import Approach
 from .view import view_toward
 from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
 from .worldmap import seed_starter_map
@@ -150,6 +154,58 @@ class CmdLook(DefaultCmdLook):
         caller.msg(view_toward(location, direction, caller))
 
 
+class CmdApproach(Command):
+    """Go up to someone or something you can see out here.
+
+    Usage:
+      approach <target>
+
+    Out in the open, people, animals and things can be some way off: you see
+    them, but you must come up to them to hand them something, take hold of
+    them or pick them up. Coming up takes a few minutes.
+    """
+
+    key = "approach"
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        if not self.args.strip():
+            return caller.msg("Approach whom or what?")
+        target = caller.search(self.args.strip())
+        if not target:
+            return
+        if target == caller:
+            return caller.msg("You are already by yourself.")
+        if not proximity.uses_spots(caller.location):
+            name = self.get_display_name(target)
+            return caller.msg(f"{name[0].upper()}{name[1:]} is right here.")
+        try:
+            caller.actions.start(Approach, target_id=target.id)
+        except ActionFailed as failed:
+            return caller.msg(str(failed))
+        self.send_room_message("$You() $conj(head) toward $you(target).", mapping={"target": target})
+
+
+class CmdWithdraw(Command):
+    """Move off on your own, away from whoever and whatever you are by.
+
+    Usage:
+      withdraw
+    """
+
+    key = "withdraw"
+    aliases = ["move away"]
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        if proximity.spot_of(caller) is None:
+            return caller.msg("There is nobody and nothing close by you.")
+        proximity.withdraw(caller)
+        self.send_room_message("$You() $conj(move) off on $pron(your) own.")
+
+
 class CmdWorldMap(Command):
     """Set up the starter world map and go to its first area.
 
@@ -177,4 +233,6 @@ class GeographyCmdSet(CmdSet):
     def at_cmdset_creation(self):
         self.add(CmdTravel())
         self.add(CmdLook())
+        self.add(CmdApproach())
+        self.add(CmdWithdraw())
         self.add(CmdWorldMap())

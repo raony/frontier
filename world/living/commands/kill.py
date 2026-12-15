@@ -22,6 +22,8 @@ class CmdKill(Command):
         target = self.lhs
 
         target = caller.search(target)
+        if target and not self.within_reach(target):
+            return
 
         if not hasattr(target, 'die'):
             caller.msg(f"{target.get_display_name(caller)} is not a living being.")

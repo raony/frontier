@@ -17,6 +17,7 @@ from world.physical.volume import VolumeMixin
 from world.physical.weight import WeightMixin
 from world.living.food import FoodMixin
 from world.physical.container import ContainerMixin
+from world.geography import proximity
 
 
 class ObjectParent:
@@ -29,6 +30,16 @@ class ObjectParent:
     take precedence.
 
     """
+
+    conspicuous = True
+
+    def access(self, accessing_obj, access_type="read", default=False, no_superuser_bypass=False, **kwargs):
+        """Things out of sight (a small item lying apart in a wide area) can't be seen or found."""
+        if access_type in ("view", "search") and not proximity.can_see(accessing_obj, self):
+            return False
+        return super().access(
+            accessing_obj, access_type=access_type, default=default, no_superuser_bypass=no_superuser_bypass, **kwargs
+        )
 
     def get_display_name(self, looker=None, **kwargs):
         """Name, then weight indicator, then state suffixes like '(right hand)'.
@@ -280,8 +291,10 @@ class Object(WeightMixin, VolumeMixin, ObjectParent, DefaultObject):
 
 
 class Item(HoldableMixin, Object):
-    """Base class for all items."""
-    pass
+    """Base class for all items: small things, seen across a wide area only by whoever
+    is right by them (see world.geography.proximity)."""
+
+    conspicuous = False
 
 
 class Food(FoodMixin, Item):

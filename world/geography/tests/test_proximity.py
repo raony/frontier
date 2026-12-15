@@ -1,0 +1,146 @@
+from unittest.mock import patch
+
+from evennia import create_object
+from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
+
+from world.equipment.commands.carry import CmdGet
+from world.geography import proximity
+from world.geography.approach import Approach
+from world.geography.commands import CmdApproach, CmdWithdraw
+from world.geography.lattice import Hex, region_center
+from world.geography.places import connect, ensure_area
+from world.geography.worldmap import seed_starter_map
+
+START = region_center(Hex(0, 0))
+
+
+class ProximityTestCase(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        seed_starter_map()
+        self.area = ensure_area(START)
+        self.alice = create_object("world.living.people.Person", key="alice", location=self.area)
+        self.bob = create_object("world.living.people.Person", key="bob", location=self.area)
+        self.horse = create_object("world.creatures.animals.Horse", key="horse", location=self.area)
+        self.stick = create_object("typeclasses.objects.Item", key="stick", location=self.area)
+
+
+class TestSpots(ProximityTestCase):
+    def test_nobody_starts_together(self):
+        self.assertFalse(proximity.together(self.alice, self.bob))
+        self.assertIsNone(proximity.spot_of(self.alice))
+
+    def test_approaching_makes_a_spot_and_withdrawing_dissolves_it(self):
+        proximity.approach(self.alice, self.bob)
+        self.assertTrue(proximity.together(self.alice, self.bob))
+        proximity.withdraw(self.alice)
+        self.assertIsNone(proximity.spot_of(self.alice))
+        self.assertIsNone(proximity.spot_of(self.bob))
+
+    def test_a_third_joins_the_same_spot(self):
+        proximity.approach(self.alice, self.bob)
+        proximity.approach(self.horse, self.alice)
+        self.assertTrue(proximity.together(self.horse, self.bob))
+        proximity.withdraw(self.alice)
+        self.assertTrue(proximity.together(self.horse, self.bob))
+
+    def test_leaving_the_area_dissolves_the_spot(self):
+        proximity.approach(self.alice, self.bob)
+        self.alice.move_to(self.room1, quiet=True)
+        self.assertIsNone(proximity.spot_of(self.bob))
+
+    def test_whoever_you_lead_comes_along(self):
+        proximity.approach(self.alice, self.horse)
+        self.horse.led_by_id = self.alice.id
+        proximity.approach(self.alice, self.bob)
+        self.assertTrue(proximity.together(self.horse, self.bob))
+
+    def test_a_led_animal_arrives_with_its_leader(self):
+        north = ensure_area(START + Hex(0, -1))
+        proximity.approach(self.alice, self.horse)
+        self.horse.led_by_id = self.alice.id
+        connect(self.area, north).at_traverse(self.alice, north)
+        self.assertEqual(self.horse.location, north)
+        self.assertTrue(proximity.together(self.alice, self.horse))
+
+    def test_rooms_without_spots_keep_everyone_together(self):
+        self.alice.move_to(self.room1, quiet=True)
+        self.bob.move_to(self.room1, quiet=True)
+        self.assertTrue(proximity.together(self.alice, self.bob))
+
+
+class TestSmallThings(ProximityTestCase):
+    def test_an_item_lying_apart_is_out_of_sight(self):
+        self.assertFalse(self.stick.access(self.alice, "view"))
+        self.assertIsNone(self.alice.search("stick", quiet=True) or None)
+
+    def test_dropping_puts_it_by_you_and_walking_away_loses_it(self):
+        self.stick.move_to(self.alice, quiet=True)
+        self.stick.move_to(self.area, quiet=True, move_type="drop")
+        self.assertTrue(proximity.together(self.alice, self.stick))
+        self.assertTrue(self.stick.access(self.alice, "view"))
+        self.assertFalse(self.stick.access(self.bob, "view"))
+        proximity.withdraw(self.alice)
+        self.assertFalse(self.stick.access(self.alice, "view"))
+
+    def test_creatures_are_seen_across_the_area(self):
+        self.assertTrue(self.horse.access(self.alice, "view"))
+
+
+class TestDisplay(ProximityTestCase):
+    def test_look_separates_near_and_far(self):
+        proximity.approach(self.bob, self.horse)
+        self.stick.move_to(self.alice, quiet=True)
+        self.stick.move_to(self.area, quiet=True, move_type="drop")
+        seen = self.area.return_appearance(self.alice)
+        self.assertIn("In the distance:", seen)
+        self.assertIn("together", seen)
+        self.assertIn("stick", seen)
+        self.assertNotIn("Here with you", seen)
+        self.assertNotIn("stick", self.area.return_appearance(self.bob))
+
+
+class TestDrifting(ProximityTestCase):
+    def test_an_unminded_animal_wanders_off_from_you(self):
+        proximity.approach(self.bob, self.horse)
+        self.assertTrue(self.horse.wander())
+        self.assertFalse(proximity.together(self.bob, self.horse))
+        self.assertEqual(self.horse.location, self.area)
+
+
+class TestProximityCommands(EvenniaCommandTest):
+    character_typeclass = "world.living.people.Person"
+
+    def setUp(self):
+        super().setUp()
+        seed_starter_map()
+        self.area = ensure_area(START)
+        self.char1.move_to(self.area, quiet=True)
+        self.horse = create_object("world.creatures.animals.Horse", key="horse", location=self.area)
+
+    def test_touching_needs_you_close(self):
+        from world.creatures.commands import CmdLead
+
+        self.call(CmdLead(), "horse", "Horse is too far away. Approach it first.")
+
+    def test_approach_takes_time_then_you_can_touch(self):
+        self.call(CmdApproach(), "horse", "You head toward horse.")
+        action = self.char1.actions.current
+        self.assertIsInstance(action, Approach)
+        self.assertFalse(proximity.together(self.char1, self.horse))
+        action.finish_step()
+        self.assertTrue(proximity.together(self.char1, self.horse))
+        self.call(CmdApproach(), "horse", "You are already by horse.")
+        self.call(CmdWithdraw(), "", "You move off on your own.")
+        self.call(CmdWithdraw(), "", "There is nobody and nothing close by you.")
+
+    def test_picking_up_what_lies_by_you(self):
+        stick = create_object("typeclasses.objects.Item", key="stick", location=self.char1)
+        stick.move_to(self.area, quiet=True, move_type="drop")
+        self.call(CmdGet(), "stick", "You pick up")
+        self.assertIsNone(proximity.spot_of(self.char1))
+
+    def test_approach_indoors_is_pointless(self):
+        self.char1.move_to(self.room1, quiet=True)
+        self.horse.move_to(self.room1, quiet=True)
+        self.call(CmdApproach(), "horse", "Horse is right here.")

@@ -20,6 +20,8 @@ class CmdDrink(Command):
         obj = caller.search_item(target)
         if not obj:
             return caller.msg(f"You don't see {target}.")
+        if not self.within_reach(obj):
+            return
 
         if not obj.is_typeclass(LiquidContainer, exact=False) and not obj.is_typeclass(Liquid, exact=False):
             return caller.msg(f"You can't drink from {self.get_display_name(obj)}.")
