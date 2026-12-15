@@ -26,18 +26,10 @@ RECOVERY_RATE = 0.5
 REWARM_RATE = 0.1
 ACTIVITY_HEAT = {"resting": 0.0, "idle": 2.0, "active": 8.0}
 DEPLETED = 70
+SEVERE_MARGIN = 10.0
 
 HYPOTHERMIA_STAGES = ((35.0, 0), (32.0, 1), (28.0, 2), (24.0, 3))
 HYPERTHERMIA_STAGES = ((38.5, 0), (40.5, 1), (43.0, 2))
-FEELINGS = (
-    (-15.0, "freezing"),
-    (-COLD_TOLERANCE, "cold"),
-    (-2.0, "chilly"),
-    (3.0, "comfortable"),
-    (HEAT_TOLERANCE, "warm"),
-    (12.0, "hot"),
-    (float("inf"), "sweltering"),
-)
 
 
 def hypothermia_stage(core: float) -> int | None:
@@ -126,8 +118,20 @@ class ThermalHandler:
 
     @property
     def feeling(self) -> str:
-        difference = self.ambient - self.comfort
-        return next(word for limit, word in FEELINGS if difference < limit)
+        """How warm the body feels. Cold and hot mean it is losing or gaining heat;
+        inside the band it copes, at most feeling chilly or warm."""
+        ambient = self.ambient
+        low, high = self.band
+        if ambient < low:
+            return "freezing" if low - ambient >= SEVERE_MARGIN else "cold"
+        if ambient > high:
+            return "sweltering" if ambient - high >= SEVERE_MARGIN else "hot"
+        difference = ambient - self.comfort
+        if difference < -2:
+            return "chilly"
+        if difference > 3:
+            return "warm"
+        return "comfortable"
 
     def tick(self, hours: float) -> None:
         ambient = self.ambient

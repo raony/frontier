@@ -189,3 +189,24 @@ class TestBodyHeat(ThermalTestCase):
         self.person.reset_survival_stats()
         self.assertEqual(self.person.thermal.core, NORMAL_CORE)
         self.assertFalse(self.person.health.has("hypothermia"))
+
+
+class TestFeeling(ThermalTestCase):
+    def test_coping_feels_chilly_at_worst(self):
+        low, _high = self.person.thermal.band
+        self.room.temperature = low + 0.5
+        self.assertEqual(self.person.thermal.feeling, "chilly")
+
+    def test_losing_heat_feels_cold_then_freezing(self):
+        low, _high = self.person.thermal.band
+        self.room.temperature = low - 1
+        self.assertEqual(self.person.thermal.feeling, "cold")
+        self.room.temperature = low - 12
+        self.assertEqual(self.person.thermal.feeling, "freezing")
+
+    def test_gaining_heat_feels_hot(self):
+        _low, high = self.person.thermal.band
+        self.room.temperature = high - 1
+        self.assertEqual(self.person.thermal.feeling, "warm")
+        self.room.temperature = high + 1
+        self.assertEqual(self.person.thermal.feeling, "hot")

@@ -28,7 +28,8 @@ There is no climate yet: each room has a static air temperature in degrees Celsi
 (`room.temperature`, default 20, set with `@temperature <celsius>`). A burning campfire adds
 its `heat` (10 degrees) to the place it burns in. Players never see numbers: the room
 mentions the air unless it is mild ("It is freezing here."), and `status` shows the air
-and how the body feels. `@temperature` shows builders the numbers.
+and how the body feels: chilly, comfortable or warm while it copes; cold or hot when it is
+losing or gaining heat (freezing or sweltering when 10+ degrees beyond what it copes with). `@temperature` shows builders the numbers.
 
 ### Body heat
 
