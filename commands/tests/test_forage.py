@@ -26,7 +26,7 @@ class TestForage(EvenniaCommandTest):
         action = self.char1.actions.current
         self.assertIsInstance(action, Forage)
         self.assertAlmostEqual(action.interval * action.step_ticks, real_seconds(FORAGE_MINUTES * 60), delta=action.step_ticks)
-        with patch("commands.forage.random", return_value=roll), patch.object(self.char1, "msg") as msg:
+        with patch("world.actions.seek.random", return_value=roll), patch.object(self.char1, "msg") as msg:
             action.finish_step()
         self.assertIsNone(self.char1.actions.current)
         return " ".join(str(call.args[0] if call.args else call.kwargs.get("text")) for call in msg.call_args_list)

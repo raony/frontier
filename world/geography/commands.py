@@ -13,6 +13,7 @@ from world.actions import ActionFailed
 
 from . import proximity
 from .approach import Approach
+from .search import Search
 from .view import view_toward
 from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
 from .worldmap import seed_starter_map
@@ -206,6 +207,34 @@ class CmdStepAway(Command):
         self.send_room_message("$You() $conj(step) away.")
 
 
+class CmdSearch(Command):
+    """Search the area for something you have lost sight of.
+
+    Usage:
+      search
+      search [for] <thing>
+
+    Out in the open, small things left lying apart are soon lost to sight. A
+    search takes about ten minutes; open land makes it easier than forest. If
+    you find something you end up right by it.
+    """
+
+    key = "search"
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        wanted = self.args.strip()
+        if wanted.lower().startswith("for "):
+            wanted = wanted[4:].strip()
+        try:
+            caller.actions.start(Search, looking_for=wanted)
+        except ActionFailed as failed:
+            return caller.msg(str(failed))
+        target = f" for {wanted}" if wanted else ""
+        self.send_room_message(f"$You() $conj(start) searching the area{target}.")
+
+
 class CmdWorldMap(Command):
     """Set up the starter world map and go to its first area.
 
@@ -235,4 +264,5 @@ class GeographyCmdSet(CmdSet):
         self.add(CmdLook())
         self.add(CmdApproach())
         self.add(CmdStepAway())
+        self.add(CmdSearch())
         self.add(CmdWorldMap())

@@ -1,21 +1,14 @@
 """Foraging: search the area's resources for something to eat."""
 
-from random import random
-
 from evennia import create_object
 
-from world.actions import Action, ActionFailed
+from world.actions import ActionFailed
+from world.actions.seek import Seek, skill_value
 
 from .command import Command
 
 FORAGE_MINUTES = 10
-SKILL_VALUES = {"untrained": 0, "novice": 1, "journeyman": 2, "master": 3}
 EFFORT = 2
-
-
-def skill_value(caller, skill_key: str) -> int:
-    label = caller.get_skill_level_label(skill_key) if hasattr(caller, "get_skill_level_label") else "untrained"
-    return SKILL_VALUES.get((label or "untrained").lower(), 0)
 
 
 def has_free_hand(creature) -> bool:
@@ -35,44 +28,42 @@ def success_chance(skill: int, quality: int) -> float:
     return base + 0.15 * max(skill - 1, 0) + 0.1 * (quality - 1)
 
 
-class Forage(Action):
+class Forage(Seek):
     """Search the area for something to eat; the outcome comes when the search is over."""
 
     noun = "foraging"
+    minutes = FORAGE_MINUTES
+    effort = EFFORT
+    nothing_found = "You search around but find nothing this time."
 
-    def at_begin(self) -> float:
+    def ensure_possible(self) -> None:
         if not has_free_hand(self.actor):
             raise ActionFailed("Your hands are full.")
-        return FORAGE_MINUTES * 60
 
-    def at_step(self) -> None:
-        actor = self.actor
-        location = actor.location
-        if hasattr(actor, "tiredness"):
-            actor.tiredness.increase(EFFORT)
-        if not has_free_hand(actor):
-            raise ActionFailed("Your hands are full.")
-
-        resource = find_resource(location, "foraging")
+    def candidates(self) -> list:
+        resource = find_resource(self.actor.location, "foraging")
         if not resource:
             raise ActionFailed("You find nothing edible here.")
+        return [resource]
 
+    def chance(self, resource) -> float:
+        quality = max(1, min(int(resource.db.quality or 1), 3))
+        return success_chance(skill_value(self.actor, "foraging"), quality)
+
+    def at_found(self, resource) -> None:
+        actor = self.actor
+        location = actor.location
         skill = skill_value(actor, "foraging")
         quality = max(1, min(int(resource.db.quality or 1), 3))
-        if random() > success_chance(skill, quality):
-            raise ActionFailed("You search around but find nothing this time.")
-
         food = create_object("typeclasses.objects.Food", key=resource.db.yields or "wild berries", location=location)
         food.food.set_calories(5 * (1 + skill + quality))
         if food.key.endswith("s"):
             food.tags.add("plural", category="grammar")
         food.move_to(actor, quiet=True)
         resource.db.abundance = max(int(resource.db.abundance or 1) - 1, 0)
-
         location.msg_contents("$You() $conj(find) $obj(food).", from_obj=actor, mapping={"food": food})
         if resource.is_depleted:
             location.msg_contents("The area looks picked clean.")
-        return None
 
 
 class CmdForage(Command):

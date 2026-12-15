@@ -9,6 +9,7 @@ world/
 ├── actions/       # Timed actions, one at a time, interruptible (docs/actions.md)
 │   ├── action.py     # Action (persistent Script, progress prompt), ActionHandler, ActorMixin
 │   ├── walk.py       # Walk: crossing an exit that takes time
+│   ├── seek.py       # Seek: looking for something (forage, search, later hunting)
 │   └── commands.py   # stop
 ├── body/          # Body plans (humanoid, quadruped, equine), parts, capabilities
 │   ├── parts.py      # BodyPart, BodyPlan, capability names (grasp, walk, see, hear, eat)
@@ -32,6 +33,7 @@ world/
 │   ├── view.py       # look <direction>: the next mile and the land beyond
 │   ├── proximity.py  # Spots: who and what is close enough to touch in an area
 │   ├── approach.py   # Approach action
+│   ├── search.py     # Search: a Seek for things lost to sight
 │   └── commands.py   # travel, @worldmap
 ├── health/        # Conditions instead of hit points (see docs/health-and-temperature.md)
 │   ├── conditions.py # ConditionType and Stage: staged conditions as data, registry

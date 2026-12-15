@@ -14,8 +14,9 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 
 ## Proximity follow-ups
 - Per-viewer sight of creatures: a wandering animal may slip out of sight depending on
-  the land (forest high, plains low); `search` / `look around` to find it again; players
-  hiding the same way.
+  the land (forest high, plains low) and `search` finds it again; players hiding the
+  same way.
+- Hunting: a `Seek` for game in the area (tracks, wariness, the hunting skill).
 - Large things that are not fixtures (carts) and how far off things can be seen.
 - `say` reaches the whole area; whisper to your spot, shout to neighbouring areas.
 

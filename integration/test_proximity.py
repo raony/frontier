@@ -48,3 +48,19 @@ def test_throwing_something_and_going_after_it(player, admin, outdoors):
     assert "You head toward" in player.send("approach stick")
     player.read(expect="You come up to", timeout=15)
     assert "You pick up" in player.send("get stick")
+
+
+def test_searching_for_something_lost(player, admin, outdoors):
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 1.0")
+    try:
+        admin.create("typeclasses.objects.Item", "stick", player.dbref)
+        player.send("throw stick")
+        player.send("forage")
+        player.send("stop")
+        assert "You don't see stick." in player.send("get stick")
+        assert "You start searching the area for stick." in player.send("search for stick")
+        player.read(expect="You find", timeout=15)
+        assert "You pick up" in player.send("get stick")
+    finally:
+        admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 0.5")

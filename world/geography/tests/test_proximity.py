@@ -7,7 +7,8 @@ from commands.forage import Forage
 from world.equipment.commands.carry import CmdGet
 from world.geography import proximity
 from world.geography.approach import Approach
-from world.geography.commands import CmdApproach, CmdStepAway
+from world.geography.search import Search
+from world.geography.commands import CmdApproach, CmdSearch, CmdStepAway
 from world.geography.lattice import Hex, region_center
 from world.geography.places import connect, ensure_area
 from world.geography.worldmap import seed_starter_map
@@ -162,7 +163,46 @@ class TestProximityCommands(EvenniaCommandTest):
         self.call(CmdGet(), "stick", "You pick up")
         self.assertIsNone(proximity.spot_of(self.char1))
 
+    def test_search_command(self):
+        self.call(CmdSearch(), "for stick", "You start searching the area for stick.")
+        self.assertIsInstance(self.char1.actions.current, Search)
+
     def test_approach_indoors_is_pointless(self):
         self.char1.move_to(self.room1, quiet=True)
         self.horse.move_to(self.room1, quiet=True)
         self.call(CmdApproach(), "horse", "Horse is right here.")
+
+
+class TestSearch(ProximityTestCase):
+    def search(self, roll=0.0, **wanted):
+        action = self.alice.actions.start(Search, **wanted)
+        with patch("world.actions.seek.random", return_value=roll), patch.object(self.alice, "msg") as msg:
+            action.finish_step()
+        return " ".join(str(call.args[0] if call.args else call.kwargs.get("text")) for call in msg.call_args_list)
+
+    def test_finding_something_lost_puts_you_by_it(self):
+        self.search()
+        self.assertTrue(proximity.together(self.alice, self.stick))
+        self.assertTrue(self.stick.access(self.alice, "view"))
+
+    def test_bad_luck_finds_nothing(self):
+        self.assertIn("You search around but find nothing.", self.search(roll=0.99))
+        self.assertFalse(self.stick.access(self.alice, "view"))
+
+    def test_searching_for_something_else_does_not_turn_it_up(self):
+        self.assertIn("find nothing", self.search(looking_for="knife"))
+        self.search(looking_for="sti")
+        self.assertTrue(proximity.together(self.alice, self.stick))
+
+    def test_forest_is_harder_than_open_land(self):
+        action = self.alice.actions.start(Search)
+        open_land = action.chance(self.stick)
+        forest = ensure_area(region_center(Hex(1, -1)))
+        self.alice.move_to(forest, quiet=True)
+        action = self.alice.actions.start(Search)
+        self.assertLess(action.chance(self.stick), open_land)
+
+    def test_searching_tires(self):
+        before = self.alice.tiredness.value
+        self.search(roll=0.99)
+        self.assertGreater(self.alice.tiredness.value, before)

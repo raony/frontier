@@ -39,6 +39,16 @@ crafting and cooking. They all go through `world.actions`.
 - A `strenuous` action (the default) counts as activity, so it tires the creature and
   makes body heat like walking does.
 
+## Seeking
+
+`world.actions.seek.Seek` is the common ground of looking for something: foraging
+(`commands/forage.py`), searching for things lost to sight (`world/geography/search.py`)
+and, later, hunting. A seek takes `minutes` and `effort`. When the time is up it looks
+over `candidates()` and finds the first that passes `chance(candidate)`, which works from
+skill (`skill_value`, 0 untrained to 3 master) and the land. `at_found` handles the
+find; otherwise the seeker is told `nothing_found`. `ensure_possible` refuses to start or
+finish (hands full, too dark).
+
 ## Commands
 
 - `stop` / `halt`: give up the current action.

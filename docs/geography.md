@@ -82,6 +82,9 @@ kill...) needs a *spot* (`proximity.py`): a label shared by things that have met
 - `look` in an area lists "Here with you" and "In the distance" (grouped by spot); small
   things you are by show under "You see".
 - An unminded animal at a spot drifts off on its own when it wanders.
+- `search [for <thing>]` (a `Seek` of ten minutes) looks for things out of sight in the
+  area: 50% each on open land, 25% in forest, +10% per level of the `searching` skill.
+  Finding something puts you by it. Too dark, no search.
 - Rooms without `uses_spots` (hand-built rooms, caves, indoors) keep everything within
   reach. Commands check reach with `Command.within_reach(*objs)`.
 
