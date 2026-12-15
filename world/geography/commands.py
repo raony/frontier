@@ -1,0 +1,172 @@
+"""Travelling across the land."""
+
+from evennia import CmdSet, search_object
+
+from commands.command import Command
+
+from .biomes import biome_named
+from .lattice import COMPASS, Hex, region_center
+from .memory import known_path, known_routes
+from .places import Area, area_at, ensure_area
+from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction, stop_journey
+from .worldmap import seed_starter_map
+
+
+class CmdTravel(Command):
+    """Travel across the land, mile after mile, until you get there.
+
+    Usage:
+      travel <direction>      keep going until the land changes
+      travel <land>           make for the nearest mountains, forest, coast...
+      travel to <place>       follow a way you know to a place you have been
+      travel                  where you are heading, and the places you know
+
+    Directions: north, northeast, east, southeast, south, southwest, west,
+    northwest (or n, ne, e, ...). Travelling takes time and effort; type
+    `stop` to halt.
+    """
+
+    key = "travel"
+    aliases = ["journey"]
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        args = self.args.strip().lower()
+        if not args:
+            return self.show_status()
+
+        here = caller.location
+        if not isinstance(here, Area):
+            return caller.msg("You need to be out in the open to travel.")
+
+        if args.startswith("to "):
+            return self.travel_to(args[3:].strip())
+
+        direction = parse_direction(args)
+        if direction:
+            return self.start(
+                f"$You() $conj(set) off {direction}.",
+                mode="heading",
+                heading=float(COMPASS[direction]),
+                direction=direction,
+                start_cell=here.cell_key,
+                start_biome=here.biome_key,
+            )
+
+        biome = biome_named(args)
+        if biome:
+            if not biome.passable:
+                return caller.msg(f"You can't walk into {biome.plural}.")
+            if here.biome_key == biome.key:
+                return caller.msg(f"You are already in {biome.plural}.")
+            region = nearest_region_of(biome, Hex.from_key(here.region_key))
+            if region is None:
+                return caller.msg(f"You know of no {biome.plural.removeprefix('the ')} anywhere near.")
+            return self.start(
+                f"$You() $conj(set) off toward {biome.plural}.",
+                mode="biome",
+                target_biome=biome.key,
+                target_region=region.key(),
+            )
+
+        return self.travel_to(args)
+
+    def travel_to(self, name):
+        caller = self.caller
+        here = caller.location
+        places = self.known_places()
+        matches = [area for area in places if name in area.key.lower()]
+        if not matches:
+            return caller.msg(f"You don't know any place called '{name}'.")
+        if any(area == here for area in matches):
+            return caller.msg("You are already there.")
+        paths = [(path, area) for area in matches if (path := known_path(caller, here, area))]
+        if not paths:
+            return caller.msg("You don't remember a way there from here.")
+        path, area = min(paths, key=lambda item: len(item[0]))
+        self.start(f"$You() $conj(set) off toward {area.key}.", mode="path", path=path)
+
+    def start(self, announcement, **plan):
+        caller = self.caller
+        if getattr(caller, "is_unconscious", False):
+            return caller.msg("You are out cold.")
+        try:
+            begin(caller, **plan)
+        except Blocked as blocked:
+            return caller.msg(str(blocked))
+        self.send_room_message(announcement)
+
+    def known_places(self) -> list:
+        places = []
+        for area_id in known_routes(self.caller):
+            found = search_object(f"#{area_id}")
+            if found:
+                places.append(found[0])
+        return places
+
+    def show_status(self):
+        caller = self.caller
+        journey = current_journey(caller)
+        lines = []
+        if journey:
+            if journey.mode == "heading":
+                lines.append(f"You are travelling {journey.direction}.")
+            elif journey.mode == "biome":
+                lines.append(f"You are making for {biome_named(journey.target_biome).plural}.")
+            else:
+                lines.append("You are following a way you know.")
+        else:
+            lines.append("Travel where? Try: travel north, travel mountains, travel to <place>.")
+        names = sorted({area.key for area in self.known_places()})
+        if names:
+            lines.append("Places you know: " + ", ".join(names) + ".")
+        caller.msg("\n".join(lines))
+
+
+class CmdStop(Command):
+    """Stop travelling.
+
+    Usage:
+      stop
+    """
+
+    key = "stop"
+    aliases = ["halt"]
+    locks = "cmd:all()"
+
+    def func(self):
+        if stop_journey(self.caller):
+            self.send_room_message("$You() $conj(stop) travelling.")
+        else:
+            self.caller.msg("You aren't travelling.")
+
+
+class CmdWorldMap(Command):
+    """Set up the starter world map and go to its first area.
+
+    Usage:
+      @worldmap          create the starter regions (safe to repeat)
+      @worldmap/go       also step into the area at the centre of the map
+    """
+
+    key = "@worldmap"
+    locks = "cmd:perm(Builder)"
+    help_category = "Building"
+
+    def func(self):
+        caller = self.caller
+        count = seed_starter_map()
+        start = area_at(region_center(Hex(0, 0))) or ensure_area(region_center(Hex(0, 0)))
+        caller.msg(f"The world map has {count} regions. The starting area is {start.key} ({start.dbref}).")
+        if "go" in self.switches:
+            caller.move_to(start, move_type="teleport")
+
+
+class GeographyCmdSet(CmdSet):
+    key = "geography"
+
+    def at_cmdset_creation(self):
+        self.add(CmdTravel())
+        self.add(CmdStop())
+        self.add(CmdWorldMap())

@@ -17,6 +17,15 @@ world/
 │   ├── burden.py     # BurdenMixin: carried weight tires (hands count double)
 │   └── commands/     # get, drop, put/store, inventory, hold, equip/wear, unequip/remove
 ├── creatures/     # Creature base class and animals (Dog, Horse)
+├── geography/     # Region map, generated areas and local places, travel (docs/geography.md)
+│   ├── lattice.py    # Cells (1-mile hexes) and regions (3-mile, 7 cells); compass maths
+│   ├── biomes.py     # Biome tables: temperature, pace, effort, text for generation
+│   ├── worldmap.py   # Starter map; region biome and feature lookup
+│   ├── generator.py  # AreaContext -> AreaDraft (TemplateGenerator; LLM later)
+│   ├── places.py     # Area, LocalPlace, AreaExit; ensure_area, connect
+│   ├── memory.py     # Ways a character remembers; shortest known path
+│   ├── travel.py     # TravelScript: journeys leg by leg in game time
+│   └── commands.py   # travel, stop, @worldmap
 ├── health/        # Conditions instead of hit points (see docs/health-and-temperature.md)
 │   ├── conditions.py # ConditionType and Stage: staged conditions as data, registry
 │   └── handler.py    # HealthHandler (stages, effects, knock-out, lethal) and HealthMixin

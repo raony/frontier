@@ -1,0 +1,64 @@
+# Geography and travel
+
+The world map is drawn only at region level; the rooms players walk through are
+generated the first time anyone gets there (`world/geography`).
+
+## Scales
+
+| scale | size | what it is | where |
+|---|---|---|---|
+| region | 3-mile hex | biome + distinctive feature, drawn by hand | `HexTile` (terrain = biome, `db.feature`), `worldmap.py` |
+| area | 1-mile cell | an outdoor room (`Area`), generated on first visit | `places.py` |
+| local place | inside an area | cave, thicket, tide pools... (`LocalPlace`), may nest | `places.py` |
+
+Cells are a flat-top hex grid in axial coordinates, one mile between neighbouring
+centres. Seven cells (a centre and its six neighbours) make one region; these flowers tile
+the plane, so regions form a hex grid of their own (rotated ~19 degrees, invisible to
+players). `lattice.py` has the maths: `region_of(cell)`, `region_center(region)`,
+`cell_position(cell)` in miles (x east, y north), compass bearings, and
+`next_cell_along(start, current, bearing)`, which keeps a straight compass line across the
+hex grid: going east alternates north-east and south-east steps.
+
+Players never see hexes. They read compass directions and what lies on the horizon.
+
+## Areas
+
+`ensure_area(cell)` returns the area at a cell, generating it if needed (None off the map
+or in the sea). Areas are shared by everyone and permanent. An area takes its biome's
+static temperature. The region's feature appears in the area at the region's centre,
+which is named after it.
+
+Exits between areas are created when someone first walks that way (`connect`), named by
+compass direction (north, northeast, ...), and cost the effort of the land they lead into.
+
+Local places sit inside an area (`parent_id`), entered through an exit named after them
+(`cave`, `enter cave`) and left with `out`. Caves are dark and keep 10 C; outdoor ones
+(`OutdoorLocalPlace`) share the sky and the area's temperature.
+
+## Generation
+
+`generator.py`: `build_context(cell)` gathers what a generator needs (biome, region, the
+feature if this is the centre cell, the nearest neighbouring lands of other biomes and
+their compass direction). A generator turns it into an `AreaDraft` (name, description,
+local places). `TemplateGenerator` uses the biome tables in `biomes.py`, seeded by the
+cell so results are stable. A local LLM will replace it behind the same `draft(context)`.
+
+## Travel
+
+`travel` moves a traveller one area per leg through ordinary exits, so effort, followers,
+mounts, body heat and needs all apply. A leg takes `20 game minutes x biome pace` (a mile
+of plains is ~3.3 real minutes at the 6x clock), slowed by gait, x0.75 riding, x0.8 along a
+known way. `TravelScript` runs the journey; moving any other way, resting or passing out
+ends it.
+
+- `travel <direction>`: keep the compass bearing until the land changes biome.
+- `travel <land>` (`mountains`, `forest`, `coast`...): make for the nearest region of it.
+- `travel to <place>`: follow remembered ways to a known area (shortest known path).
+- `travel`: current journey and known places. `stop` halts.
+
+Characters remember every way they walk between areas (`memory.py`, attribute
+`known_routes`); other players' discoveries are not theirs.
+
+Builders: `@worldmap` creates the starter map (`STARTER_MAP`, 19 regions around the plains
+at 0,0), `@worldmap/go` steps into the starting area. For tests, `travel.TIME_SCALE`
+shortens legs.

@@ -20,6 +20,7 @@ from .resources import CmdCreateResource
 from .time import CmdSetDateTime, CmdSetTime, CmdUptime
 from .gametime import CmdTime
 from world.body.commands import CmdRestoreBody, CmdSever
+from world.geography.commands import GeographyCmdSet
 from world.light.commands import LightCmdSet
 from world.temperature.commands import CmdTemperature
 from world.creatures.commands import CmdDismount, CmdLead, CmdMount, CmdRelease
@@ -47,6 +48,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdTime())
         self.add(CmdSever())
         self.add(LightCmdSet)
+        self.add(GeographyCmdSet)
         self.add(CmdLead())
         self.add(CmdRelease())
         self.add(CmdMount())

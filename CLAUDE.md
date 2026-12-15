@@ -61,6 +61,7 @@ Every change gets unit tests, an integration test and a manual check.
 - `docs/backlog.md` - working backlog (keep it current)
 - `docs/architecture.md` - target architecture (body, handlers, systems)
 - `docs/game-time.md` - in-game clock model, how to set it and how to test it
+- `docs/geography.md` - region map, generated areas, local places, travel
 - `docs/health-and-temperature.md` - conditions instead of HP, body heat, clothing layers
 - `docs/command-patterns.md`, `docs/testing.md`, `docs/evennia-tags.md`, `docs/skills.md`
 - `docs/llm-integration-plan.md` - not yet implemented plan for LLM-generated descriptions

@@ -3,6 +3,15 @@
 Working list for the maintainer. Top item is in progress. Remove items when done
 (the commit history keeps the record). See `docs/architecture.md` for the design.
 
+## Geography follow-ups
+- LLM generator behind `generator.draft(context)`, generating the next area ahead of the
+  traveller (asynchronously) with the template generator as fallback.
+- Discoveries and events on the way that interrupt travel (a cave mouth, tracks, weather).
+- Nested local places beyond one level; rooms inside caves.
+- Bigger world map and a way for builders to draw it; place the old Meadow/Creek rooms
+  and new players' start on it.
+- Walking a single step into unexplored land without `travel`.
+
 ## Ideas waiting for the owner's go-ahead
 - Wetness: rain, wading and sweat soak clothing and skin, cutting their insulation;
   drying by a fire.
