@@ -12,6 +12,18 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   and new players' start on it.
 - Walking a single step into unexplored land without `travel`.
 
+## Travel pace and effort
+- Speeds closer to the owner's reference (D&D-like, 20 miles a day on plains): plains
+  ~2.5 mph, forest and hills ~1.25 mph, mountains and marsh ~0.6 mph.
+- Tiredness per hour of effort by terrain instead of per mile, so a day in the mountains
+  wears a traveller out more than a day on the plains. There is no hard-coded travel day:
+  the tiredness and speed models decide how far someone gets; the player chooses to push
+  on or rest.
+- Compensate the ~15% longer east/west zigzag in leg time.
+- Paces later: slow (less tiring, notices more) and forced (faster, much more tiring).
+- Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
+  come back); to be revisited.
+
 ## Timed actions
 - Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
   big meal, sleeping; give each its own duration.
