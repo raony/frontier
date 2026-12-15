@@ -164,6 +164,7 @@ class TestProximityCommands(EvenniaCommandTest):
         self.assertIsNone(proximity.spot_of(self.char1))
 
     def test_search_command(self):
+        self.call(CmdSearch(), "for horse", "You can see horse from here.")
         self.call(CmdSearch(), "for stick", "You start searching the area for stick.")
         self.assertIsInstance(self.char1.actions.current, Search)
 

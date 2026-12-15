@@ -50,9 +50,16 @@ class Search(Seek):
     def chance(self, candidate) -> float:
         biome = getattr(self.actor.location, "biome", None)
         base = CLOSED_LAND_CHANCE if biome is not None and not biome.open_sight else OPEN_LAND_CHANCE
-        return base + SKILL_BONUS * skill_value(self.actor, "searching")
+        elusive = 1 - getattr(candidate, "elusiveness", 0.0) / 2
+        return (base + SKILL_BONUS * skill_value(self.actor, "searching")) * elusive
 
     def at_found(self, found) -> None:
+        """A lost thing is searched out and you end up by it; a creature is only spotted
+        again, still some way off."""
         actor = self.actor
+        if found.tags.has("living_being", category="living_state"):
+            proximity.regain_sight_of(actor, found)
+            name = found.get_display_name(actor, command_narration=True)
+            return actor.msg(f"You spot {name} again.")
         proximity.approach(actor, found)
         actor.location.msg_contents("$You() $conj(find) $obj(found).", from_obj=actor, mapping={"found": found})

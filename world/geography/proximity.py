@@ -26,6 +26,11 @@ import uuid
 CATEGORY = "proximity"
 KEY = "spot"
 WATCHING = "watching"
+LOST = "lost_sight"
+OPEN_SIGHT = 0.6
+CLOSED_SIGHT = 0.25
+OPEN_COVER = 0.5
+CLOSED_COVER = 1.0
 
 
 def uses_spots(location) -> bool:
@@ -108,7 +113,7 @@ def watch(viewer, obj) -> None:
     viewer.attributes.add(WATCHING, [*watching(viewer), obj.id], category=CATEGORY)
 
 
-def lose_sight(viewer, keep=()) -> None:
+def stop_watching(viewer, keep=()) -> None:
     """`viewer` stops keeping an eye on what it was watching, except the ids in `keep`."""
     kept = [obj_id for obj_id in watching(viewer) if obj_id in keep]
     if kept:
@@ -117,15 +122,55 @@ def lose_sight(viewer, keep=()) -> None:
         viewer.attributes.remove(WATCHING, category=CATEGORY)
 
 
+def lost_sight(viewer) -> list:
+    """Ids of creatures `viewer` has lost sight of in its area."""
+    return viewer.attributes.get(LOST, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
+
+
+def lose_sight_of(viewer, creature) -> None:
+    if creature.id not in lost_sight(viewer):
+        viewer.attributes.add(LOST, [*lost_sight(viewer), creature.id], category=CATEGORY)
+
+
+def regain_sight_of(viewer, creature) -> None:
+    lost = lost_sight(viewer)
+    if creature.id in lost:
+        viewer.attributes.add(LOST, [obj_id for obj_id in lost if obj_id != creature.id], category=CATEGORY)
+
+
+def sight(location) -> float:
+    """How well things far off in `location` are seen: open land better than forest."""
+    biome = getattr(location, "biome", None)
+    return CLOSED_SIGHT if biome is not None and not biome.open_sight else OPEN_SIGHT
+
+
+def cover(location) -> float:
+    """How easily something slips out of sight in `location`."""
+    biome = getattr(location, "biome", None)
+    return CLOSED_COVER if biome is not None and not biome.open_sight else OPEN_COVER
+
+
+def observers(creature) -> list:
+    """Living things in the same area that might be watching `creature`."""
+    location = creature.location
+    if location is None:
+        return []
+    return [obj for obj in location.contents if obj != creature and obj.tags.has("living_being", category="living_state")]
+
+
 def can_see(viewer, obj) -> bool:
     """Whether `viewer`, standing in the same area, can make `obj` out at all (light aside)."""
     ground = on_the_ground(obj)
     location = ground.location
-    if location is None or not uses_spots(location) or getattr(ground, "conspicuous", True):
+    if location is None or not uses_spots(location):
         return True
     if getattr(viewer, "location", None) is None or on_the_ground(viewer).location != location:
         return True
-    return together(viewer, ground) or ground.id in watching(viewer)
+    if together(viewer, ground):
+        return True
+    if ground.id in lost_sight(viewer):
+        return False
+    return getattr(ground, "conspicuous", True) or ground.id in watching(viewer)
 
 
 def leave_spot(obj) -> None:
@@ -156,16 +201,18 @@ def join(group: list, target) -> None:
 def approach(creature, target) -> None:
     """`creature` and its party come up to `target`."""
     group = party(creature)
+    target = on_the_ground(target)
     for obj in group:
-        lose_sight(obj)
-    join(group, on_the_ground(target))
+        stop_watching(obj)
+        regain_sight_of(obj, target)
+    join(group, target)
 
 
 def step_away(creature) -> None:
     """`creature` and its party move off on their own."""
     group = party(creature)
     for obj in group:
-        lose_sight(obj)
+        stop_watching(obj)
         leave_spot(obj)
     if len(group) > 1:
         join(group[1:], group[0])
@@ -174,7 +221,8 @@ def step_away(creature) -> None:
 def arrive(obj) -> None:
     """`obj` has just come into a room: it comes in with its party, if any of it is here."""
     _set_spot(obj, None)
-    lose_sight(obj)
+    stop_watching(obj)
+    obj.attributes.remove(LOST, category=CATEGORY)
     if not uses_spots(obj.location):
         return
     present = [other for other in companions(obj) if other.location == obj.location]

@@ -15,6 +15,7 @@ class Dog(AnimalBehaviourMixin, Creature):
     follows_owner = True
     fetches = True
     wanders = True
+    elusiveness = 0.15
     default_weight = 25000
     need_rates = {"hunger": 0.5, "thirst": 1.6, "tiredness": 0.8}
     holding_strength = AttributeProperty(default=3000, category="holding")
@@ -31,6 +32,36 @@ class Horse(AnimalBehaviourMixin, Creature):
     stamina = 4.0
     natural_insulation = 3.0
     wanders = True
+    elusiveness = 0.03
     default_weight = 500000
     need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.5}
     carry_capacity = AttributeProperty(default=100000, category="holding")
+
+
+class Hare(AnimalBehaviourMixin, Creature):
+    """Small, wary and quick: it spots you early and vanishes into any cover."""
+
+    body_plan = "quadruped"
+    stamina = 2.0
+    natural_insulation = 2.0
+    wanders = True
+    wild = True
+    elusiveness = 0.7
+    alertness = 0.8
+    default_weight = 3500
+    need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.6}
+
+
+class Deer(AnimalBehaviourMixin, Creature):
+    """Watchful and fast; bounds away at the first sight of people."""
+
+    body_plan = "quadruped"
+    stamina = 3.0
+    natural_insulation = 2.5
+    wanders = True
+    wild = True
+    elusiveness = 0.35
+    alertness = 0.7
+    flee_verb = "bound"
+    default_weight = 70000
+    need_rates = {"hunger": 0.5, "thirst": 1.2, "tiredness": 0.5}

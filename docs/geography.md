@@ -82,9 +82,21 @@ kill...) needs a *spot* (`proximity.py`): a label shared by things that have met
 - `look` in an area lists "Here with you" and "In the distance" (grouped by spot); small
   things you are by show under "You see".
 - An unminded animal at a spot drifts off on its own when it wanders.
+- Creatures can be lost to sight too, per onlooker (attribute `lost_sight` on the viewer,
+  cleared when the viewer enters an area). When an animal wanders, each onlooker who
+  isn't by it may lose it: `elusiveness` (hare 0.7, deer 0.35, dog 0.15, horse 0.03) x
+  `cover` (forest 1.0, open land 0.5).
+- Wild animals (`wild`, `alertness`) take fright at people (`frightens_wildlife`): when
+  someone comes into the area, every time they look about (their wander tick), and when
+  someone tries to approach them. Noticing is `alertness` x distance (1.0 close by or
+  being approached, else `sight`: open 0.6, forest 0.25) x the person's `concealment`
+  (1.0 for now; stealth, part of hunting, will lower it). A frightened animal runs: the
+  `Flee` action steps it away and, a minute later, rolls slipping out of sight with four
+  times the usual chance. Approaching a wild animal that notices you fails.
 - `search [for <thing>]` (a `Seek` of ten minutes) looks for things out of sight in the
   area: 50% each on open land, 25% in forest, +10% per level of the `searching` skill.
-  Finding something puts you by it. Too dark, no search.
+  Finding a thing puts you by it; finding a creature only brings it back into sight
+  (wary ones are harder: x(1 - elusiveness/2)). Too dark, no search.
 - Rooms without `uses_spots` (hand-built rooms, caves, indoors) keep everything within
   reach. Commands check reach with `Command.within_reach(*objs)`.
 

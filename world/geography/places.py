@@ -41,12 +41,22 @@ class Area(ExternalRoom):
         if isinstance(source_location, Area) and source_location != self:
             remember_route(obj, source_location, self)
         proximity.arrive(obj)
+        self.alarm_wildlife(obj)
         if move_type in ("drop", "throw") and source_location is not None:
             dropper = proximity.on_the_ground(source_location)
             if dropper.location == self and move_type == "drop":
                 proximity.join([obj], dropper)
             elif dropper.location == self:
                 proximity.watch(dropper, obj)
+
+    def alarm_wildlife(self, newcomer) -> None:
+        """Wild animals here may spot whoever just came in, and a wild newcomer looks about."""
+        if getattr(newcomer, "wild", False):
+            newcomer.keep_watch()
+            return
+        for creature in self.contents:
+            if creature != newcomer and getattr(creature, "wild", False) and creature.notices(newcomer):
+                creature.flee()
 
     def at_object_leave(self, obj, destination, **kwargs):
         super().at_object_leave(obj, destination, **kwargs)

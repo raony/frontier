@@ -13,10 +13,13 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Walking a single step into unexplored land without `travel`.
 
 ## Proximity follow-ups
-- Per-viewer sight of creatures: a wandering animal may slip out of sight depending on
-  the land (forest high, plains low) and `search` finds it again; players hiding the
-  same way.
+- Stealth (part of hunting): actively keeping hidden lowers `concealment`, so wild
+  animals don't notice you and you can approach them; slower movement while sneaking.
 - Hunting: a `Seek` for game in the area (tracks, wariness, the hunting skill).
+- Players hiding from each other with the same lost-sight mechanism.
+- Animals don't eat or drink on their own yet, so they eventually die of thirst; wild
+  animals need to graze and drink (or skip needs).
+- Fleeing animals could run into a neighbouring area.
 - Large things that are not fixtures (carts) and how far off things can be seen.
 - `say` reaches the whole area; whisper to your spot, shout to neighbouring areas.
 

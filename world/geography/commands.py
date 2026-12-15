@@ -227,6 +227,10 @@ class CmdSearch(Command):
         wanted = self.args.strip()
         if wanted.lower().startswith("for "):
             wanted = wanted[4:].strip()
+        if wanted:
+            in_sight = caller.search(wanted, quiet=True)
+            if in_sight and in_sight[0] != caller:
+                return caller.msg(f"You can see {self.get_display_name(in_sight[0])} from here.")
         try:
             caller.actions.start(Search, looking_for=wanted)
         except ActionFailed as failed:

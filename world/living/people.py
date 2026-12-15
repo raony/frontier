@@ -5,4 +5,6 @@ from world.creatures.base import Creature
 
 
 class Person(SkillableMixin, Creature):
+    frightens_wildlife = True
+    concealment = 1.0
     possessive_pronoun = AttributeProperty(default="their")

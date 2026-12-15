@@ -64,3 +64,22 @@ def test_searching_for_something_lost(player, admin, outdoors):
         assert "You pick up" in player.send("get stick")
     finally:
         admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 0.5")
+
+
+def test_a_hare_bolts_when_someone_comes_and_can_be_spotted_again(player, admin, outdoors):
+    hare = admin.create("world.creatures.animals.Hare", "hare", outdoors)
+    admin.py(f"h = {admin.obj(hare)}; h.alertness = 2.0; h.elusiveness = 1.0")
+    admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 1.0")
+    admin.py("import world.creatures.behavior as b; b.MAX_SLIP = 1.0")
+    try:
+        admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)})")
+        seen = player.read(expect="You lose sight of hare", timeout=15)
+        assert "bolts away!" in seen
+        assert "hare" not in player.send("look").split("Exits")[-1]
+        admin.py(f"{admin.obj(hare)}.elusiveness = 0.0; {admin.obj(hare)}.alertness = 0.0")
+        player.send("search for hare")
+        assert "You spot hare again." in player.read(expect="You spot hare again", timeout=15)
+        assert "hare" in player.send("look")
+    finally:
+        admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 0.5")
+        admin.py("import world.creatures.behavior as b; b.MAX_SLIP = 0.95")

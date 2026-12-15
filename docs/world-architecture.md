@@ -21,7 +21,7 @@ world/
 │   ├── equipment.py  # WearerMixin: wear locations map to body wear slots
 │   ├── burden.py     # BurdenMixin: carried weight tires (hands count double)
 │   └── commands/     # get, drop, put/store, inventory, hold, equip/wear, unequip/remove
-├── creatures/     # Creature base class and animals (Dog, Horse)
+├── creatures/     # Creature base class and animals (Dog, Horse, Hare, Deer); fright and Flee
 ├── geography/     # Region map, generated areas and local places, travel (docs/geography.md)
 │   ├── lattice.py    # Cells (1-mile hexes) and regions (3-mile, 7 cells); compass maths
 │   ├── biomes.py     # Biome tables: temperature, pace, effort, text for generation

@@ -42,6 +42,9 @@ class Approach(Action):
     def at_step(self) -> None:
         actor = self.actor
         target = self.reachable_target()
+        if getattr(target, "wild", False) and target.notices_close(actor):
+            target.flee()
+            raise ActionFailed("You don't get close enough.")
         proximity.approach(actor, target)
         actor.location.msg_contents(
             "$You() $conj(come) up to $you(target).", from_obj=actor, mapping={"target": target}

@@ -77,7 +77,7 @@ class Creature(
 
     def at_action_start(self, action) -> None:
         """Busy with something that takes time, it stops keeping an eye on what it threw."""
-        proximity.lose_sight(self, keep=action.keeps_in_sight())
+        proximity.stop_watching(self, keep=action.keeps_in_sight())
 
     def movement_time(self, minutes: float) -> float:
         """How long a crossing that takes `minutes` at a walk takes this creature: slower
