@@ -1,6 +1,7 @@
 """Travelling across the land."""
 
 from evennia import CmdSet, search_object
+from evennia.commands.default.general import CmdLook as DefaultCmdLook
 
 from commands.command import Command
 
@@ -8,6 +9,7 @@ from .biomes import biome_named
 from .lattice import COMPASS, Hex, region_center
 from .memory import known_path, known_routes
 from .places import Area, area_at, ensure_area
+from .view import view_toward
 from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
 from .worldmap import seed_starter_map
 
@@ -124,6 +126,30 @@ class CmdTravel(Command):
         caller.msg("\n".join(lines))
 
 
+class CmdLook(DefaultCmdLook):
+    """Look at your surroundings, at something, or out over the land.
+
+    Usage:
+      look
+      look <obj>
+      look <direction>      out in the open: what lies that way
+
+    Directions: north, northeast, east, southeast, south, southwest, west,
+    northwest (or n, ne, e, ...).
+    """
+
+    def func(self):
+        caller = self.caller
+        direction = parse_direction(self.args.strip().lower())
+        location = caller.location
+        if not direction or not isinstance(location, Area):
+            return super().func()
+        vision = getattr(caller, "vision", None)
+        if vision is not None and not vision.can_see:
+            return caller.msg("It's too dark to see that far.")
+        caller.msg(view_toward(location, direction, caller))
+
+
 class CmdWorldMap(Command):
     """Set up the starter world map and go to its first area.
 
@@ -150,4 +176,5 @@ class GeographyCmdSet(CmdSet):
 
     def at_cmdset_creation(self):
         self.add(CmdTravel())
+        self.add(CmdLook())
         self.add(CmdWorldMap())

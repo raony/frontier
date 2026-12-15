@@ -60,6 +60,16 @@ crossed at once.
 - `travel to <place>`: follow remembered ways to a known area (shortest known path).
 - `travel`: current journey and known places. `stop` halts (it stops any action).
 
+## Looking out
+
+`look <direction>` in an area describes the next mile that way (`view.py`): the land
+(`Biome.view`), the region's feature if that mile is a region centre, the name of the
+place if the looker has been there, and the first different land within three miles
+("Farther off, mountains rise."). North and south look into one neighbouring cell, the
+diagonals into the nearest one, east and west into the two cells they fall between
+(told apart when they differ). Forests (`open_sight=False`) hide the view; so does the
+dark.
+
 Characters remember every way they walk between areas (`memory.py`, attribute
 `known_routes`); other players' discoveries are not theirs.
 

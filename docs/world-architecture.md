@@ -29,6 +29,7 @@ world/
 │   ├── places.py     # Area, LocalPlace, AreaExit; ensure_area, connect
 │   ├── memory.py     # Ways a character remembers; shortest known path
 │   ├── travel.py     # Travel action: a series of walks, area to area
+│   ├── view.py       # look <direction>: the next mile and the land beyond
 │   └── commands.py   # travel, @worldmap
 ├── health/        # Conditions instead of hit points (see docs/health-and-temperature.md)
 │   ├── conditions.py # ConditionType and Stage: staged conditions as data, registry

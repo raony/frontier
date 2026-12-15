@@ -33,6 +33,8 @@ class Biome:
     scenes: tuple[str, ...] = ()
     details: tuple[str, ...] = ()
     horizon: str = ""
+    view: str = ""
+    open_sight: bool = True
     places: tuple[LocalPlaceKind, ...] = field(default_factory=tuple)
     passable: bool = True
 
@@ -74,6 +76,7 @@ register(Biome(
         "Here and there a thornbush breaks the sea of grass.",
     ),
     horizon="open grassland stretches away",
+    view="the grass runs on, open and rolling",
     places=(LocalPlaceKind("hollow", "a grassy hollow", "A shallow hollow shelters you from the wind; the grass here is lush and soft.", 0.2),),
 ))
 
@@ -97,6 +100,8 @@ register(Biome(
         "Squirrels scold from the branches above.",
     ),
     horizon="the dark line of a forest rises",
+    view="trees stand close together, dark under the canopy",
+    open_sight=False,
     places=(LocalPlaceKind("thicket", "a dense thicket", "Brambles and young trees close in around a small, hidden clearing.", 0.3),),
 ))
 
@@ -118,6 +123,7 @@ register(Biome(
         "The wind is stronger up here.",
     ),
     horizon="hills roll away",
+    view="the ground rises and falls in grassy hills",
     places=(LocalPlaceKind("overhang", "a rock overhang", "A ledge of rock juts out from the hillside, leaving a dry, sheltered hollow beneath.", 0.25),),
 ))
 
@@ -141,6 +147,7 @@ register(Biome(
         "Meltwater trickles over the stones.",
     ),
     horizon="mountains rise",
+    view="the ground climbs to bare rock and scree",
     places=(LocalPlaceKind("cave", "a cave", "A cave opens into the mountainside. The air inside is still and cool, and the light fades quickly toward the back.", 0.35, outdoor=False, temperature=10),),
 ))
 
@@ -158,6 +165,7 @@ register(Biome(
     ),
     details=("Frogs fall silent as you approach.", "Midges hang in clouds over the water.", "The air smells of rot and mint."),
     horizon="flat marshland spreads",
+    view="reeds and still pools spread out, flat and wet",
 ))
 
 register(Biome(
@@ -174,6 +182,7 @@ register(Biome(
     ),
     details=("Gulls wheel and cry overhead.", "The wind tastes of salt.", "Driftwood lies bleached along the tide line."),
     horizon="the land falls away to the coast",
+    view="the land drops to sand and shingle",
     places=(LocalPlaceKind("pools", "the tide pools", "Rock pools left by the tide hold crabs, weed and tiny darting fish.", 0.3),),
 ))
 
@@ -185,5 +194,6 @@ register(Biome(
     pace=1.0,
     effort=0,
     horizon="the sea glitters",
+    view="open water stretches to the horizon",
     passable=False,
 ))

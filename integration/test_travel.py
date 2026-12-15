@@ -66,3 +66,8 @@ def test_stepping_between_areas_takes_time_and_shows_progress(traveller, admin):
     assert "Walking south" in walking
     traveller.read(expect="Exits:", timeout=30)
     assert "You aren't doing anything." in traveller.send("stop")
+
+
+def test_looking_out_over_the_land(traveller):
+    assert "Farther off, mountains rise." in traveller.send("look north")
+    assert "To the east" in traveller.send("look e")
