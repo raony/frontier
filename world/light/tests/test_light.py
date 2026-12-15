@@ -72,6 +72,7 @@ class TestLightSource(EvenniaTest):
         self.torch.light.light()
         script = self.torch.scripts.get("burn")[0]
         self.assertAlmostEqual(script.interval, 7200 / 6, delta=1)
+        self.assertAlmostEqual(script.time_until_next_repeat(), 7200 / 6, delta=1)
         self.torch.light.extinguish()
         self.assertFalse(self.torch.scripts.get("burn"))
 

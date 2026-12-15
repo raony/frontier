@@ -65,8 +65,9 @@ class Action(DefaultScript):
     def wait(self, game_seconds: float) -> None:
         location = self.actor.location
         self.location_id = location.id if location else None
+        seconds = real_seconds(game_seconds)
         self.stop()
-        self.start(interval=real_seconds(game_seconds), start_delay=True, repeats=0)
+        self.start(interval=seconds, start_delay=seconds, repeats=0)
 
     def can_go_on(self) -> bool:
         actor = self.actor

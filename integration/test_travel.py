@@ -1,5 +1,7 @@
 """Travelling across generated land."""
 
+import time
+
 import pytest
 
 FAST = "import world.actions.action as t; t.TIME_SCALE = 0.005"
@@ -45,3 +47,11 @@ def test_the_sea_blocks_the_way(traveller):
 def test_travel_needs_open_land(player):
     assert "You need to be out in the open to travel." in player.send("travel north")
 
+
+
+def test_a_mile_takes_minutes_at_normal_speed(traveller, admin):
+    admin.py(NORMAL)
+    traveller.send("travel north")
+    time.sleep(3)
+    assert "Lone oak on a low rise" in traveller.send("look")
+    assert "You are travelling north." in traveller.send("travel")

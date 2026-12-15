@@ -42,6 +42,12 @@ class TestActions(EvenniaTest):
         action.at_repeat()
         self.assertIsNone(self.person.actions.current)
 
+    def test_each_step_waits_its_whole_interval(self):
+        action = self.person.actions.start(Count, goal=2)
+        self.assertAlmostEqual(action.time_until_next_repeat(), real_seconds(60), delta=1)
+        action.at_repeat()
+        self.assertAlmostEqual(action.time_until_next_repeat(), real_seconds(60), delta=1)
+
     def test_failing_to_begin_leaves_nothing(self):
         with self.assertRaises(ActionFailed):
             self.person.actions.start(Count, goal=0)
