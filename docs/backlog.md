@@ -29,6 +29,22 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   big meal, sleeping; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.
 
+## Body heat realism
+- Rework the thermal model as a heat balance in watts instead of degrees beyond a band:
+  - production: basal rate x activity (rest 1, standing ~1.3, walking 3-4) x metabolism,
+    plus shivering (up to ~3x basal, burning calories and tiring);
+  - dry loss through clothing resistance (clo);
+  - evaporative loss by sweating, capped by how well the clothing lets vapour through
+    (fur and wool far less than linen) and by air humidity;
+  - stored heat over body heat capacity (~3.5 kJ/kg/K x mass) moves the core.
+  Today an overdressed person sitting still overheats too fast (real: sweats, stays near
+  37 C) and one walking overheats too slowly (real: exertional heat illness within the
+  hour).
+- Sweating costs water (thirst rises) and soaks clothing (ties into wetness).
+- Hyperthermia thresholds: a core of 38.5-39 C is normal during exercise. Heat
+  exhaustion comes from water and salt loss plus strain; heat stroke above ~40 C with
+  confusion.
+
 ## Ideas waiting for the owner's go-ahead
 - Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,
   rests, keeps warm) until the player returns. Until then they keep ticking unattended.
