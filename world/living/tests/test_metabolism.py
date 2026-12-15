@@ -169,8 +169,9 @@ class TestTirednessManager(EvenniaTest):
         self.assertLess(self.tiredness.value, 50)
 
     def test_tiredness_tick_not_resting(self):
-        """Test tiredness tick when not resting."""
+        """Moving since the last tick keeps tiring."""
         initial_value = self.tiredness.value
+        self.char1.attributes.add("moved_since_tick", True, category="metabolism")
         self.tiredness.tick()
         # Should increase when not resting
         self.assertGreater(self.tiredness.value, initial_value)
@@ -258,3 +259,37 @@ class TestMetabolismMixin(EvenniaTest):
 
         # Should be dead
         self.assertTrue(self.living_obj.is_dead)
+
+
+class TestExhaustion(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="person", location=self.room1)
+
+    def test_standing_still_recovers_slowly(self):
+        self.person.tiredness.value = 20
+        self.person.tiredness.tick()
+        self.assertEqual(self.person.tiredness.value, 19.5)
+
+    def test_resting_recovers_faster(self):
+        self.person.tiredness.value = 20
+        self.person.start_resting()
+        self.person.tiredness.tick()
+        self.assertEqual(self.person.tiredness.value, 16)
+
+    def test_exhaustion_knocks_out_instead_of_killing(self):
+        self.person.tiredness.value = 100
+        self.assertFalse(self.person.is_dead)
+        self.assertTrue(self.person.is_unconscious)
+        self.assertTrue(self.person.is_resting)
+
+    def test_wakes_up_once_recovered(self):
+        self.person.tiredness.value = 100
+        for _ in range(10):
+            self.person.tiredness.tick()
+        self.assertFalse(self.person.is_unconscious)
+        self.assertLess(self.person.tiredness.value, 50)
+
+    def test_unconscious_cannot_walk(self):
+        self.person.tiredness.value = 100
+        self.assertFalse(self.person.move_to(self.room2, move_type="traverse"))

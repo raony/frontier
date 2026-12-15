@@ -75,6 +75,44 @@ class CarryCommand(Command):
         self.caller.held_items.add(item, slots)
         return True
 
+    def find_carried(self, name):
+        """Something the caller holds, wears or has packed in a carried container."""
+        return self.caller.search_item(name, search_location=False)
+
+    def ready_in_hand(self, item, allow_floor=False) -> bool:
+        """Get `item` into the caller's hands, taking it out of a container (or off the
+        floor, if allowed) first. Tells the caller why not and returns False on failure."""
+        caller = self.caller
+        if item in caller.held_items.all:
+            return True
+        if is_worn(item) and item.location == caller:
+            caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
+            return False
+
+        source = item.location
+        on_floor = source == caller.location
+        if not on_floor and not contains(caller, item):
+            caller.msg(f"You don't have {self.get_display_name(item)}.")
+            return False
+        if on_floor and not allow_floor:
+            caller.msg(f"You aren't carrying {self.get_display_name(item)}.")
+            return False
+        if on_floor and not item.access(caller, "get"):
+            caller.msg(item.db.get_err_msg or f"You can't pick up {self.get_display_name(item)}.")
+            return False
+
+        slots = self.grab_slots(item)
+        if not slots or not self.take_in_hand(item, slots):
+            return False
+        if on_floor:
+            self.send_room_message("$You() $conj(pick) up $obj(item).", mapping={"item": with_weight(item)})
+        elif source != caller:
+            self.send_room_message(
+                "$You() $conj(take) $obj(item) out of $obj(container).",
+                mapping={"item": with_weight(item), "container": source},
+            )
+        return True
+
     def explain_full(self, container, item):
         if container.is_locked():
             return f"{self.get_display_name(container)} is locked."
@@ -167,11 +205,11 @@ class CmdDrop(CarryCommand):
         if not item_name:
             return caller.msg("Drop what?")
 
-        item = caller.quiet_search(item_name, candidates=caller.contents)
+        item = self.find_carried(item_name)
         if not item:
-            return caller.msg(f"You aren't holding {item_name}.")
-        if is_worn(item):
-            return caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
+            return caller.msg(f"You aren't carrying {item_name}.")
+        if not self.ready_in_hand(item):
+            return
         if not item.at_pre_drop(caller):
             return
         if not item.move_to(caller.location, quiet=True, move_type="drop"):
@@ -270,11 +308,9 @@ class CmdGive(CarryCommand):
             return caller.msg("Usage: give <item> to <someone>")
         item_name, target_name = parts
 
-        item = caller.quiet_search(item_name, candidates=caller.contents)
+        item = self.find_carried(item_name)
         if not item:
-            return caller.msg(f"You aren't holding {item_name}.")
-        if is_worn(item):
-            return caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
+            return caller.msg(f"You aren't carrying {item_name}.")
 
         target = caller.quiet_search(target_name, candidates=caller.location.contents)
         if not target:
@@ -283,7 +319,7 @@ class CmdGive(CarryCommand):
             return caller.msg(f"You keep {self.get_display_name(item)} to yourself.")
         if not hasattr(target, "held_items"):
             return caller.msg(f"{self.get_display_name(target)} can't take anything.")
-        if not item.at_pre_give(caller, target):
+        if not item.at_pre_give(caller, target) or not self.ready_in_hand(item):
             return
         if not item.move_to(target, quiet=True, move_type="give"):
             return caller.msg(f"You could not give {self.get_display_name(item)} to {self.get_display_name(target)}.")
@@ -328,11 +364,13 @@ class CmdThrow(CarryCommand):
             if exit_obj:
                 item_name = words[0]
 
-        item = caller.quiet_search(item_name, candidates=caller.held_items.all)
+        item = self.find_carried(item_name) or caller.quiet_search(item_name, candidates=caller.location.contents)
         if not item:
-            return caller.msg(f"You aren't holding {item_name}.")
+            return caller.msg(f"You don't see {item_name}.")
         if caller.held_items.slots_needed(item) > 1:
             return caller.msg(f"{self.get_display_name(item)} is too heavy to throw.")
+        if not self.ready_in_hand(item, allow_floor=True):
+            return
 
         destination = exit_obj.destination if exit_obj else caller.location
         if not item.move_to(destination, quiet=True, move_type="throw"):

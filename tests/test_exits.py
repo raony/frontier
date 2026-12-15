@@ -13,13 +13,13 @@ class TestExitTiredness(EvenniaTest):
     def test_easy_exit_adds_tiredness(self):
         exit_obj = create_object("typeclasses.exits.EasyExit", key="east", location=self.room1, destination=self.room2)
         exit_obj.at_traverse(self.walker, self.room2)
-        self.assertEqual(self.walker.tiredness.value - self.initial_tiredness, 10)
+        self.assertEqual(self.walker.tiredness.value - self.initial_tiredness, 2)
         self.assertEqual(self.walker.location, self.room2)
 
     def test_hard_exit_adds_more_tiredness(self):
         exit_obj = create_object("typeclasses.exits.HardExit", key="up", location=self.room1, destination=self.room2)
         exit_obj.at_traverse(self.walker, self.room2)
-        self.assertEqual(self.walker.tiredness.value - self.initial_tiredness, 30)
+        self.assertEqual(self.walker.tiredness.value - self.initial_tiredness, 6)
 
     def test_free_exit_adds_no_tiredness(self):
         exit_obj = create_object("typeclasses.exits.Exit", key="north", location=self.room1, destination=self.room2)

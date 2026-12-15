@@ -31,7 +31,8 @@ def test_unknown_direction_is_rejected(player, two_rooms):
     assert "not available" in player.send("north")
 
 
-def test_walking_through_exit_makes_player_tired(player, two_rooms):
+def test_walking_through_exit_makes_player_tired(player, admin, two_rooms):
+    admin.py(f"{admin.obj(player.dbref)}.tiredness.value = 6")
     output = player.send("east")
     assert "You feel tired." in output
     assert "Tiredness: tired" in player.send("status")
@@ -60,7 +61,7 @@ def test_carrying_in_hands_tires_more_than_in_a_backpack(player, admin, two_room
     player.send("east")
     in_backpack = tiredness(admin, player) - before
 
-    assert in_hands > in_backpack > 10
+    assert in_hands > in_backpack > 2
 
 
 def test_legless_player_crawls(make_player, admin, two_rooms):
@@ -71,7 +72,7 @@ def test_legless_player_crawls(make_player, admin, two_rooms):
     admin.run(f"@sever {crawler.name} = right leg", expect="loses")
     before = tiredness(admin, crawler)
     assert "Creek" in crawler.send("east")
-    assert tiredness(admin, crawler) - before >= 40
+    assert tiredness(admin, crawler) - before >= 8
     assert f"{crawler.name.capitalize()} crawls in from Room" in watcher.read(quiet=0.5)
 
 
@@ -79,3 +80,21 @@ def test_limbless_player_cannot_move(player, admin, two_rooms):
     for part in ("left leg", "right leg", "left arm", "right arm"):
         admin.run(f"@sever {player.name} = {part}", expect="loses")
     assert "You can't move." in player.send("east")
+
+
+def test_exhaustion_knocks_out_instead_of_killing(make_player, admin, two_rooms):
+    room, _creek = two_rooms
+    walker = make_player(room)
+    watcher = make_player(room)
+    admin.py(f"{admin.obj(walker.dbref)}.tiredness.value = 99")
+    walker.send("east")
+    assert "You are out cold." in walker.send("west")
+    assert "You are out cold." in walker.send("stand")
+    assert "Tiredness: about to collapse" in walker.send("status")
+
+
+def test_resting_players_stand_up_before_walking(player, two_rooms):
+    player.send("rest")
+    assert "You are resting. Stand up first." in player.send("east")
+    player.send("stand")
+    assert "Creek" in player.send("east")

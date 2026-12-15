@@ -16,6 +16,8 @@ class CmdStand(Command):
         if not getattr(caller, "is_resting", False):
             caller.msg("You are already standing.")
             return
+        if getattr(caller, "is_unconscious", False):
+            return caller.msg("You are out cold.")
         caller.stop_resting()
         self.send_room_message(
             "$You() $conj(stand) up.",

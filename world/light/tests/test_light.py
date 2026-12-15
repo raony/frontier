@@ -100,9 +100,14 @@ class TestLightCommands(EvenniaCommandTest):
         candle.light.light()
         self.call(CmdLight(), "torch", "You light torch.")
 
-    def test_must_hold_it(self):
-        self.char1.held_items.remove(self.torch)
-        self.call(CmdLight(), "torch", "You need to hold torch to light it.")
+    def test_takes_it_out_of_a_container_first(self):
+        create_object("typeclasses.light.Tinderbox", key="tinderbox", location=self.room1)
+        sack = create_object("typeclasses.objects.ContainerItem", key="sack", location=self.room1)
+        sack.move_to(self.char1, quiet=True)
+        self.torch.move_to(sack, quiet=True)
+        self.call(CmdLight(), "torch", "You take a torch")
+        self.assertIn(self.torch, self.char1.held_items.all)
+        self.assertTrue(self.torch.light.is_lit)
 
     def test_cannot_light_a_stick(self):
         create_object("typeclasses.objects.Item", key="stick", location=self.room1)

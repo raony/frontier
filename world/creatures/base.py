@@ -59,6 +59,12 @@ class Creature(LivingMixin, BodyMixin, ObjectParent, HolderMixin, WearerMixin, B
         return super().movement_cost(base) / self.stamina
 
     def at_pre_move(self, destination, move_type="move", **kwargs):
+        if move_type == "traverse" and self.is_unconscious:
+            self.msg("You are out cold.")
+            return False
+        if move_type == "traverse" and self.is_resting and self.has_account:
+            self.msg("You are resting. Stand up first.")
+            return False
         mount = self.mount
         if move_type == "traverse" and mount and mount.body.gait == "immobile":
             self.msg(f"{mount.get_display_name(self, command_narration=True)} can't move.")

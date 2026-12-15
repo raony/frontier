@@ -125,4 +125,42 @@ def test_give_hands_an_item_over(make_player, admin, room):
     assert f"You give a stick to {receiver.name}." in giver.send(f"give stick to {receiver.name}")
     assert f"{giver.name.capitalize()} gives a stick to you." in receiver.read(quiet=0.5)
     assert "Right hand: a stick" in receiver.send("inventory")
-    assert "You aren't holding stick." in giver.send(f"give stick to {receiver.name}")
+    assert "You aren't carrying stick." in giver.send(f"give stick to {receiver.name}")
+
+
+def test_drop_takes_the_item_out_of_its_container_first(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    admin.create("typeclasses.objects.Item", "stick", room)
+    player.send("wear backpack")
+    player.send("get stick")
+    player.send("put stick in backpack")
+    dropped = player.send("drop stick")
+    assert "You take a stick ░ out of backpack." in dropped
+    assert "You drop a stick." in dropped
+    assert "stick" in player.send("look")
+
+
+def test_drop_needs_a_free_hand_to_reach_into_a_container(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    for key in ("stick", "stone", "twig"):
+        admin.create("typeclasses.objects.Item", key, room)
+    player.send("wear backpack")
+    player.send("get stick")
+    player.send("put stick in backpack")
+    player.send("get stone")
+    player.send("get twig")
+    assert "Your hands are full." in player.send("drop stick")
+
+
+def test_give_and_throw_reach_into_containers(make_player, admin, room):
+    giver = make_player(room)
+    receiver = make_player(room)
+    admin.create("typeclasses.objects.Trousers", "trousers", room)
+    admin.create("typeclasses.objects.Item", "coin", room)
+    giver.send("wear trousers")
+    giver.send("get coin")
+    giver.send("put coin in trousers")
+    given = giver.send(f"give coin to {receiver.name}")
+    assert "You take a coin ░ out of trousers." in given
+    assert f"You give a coin to {receiver.name}." in given
+    assert "You aren't carrying ghost." in giver.send("drop ghost")

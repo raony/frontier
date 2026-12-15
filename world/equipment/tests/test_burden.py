@@ -53,8 +53,11 @@ class TestBurden(EvenniaTest):
         self.hold("log", 4000)
         self.assertEqual(self.carrier.burden.label, "overloaded")
 
-    def test_holding_tires_while_standing(self):
-        self.hold("rock", 5000)
-        before = self.carrier.tiredness.value
+    def test_holding_weight_slows_recovery_while_standing(self):
+        self.carrier.tiredness.value = 10
         self.carrier.tiredness.tick()
-        self.assertAlmostEqual(self.carrier.tiredness.value - before, 1.5)
+        empty_handed = self.carrier.tiredness.value
+        self.hold("rock", 5000)
+        self.carrier.tiredness.value = 10
+        self.carrier.tiredness.tick()
+        self.assertGreater(self.carrier.tiredness.value, empty_handed)

@@ -22,8 +22,8 @@ class TestRiding(EvenniaTest):
         self.exit.at_traverse(self.rider, self.room2)
         self.assertEqual(self.horse.location, self.room2)
         self.assertEqual(self.horse.rider, self.rider)
-        self.assertAlmostEqual(self.rider.tiredness.value, 30 * 0.2, places=3)
-        self.assertAlmostEqual(self.horse.tiredness.value, 30 * (1 + self.rider.weight.total / 100000) / 4, places=3)
+        self.assertAlmostEqual(self.rider.tiredness.value, 6 * 0.2, places=3)
+        self.assertAlmostEqual(self.horse.tiredness.value, 6 * (1 + self.rider.weight.total / 100000) / 4, places=3)
 
     def test_rider_weighs_on_the_horse(self):
         self.assertEqual(self.horse.burden.rider_weight, self.rider.weight.total)

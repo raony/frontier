@@ -12,6 +12,9 @@ from evennia import AttributeProperty
 
 from .objects import ObjectParent
 
+EASY_COST = 2
+HARD_COST = 6
+
 
 class Exit(ObjectParent, DefaultExit):
     """Base exit connecting two rooms with effort cost on traverse."""
@@ -31,14 +34,10 @@ class Exit(ObjectParent, DefaultExit):
 class EasyExit(Exit):
     """Exit that requires little effort to traverse."""
 
-    def at_object_creation(self):
-        super().at_object_creation()
-        self.tiredness_cost = 10
+    tiredness_cost = AttributeProperty(default=EASY_COST)
 
 
 class HardExit(Exit):
     """Exit that requires a lot of effort to traverse."""
 
-    def at_object_creation(self):
-        super().at_object_creation()
-        self.tiredness_cost = 30
+    tiredness_cost = AttributeProperty(default=HARD_COST)

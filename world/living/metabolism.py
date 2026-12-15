@@ -3,6 +3,9 @@ from evennia.utils.utils import lazy_property
 from evennia.scripts.scripts import DefaultScript
 from world.utils import null_func
 
+GRAMS_PER_THIRST_POINT = 50
+
+
 class MetabolismHandler:
     """One need (hunger, thirst, tiredness) from 0 to 100; at 100 the creature dies.
 
@@ -33,7 +36,7 @@ class MetabolismHandler:
         if self.level > before_level:
             self.notify()
         if value >= 100:
-            self.obj.die()
+            self.at_limit()
 
     @property
     def level(self):
@@ -45,6 +48,10 @@ class MetabolismHandler:
 
     def decrease(self, amount):
         self.value -= amount
+
+    def at_limit(self):
+        """The need reached 100."""
+        self.obj.die()
 
     def tick(self):
         self.increase()
@@ -81,18 +88,35 @@ class ThirstManager(MetabolismHandler):
         super().__init__(obj, "thirst")
 
 class TirednessManager(MetabolismHandler):
+    """Grows with effort; standing still recovers slowly, resting faster.
+
+    At 100 the creature does not die: it collapses unconscious and sleeps
+    until it has recovered to WAKE_BELOW.
+    """
+
     messages = ("", "You feel tired.", "You are exhausted.", "You're about to collapse.")
     labels = ("rested", "tired", "exhausted", "about to collapse")
+    idle_recovery = 0.5
+    WAKE_BELOW = 50
 
     def __init__(self, obj):
         super().__init__(obj, "tiredness")
 
+    def at_limit(self):
+        self.obj.collapse_from_exhaustion()
+
     def tick(self):
+        effort = getattr(self.obj, "idle_effort", 0.0)
         if self.obj.is_resting:
-            recovery = 1 + self.value / 20
-            self.decrease(recovery)
+            self.decrease(2 + self.value / 10)
+            if self.obj.is_unconscious and self.value < self.WAKE_BELOW:
+                self.obj.wake_up()
+        elif self.obj.attributes.get("moved_since_tick", default=False, category="metabolism"):
+            self.increase(1.0 + effort)
         else:
-            self.increase(1.0 + getattr(self.obj, "idle_effort", 0.0))
+            self.value += effort - self.idle_recovery
+        self.obj.attributes.add("moved_since_tick", False, category="metabolism")
+
 
 class MetabolismMixin:
     """Mixin for managing metabolism of a living object."""
@@ -120,6 +144,27 @@ class MetabolismMixin:
         return self.tags.has("resting", category="living_state")
 
     @property
+    def is_unconscious(self) -> bool:
+        return self.tags.has("unconscious", category="living_state")
+
+    def collapse_from_exhaustion(self):
+        if self.is_unconscious:
+            return
+        self.tags.add("unconscious", category="living_state")
+        self.start_resting()
+        if self.location:
+            self.location.msg_contents("$You() $conj(collapse) from exhaustion and $conj(fall) asleep.", from_obj=self)
+
+    def wake_up(self):
+        self.tags.remove("unconscious", category="living_state")
+        self.msg("You wake up, still tired.")
+
+    def at_post_move(self, source_location, move_type="move", **kwargs):
+        super().at_post_move(source_location, move_type=move_type, **kwargs)
+        if move_type == "traverse":
+            self.attributes.add("moved_since_tick", True, category="metabolism")
+
+    @property
     def metabolism_interval(self) -> int:
         return int(600 / self.metabolism)
 
@@ -132,6 +177,7 @@ class MetabolismMixin:
     def reset_survival_stats(self):
         for handler in self.metabolism_handlers:
             handler.reset()
+        self.tags.remove("unconscious", category="living_state")
         self.stop_resting()
 
     def start_metabolism_script(self) -> None:
@@ -172,7 +218,7 @@ class MetabolismMixin:
         self.hunger.decrease(calories)
 
     def drink(self, liquid):
-        hydration = liquid.weight.value / 50
+        hydration = liquid.weight.value / GRAMS_PER_THIRST_POINT
         liquid.delete()
         self.thirst.decrease(hydration)
 

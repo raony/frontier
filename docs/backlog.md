@@ -7,5 +7,3 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - A temperature system (weather, night cold, clothing warmth), then campfire warmth and
   cooking on top of it.
 
-## Design questions for the owner
-- Tiredness balance: a HardExit costs 30 and death is at 100 (four hard moves).

@@ -1,5 +1,7 @@
 from commands.command import Command
+from world.living.metabolism import GRAMS_PER_THIRST_POINT
 from world.physical.liquid import Liquid, LiquidContainer
+from world.utils import Possessive
 
 
 class CmdDrink(Command):
@@ -36,14 +38,21 @@ class CmdDrink(Command):
         if not getattr(liquid, 'potable', True):
             return caller.msg(f"{self.get_display_name(liquid)} is not safe to drink.")
 
-        hydration_amount = min(liquid.weight.value, 200)
-        if hydration_amount <= 0:
-            return caller.msg(f"There's no {self.get_display_name(liquid)} left to drink.")
+        if caller.thirst.value <= 0:
+            return caller.msg("You aren't thirsty.")
+        if liquid.weight.value <= 0:
+            return caller.msg(f"There's no {liquid.type} left to drink.")
 
-        caller.drink(liquid.drain(hydration_amount))
+        needed = caller.thirst.value * GRAMS_PER_THIRST_POINT
+        ran_out = liquid.weight.value <= needed
+        caller.drink(liquid.drain(min(liquid.weight.value, needed)))
 
+        if ran_out and obj != liquid:
+            message = "$You() $conj(drink) $obj(container) dry."
+        else:
+            message = "$You() $conj(drink) from $obj(container) until $obj(own) thirst is quenched."
         self.send_room_message(
-            "$You() $conj(drink) from $obj(container).",
-            mapping={"container": obj},
-            sound="You hear drinking sounds."
+            message,
+            mapping={"container": obj, "own": Possessive(caller)},
+            sound="You hear drinking sounds.",
         )

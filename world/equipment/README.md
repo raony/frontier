@@ -17,6 +17,8 @@ Holding and wearing, both derived from the creature's body (`world/body`).
 - Containers carry the rest: `put <item> in <container>` (alias `store`, no container =
   first carried container with room), `get <item> from <container>`. Wearable containers:
   `Backpack` (back), `BeltPouch` (waist), `Trousers` (legs, pockets).
-- `drop` acts on hands (take worn items off first); `unequip` needs a free hand.
+- `drop`, `give`, `throw` and `light` work on anything carried: they take the item out of
+  its container first (`CarryCommand.ready_in_hand`), which needs a free hand. Worn items
+  must be taken off first; `unequip` needs a free hand.
 - Commands (`commands/`): `get`, `drop`, `put`, `inventory`, `hold[/left|right|main|off|both]`,
   `equip`/`wear`, `unequip`/`remove`, in `EquipmentCmdSet`.

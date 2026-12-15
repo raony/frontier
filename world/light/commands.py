@@ -5,6 +5,7 @@ import re
 from evennia import CmdSet, create_object
 
 from commands.command import Command
+from world.equipment.commands.carry import CarryCommand
 from world.light.levels import emitted
 
 
@@ -24,7 +25,7 @@ def has_fire(caller) -> bool:
     )
 
 
-class CmdLight(Command):
+class CmdLight(CarryCommand):
     """Light a torch, candle or other light source you hold.
 
     Usage:
@@ -47,14 +48,14 @@ class CmdLight(Command):
             return caller.msg(f"You don't see {self.args.strip()}.")
         if not hasattr(item, "light"):
             return caller.msg(f"You can't light {self.get_display_name(item)}.")
-        if caller.held_items.is_holdable(item) and item not in caller.held_items.all:
-            return caller.msg(f"You need to hold {self.get_display_name(item)} to light it.")
         if item.light.is_lit:
             return caller.msg(f"{self.get_display_name(item)} is already lit.")
         if item.light.fuel <= 0:
             return caller.msg(f"{self.get_display_name(item)} is burnt out.")
         if not has_fire(caller):
             return caller.msg("You have nothing to light it with.")
+        if caller.held_items.is_holdable(item) and not self.ready_in_hand(item, allow_floor=True):
+            return
 
         item.light.light()
         self.send_room_message("$You() $conj(light) $obj(item).", mapping={"item": item})
