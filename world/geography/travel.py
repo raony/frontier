@@ -1,10 +1,9 @@
 """Journeys: travelling across the land, area by area, in game time.
 
-A journey moves its traveller one area (about a mile) per leg through the
-same exits anyone could walk, so effort, followers, mounts and body heat all
-work as usual. Each leg takes game time: WALKING_MINUTES per mile, slowed by
-the land (`Biome.pace`) and the traveller's gait, quicker on a horse or along
-a way the traveller already knows.
+A journey is a series of walks: each leg goes through the exit into the next
+area exactly as typing its direction would, so the time and effort of the leg
+come from the exit (`AreaExit`) and followers, mounts and body heat all work as
+usual.
 
 Three kinds of journey:
 - heading: keep a compass bearing until the land changes (plains to mountains);
@@ -16,34 +15,18 @@ from __future__ import annotations
 
 from evennia import AttributeProperty, search_object
 
-from world.actions import Action, ActionFailed
+from world.actions import ActionFailed, Walk
 
 from .lattice import ABBREVIATIONS, COMPASS, Hex, bearing, cell_position, next_cell_along, region_center, region_position
-from .memory import known_routes
+from .biomes import get_biome
 from .places import Area, connect, ensure_area, way_to
 from .worldmap import cell_biome, region_biome
 
-WALKING_MINUTES = 20
-RIDING_FACTOR = 0.75
-KNOWN_WAY_FACTOR = 0.8
 SEARCH_RADIUS = 4
 
 
 class Blocked(ActionFailed):
     """The journey can't go on; the message says why."""
-
-
-def leg_seconds(traveller, destination, known: bool) -> float:
-    """Game seconds to walk (or ride) into `destination`."""
-    minutes = WALKING_MINUTES * destination.biome.pace
-    body = getattr(traveller, "body", None)
-    if body is not None:
-        minutes *= body.movement_factor
-    if getattr(traveller, "mount", None):
-        minutes *= RIDING_FACTOR
-    if known:
-        minutes *= KNOWN_WAY_FACTOR
-    return minutes * 60
 
 
 def nearest_region_of(biome, around: Hex) -> Hex | None:
@@ -114,8 +97,8 @@ class Journey:
         return None
 
 
-class Travel(Action):
-    """A journey: one area (about a mile) per step."""
+class Travel(Walk):
+    """A journey: a walk through one area after another (about a mile each)."""
 
     noun = "travelling"
     mode = AttributeProperty(default="heading")
@@ -125,37 +108,35 @@ class Travel(Action):
     start_biome = AttributeProperty(default=None)
     target_biome = AttributeProperty(default=None)
     target_region = AttributeProperty(default=None)
+    target_name = AttributeProperty(default="")
     path = AttributeProperty(default=list)
-    next_id = AttributeProperty(default=None)
+
+    def progress_label(self) -> str:
+        if self.mode == "heading":
+            return f"Travelling {self.direction}"
+        if self.mode == "biome":
+            return f"Travelling toward {get_biome(self.target_biome).plural}"
+        return f"Travelling to {self.target_name}" if self.target_name else "Travelling"
 
     def plan_leg(self) -> float:
-        """Pick the next area; return the game seconds it takes to get there. Raises Blocked."""
-        traveller = self.actor
-        current = traveller.location
+        """Pick the way into the next area; return the game seconds it takes. Raises Blocked."""
+        current = self.actor.location
         area = Journey(self).next_area(current)
-        self.next_id = area.id
-        known = area.id in known_routes(traveller).get(current.id, [])
-        return leg_seconds(traveller, area, known)
+        self.exit_id = connect(current, area).id
+        return super().at_begin()
 
     def at_begin(self) -> float:
         if not isinstance(self.actor.location, Area):
             raise Blocked("You need to be out in the open to travel.")
         return self.plan_leg()
 
-    def at_step(self) -> float | None:
-        traveller = self.actor
-        found = search_object(f"#{self.next_id}")
-        if not found:
-            raise Blocked("You lose your way.")
-        area = found[0]
-        self.traverse(connect(traveller.location, area), area)
-        if traveller.location != area:
-            raise Blocked("You can't go on.")
+    def at_arrival(self) -> float | None:
+        area = self.actor.location
         if self.mode == "path":
             self.path = list(self.path)[1:]
         message = Journey(self).arrived(area)
         if message:
-            traveller.msg(message)
+            self.actor.msg(message)
             return None
         return self.plan_leg()
 

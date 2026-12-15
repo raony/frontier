@@ -20,6 +20,7 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   the tiredness and speed models decide how far someone gets; the player chooses to push
   on or rest.
 - Compensate the ~15% longer east/west zigzag in leg time.
+- Wandering animals and followers still cross timed exits at once.
 - Paces later: slow (less tiring, notices more) and forced (faster, much more tiring).
 - Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
   come back); to be revisited.

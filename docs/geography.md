@@ -45,11 +45,15 @@ cell so results are stable. A local LLM will replace it behind the same `draft(c
 
 ## Travel
 
-`travel` moves a traveller one area per leg through ordinary exits, so effort, followers,
-mounts, body heat and needs all apply. A leg takes `20 game minutes x biome pace` (a mile
-of plains is ~3.3 real minutes at the 6x clock), slowed by gait, x0.75 riding, x0.8 along a
-known way. A journey is a `Travel` action (`docs/actions.md`), one step per mile; moving
-any other way, resting, passing out or starting another action ends it.
+Time and effort live in the move, not in `travel`. An `AreaExit` (the mile between two
+neighbouring areas) has the `tiredness_cost` and `travel_minutes` of the land it leads
+into (`20 game minutes x biome pace`; a mile of plains is ~3.3 real minutes at the 6x
+clock). `travel_seconds(mover)` adjusts that for gait (limping, crawling), x0.75 riding,
+x0.8 along a way the mover already knows. Typing a direction there starts a `Walk`
+action (`docs/actions.md`) that moves you when the time is up; a journey (`Travel`) is a
+series of those walks. Moving any other way, resting, passing out or starting another
+action ends it. Exits with no `travel_minutes` (into a cave, old hand-built rooms) are
+crossed at once.
 
 - `travel <direction>`: keep the compass bearing until the land changes biome.
 - `travel <land>` (`mountains`, `forest`, `coast`...): make for the nearest region of it.

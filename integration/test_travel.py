@@ -55,3 +55,14 @@ def test_a_mile_takes_minutes_at_normal_speed(traveller, admin):
     time.sleep(3)
     assert "Lone oak on a low rise" in traveller.send("look")
     assert "You are travelling north." in traveller.send("travel")
+
+
+def test_stepping_between_areas_takes_time_and_shows_progress(traveller, admin):
+    traveller.send("travel north")
+    traveller.read(expect="you have reached the mountains", timeout=30)
+    admin.py("import world.actions.action as t; t.TIME_SCALE = 0.03")
+    assert "You head off south." in traveller.send("south")
+    walking = traveller.read(expect=r"Walking south \.*X", timeout=15)
+    assert "Walking south" in walking
+    traveller.read(expect="Exits:", timeout=30)
+    assert "You aren't doing anything." in traveller.send("stop")

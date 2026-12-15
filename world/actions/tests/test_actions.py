@@ -2,9 +2,11 @@ from unittest.mock import patch
 
 from django.conf import settings
 from evennia import AttributeProperty, create_object
+from evennia.commands.cmdhandler import _CMDSET_MERGE_CACHE
 from evennia.utils.test_resources import EvenniaTest
 
-from world.actions import Action, ActionFailed, real_seconds
+from world.actions import Action, ActionFailed, Walk, real_seconds
+from world.actions.action import BAR_WIDTH
 
 
 class Count(Action):
@@ -25,9 +27,14 @@ class Count(Action):
 
 
 class TestActions(EvenniaTest):
+    """The command merge cache matches exits by database id, which tests reuse, so
+    each test starts with it empty."""
+
+    exit_typeclass = "typeclasses.exits.Exit"
     def setUp(self):
         super().setUp()
         self.person = create_object("world.living.people.Person", key="counter", location=self.room1)
+        _CMDSET_MERGE_CACHE.clear()
 
     def test_real_seconds_follow_the_game_clock(self):
         self.assertEqual(real_seconds(600), round(600 / settings.TIME_FACTOR))
@@ -36,17 +43,36 @@ class TestActions(EvenniaTest):
     def test_steps_until_done(self):
         action = self.person.actions.start(Count, goal=2)
         self.assertTrue(action.persistent)
-        self.assertEqual(action.interval, real_seconds(60))
-        action.at_repeat()
+        action.finish_step()
+        self.assertEqual(action.reached, 1)
         self.assertEqual(self.person.actions.current, action)
-        action.at_repeat()
+        action.finish_step()
         self.assertIsNone(self.person.actions.current)
 
-    def test_each_step_waits_its_whole_interval(self):
+    def test_each_step_waits_its_whole_time_in_ticks(self):
         action = self.person.actions.start(Count, goal=2)
-        self.assertAlmostEqual(action.time_until_next_repeat(), real_seconds(60), delta=1)
+        self.assertEqual(action.step_ticks, real_seconds(60))
+        self.assertAlmostEqual(action.time_until_next_repeat(), 1, delta=1)
         action.at_repeat()
-        self.assertAlmostEqual(action.time_until_next_repeat(), real_seconds(60), delta=1)
+        self.assertEqual(action.reached, 0)
+        action.finish_step()
+        self.assertEqual(action.reached, 1)
+
+    def test_long_steps_tick_the_bar_at_most_bar_width_times(self):
+        action = self.person.actions.start(Count, goal=1)
+        action.wait(3600)
+        self.assertEqual(action.step_ticks, BAR_WIDTH)
+        self.assertEqual(action.interval, round(real_seconds(3600) / BAR_WIDTH))
+        self.assertAlmostEqual(action.time_until_next_repeat(), action.interval, delta=1)
+
+    def test_progress_prompt(self):
+        action = self.person.actions.start(Count, goal=1)
+        action.wait(3600)
+        self.assertEqual(action.progress_bar(), "X" + "." * (BAR_WIDTH - 1))
+        with patch.object(self.person, "msg") as msg:
+            for _ in range(BAR_WIDTH // 2):
+                action.at_repeat()
+        self.assertEqual(msg.call_args.kwargs["prompt"], "Counting " + "." * 6 + "X" + "." * 5)
 
     def test_failing_to_begin_leaves_nothing(self):
         with self.assertRaises(ActionFailed):
@@ -85,6 +111,33 @@ class TestActions(EvenniaTest):
             self.person.die()
         self.assertFalse(self.person.actions.busy)
         self.assertFalse(any("stop" in str(call.args[0]) for call in narrate.call_args_list))
+
+    def test_walking_through_a_slow_exit_takes_time(self):
+        self.exit.travel_minutes = 30
+        self.person.execute_cmd("out")
+        walk = self.person.actions.current
+        self.assertIsInstance(walk, Walk)
+        self.assertEqual(self.person.location, self.room1)
+        self.assertEqual(walk.progress_label(), "Walking out")
+        walk.finish_step()
+        self.assertEqual(self.person.location, self.room2)
+        self.assertFalse(self.person.actions.busy)
+
+    def test_quick_exits_are_crossed_at_once(self):
+        self.person.execute_cmd("out")
+        self.assertEqual(self.person.location, self.room2)
+        self.assertFalse(self.person.actions.busy)
+
+    def test_walking_stands_you_up_and_out_cold_you_cannot(self):
+        self.exit.travel_minutes = 30
+        self.person.start_resting()
+        self.person.execute_cmd("out")
+        self.assertFalse(self.person.is_resting)
+        self.assertTrue(self.person.actions.busy)
+        self.person.actions.interrupt()
+        self.person.tags.add("unconscious", category="living_state")
+        self.person.execute_cmd("out")
+        self.assertFalse(self.person.actions.busy)
 
     def test_a_step_is_skipped_if_the_actor_was_moved_away(self):
         action = self.person.actions.start(Count)

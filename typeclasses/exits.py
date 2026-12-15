@@ -7,8 +7,10 @@ for allowing Characters to traverse the exit to its destination.
 
 """
 
-from evennia.objects.objects import DefaultExit
 from evennia import AttributeProperty
+from evennia.objects.objects import DefaultExit, ExitCommand
+
+from world.actions import ActionFailed, Walk
 
 from .objects import ObjectParent
 
@@ -16,10 +18,41 @@ EASY_COST = 2
 HARD_COST = 6
 
 
-class Exit(ObjectParent, DefaultExit):
-    """Base exit connecting two rooms with effort cost on traverse."""
+class TimedExitCommand(ExitCommand):
+    """Going through an exit that takes time starts walking; others are crossed at once."""
 
+    def func(self):
+        caller = self.caller
+        exit_obj = self.obj
+        actions = getattr(caller, "actions", None)
+        if actions is None or not exit_obj.travel_seconds(caller) or not exit_obj.access(caller, "traverse"):
+            return super().func()
+        try:
+            actions.start(Walk, exit_id=exit_obj.id)
+        except ActionFailed as failed:
+            return caller.msg(str(failed))
+        verb = "$conj(ride)" if getattr(caller, "mount", None) else "$conj(head)"
+        caller.location.msg_contents(f"$You() {verb} off {exit_obj.key}.", from_obj=caller)
+
+
+class Exit(ObjectParent, DefaultExit):
+    """Base exit connecting two rooms, with the effort and time it takes to cross.
+
+    `tiredness_cost` is the effort; `travel_seconds(mover)` the game time. Exits that
+    take no time (doors, the way into a cave) are crossed at once; the others start a
+    Walk action that moves the mover when the time is up.
+    """
+
+    exit_command = TimedExitCommand
     tiredness_cost = AttributeProperty(default=0)
+    travel_minutes = AttributeProperty(default=0)
+
+    def travel_seconds(self, mover) -> float:
+        """Game seconds `mover` takes to cross: `travel_minutes`, at the mover's pace."""
+        minutes = self.travel_minutes or 0
+        if minutes and hasattr(mover, "movement_time"):
+            minutes = mover.movement_time(minutes)
+        return minutes * 60
 
     def at_post_traverse(self, traversing_object, source_location, **kwargs):
         """Tire the traveller by `tiredness_cost`, scaled by what it carries."""

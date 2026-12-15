@@ -15,6 +15,13 @@ crafting and cooking. They all go through `world.actions`.
   - Foraging takes one step. A journey takes one step per mile.
 - Durations are game seconds. `real_seconds()` converts them with `TIME_FACTOR`.
   `world.actions.action.TIME_SCALE` speeds every action up in tests.
+- A step is split into up to `BAR_WIDTH` (12) ticks. Each tick sends the actor a
+  progress prompt such as `Travelling north ....X.......`. Prompts are sent without a
+  line end, so clients that keep the prompt in place (Mudlet, the Evennia webclient)
+  show the X moving. `finish_step()` runs the remaining ticks at once (for tests).
+- `Walk` crosses one exit that takes time (`Exit.travel_seconds(mover)`; base exits
+  take `travel_minutes`, 0 by default). The exit command starts it; `Travel` is a
+  series of walks.
 - `creature.actions` is the `ActionHandler`:
   - `start(ActionClass, **attributes)` begins an action, interrupting the current one;
   - `current` and `busy` report what the creature is doing;
@@ -35,6 +42,8 @@ crafting and cooking. They all go through `world.actions`.
 ## Commands
 
 - `stop` / `halt`: give up the current action.
+- An exit that takes time: "You head off north." then the progress prompt, then the
+  move.
 
 ## Adding an action
 

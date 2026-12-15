@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from evennia import create_object, search_object
 from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
 
@@ -7,7 +9,7 @@ from world.actions.commands import CmdStop
 from world.geography.commands import CmdTravel
 from world.geography.generator import build_context, GENERATOR
 from world.geography.lattice import Hex, region_center, region_of
-from world.geography.memory import known_path, knows
+from world.geography.memory import known_path, knows, remember_route
 from world.geography.places import Area, LocalPlace, area_at, connect, ensure_area
 from world.geography.worldmap import seed_starter_map
 from typeclasses.rooms import ExternalRoom
@@ -23,8 +25,7 @@ class GeographyTestCase(EvenniaTest):
         self.person = create_object("world.living.people.Person", key="walker", location=self.start)
 
     def leg(self):
-        script = travel.current_journey(self.person)
-        script.at_repeat()
+        travel.current_journey(self.person).finish_step()
         return travel.current_journey(self.person)
 
 
@@ -78,9 +79,9 @@ class TestTravel(GeographyTestCase):
     def test_heading_north_goes_until_the_land_changes(self):
         journey = travel.begin(self.person, mode="heading", heading=0.0, direction="north",
                                start_cell=self.start.cell_key, start_biome="plains")
-        first = search_object(f"#{journey.next_id}")[0]
+        first = journey.exit.destination
         self.assertEqual(region_of(first.cell), region_of(START))
-        self.assertEqual(journey.interval, real_seconds(travel.leg_seconds(self.person, first, known=False)))
+        self.assertAlmostEqual(journey.interval * journey.step_ticks, real_seconds(20 * 60), delta=journey.step_ticks)
         while self.leg():
             pass
         self.assertEqual(self.person.location.biome_key, "mountains")
@@ -110,10 +111,32 @@ class TestTravel(GeographyTestCase):
 
     def test_legs_take_game_time_by_terrain(self):
         north = ensure_area(START + Hex(0, -1))
-        mountain = ensure_area(region_center(Hex(0, -1)))
-        self.assertAlmostEqual(travel.leg_seconds(self.person, north, known=False), 20 * 60)
-        self.assertAlmostEqual(travel.leg_seconds(self.person, mountain, known=False), 50 * 60)
-        self.assertAlmostEqual(travel.leg_seconds(self.person, north, known=True), 16 * 60)
+        mountain_cell = region_center(Hex(0, -1))
+        mountain = ensure_area(mountain_cell)
+        below = ensure_area(mountain_cell + Hex(0, 1))
+        to_north = connect(self.start, north)
+        self.assertAlmostEqual(to_north.travel_seconds(self.person), 20 * 60)
+        self.assertAlmostEqual(connect(below, mountain).travel_seconds(self.person), 50 * 60)
+        remember_route(self.person, self.start, north)
+        self.assertAlmostEqual(to_north.travel_seconds(self.person), 16 * 60)
+
+    def test_riding_is_quicker(self):
+        north = ensure_area(START + Hex(0, -1))
+        horse = create_object("world.creatures.animals.Horse", key="horse", location=self.start)
+        self.person.start_riding(horse)
+        self.assertAlmostEqual(connect(self.start, north).travel_seconds(self.person), 15 * 60)
+
+    def test_progress_bar_moves_along_the_leg(self):
+        journey = travel.begin(self.person, mode="heading", heading=0.0, direction="north",
+                               start_cell=self.start.cell_key, start_biome="plains")
+        self.assertEqual(journey.progress_bar(), "X" + "." * 11)
+        with patch.object(self.person, "msg") as msg:
+            journey.at_repeat()
+        self.assertEqual(journey.tick, 1)
+        prompt = msg.call_args.kwargs["prompt"]
+        self.assertTrue(prompt.startswith("Travelling north ."))
+        self.assertIn("X", prompt)
+        self.assertEqual(self.person.location, self.start)
 
     def test_walking_elsewhere_ends_the_journey(self):
         travel.begin(self.person, mode="heading", heading=0.0, direction="north",

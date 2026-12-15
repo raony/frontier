@@ -10,6 +10,10 @@ one step per mile.
 Starting another action, walking off on your own, lying down to rest, passing
 out or dying interrupts the current one. Durations are in game seconds and
 follow the game clock (TIME_FACTOR); TIME_SCALE speeds everything up in tests.
+
+While a step is under way the script ticks up to BAR_WIDTH times and sends the
+actor a progress bar as their prompt (`....X.......`), so clients that keep the
+prompt in place show it moving.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ from world.utils import null_func
 
 ACTION_KEY = "action"
 TIME_SCALE = 1.0
+BAR_WIDTH = 12
 
 
 class ActionFailed(Exception):
@@ -39,6 +44,8 @@ class Action(DefaultScript):
     noun = "what you are doing"
     strenuous = True
     location_id = AttributeProperty(default=None)
+    step_ticks = AttributeProperty(default=1)
+    tick = AttributeProperty(default=0)
 
     def at_script_creation(self):
         self.key = ACTION_KEY
@@ -62,12 +69,27 @@ class Action(DefaultScript):
     def at_interrupt(self) -> None:
         """Called when the action is cut short."""
 
+    def progress_label(self) -> str:
+        """What the progress prompt says the actor is doing."""
+        return self.noun.capitalize()
+
+    def progress_bar(self) -> str:
+        position = round(self.tick / self.step_ticks * (BAR_WIDTH - 1)) if self.step_ticks else 0
+        return "." * position + "X" + "." * (BAR_WIDTH - 1 - position)
+
+    def show_progress(self) -> None:
+        self.actor.msg(prompt=f"{self.progress_label()} {self.progress_bar()}")
+
     def wait(self, game_seconds: float) -> None:
+        """Take `game_seconds` until the next step, ticking the progress bar on the way."""
         location = self.actor.location
         self.location_id = location.id if location else None
-        seconds = real_seconds(game_seconds)
+        total = real_seconds(game_seconds)
+        self.step_ticks = max(1, min(BAR_WIDTH, total))
+        self.tick = 0
+        interval = max(1, round(total / self.step_ticks))
         self.stop()
-        self.start(interval=seconds, start_delay=seconds, repeats=0)
+        self.start(interval=interval, start_delay=interval, repeats=0)
 
     def can_go_on(self) -> bool:
         actor = self.actor
@@ -76,9 +98,19 @@ class Action(DefaultScript):
             return False
         return not any(getattr(actor, state, False) for state in ("is_dead", "is_unconscious", "is_resting"))
 
+    def finish_step(self) -> None:
+        """Run the remaining ticks of the current step at once (tests, builders)."""
+        for _ in range(self.step_ticks - self.tick):
+            if self.pk is None:
+                return
+            self.at_repeat()
+
     def at_repeat(self):
         if not self.can_go_on():
             return self.interrupt()
+        self.tick += 1
+        if self.tick < self.step_ticks:
+            return self.show_progress()
         try:
             seconds = self.at_step()
         except ActionFailed as failed:

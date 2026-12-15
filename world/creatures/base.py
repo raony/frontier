@@ -13,6 +13,7 @@ from world.temperature import ThermalMixin
 from world.utils import DisplayNameWrapper
 
 RIDING_EFFORT = 0.2
+RIDING_PACE = 0.75
 GAIT_VERBS = {"walk": "walks", "limp": "limps", "crawl": "crawls"}
 
 
@@ -72,6 +73,14 @@ class Creature(
         if self.mount:
             return base * RIDING_EFFORT
         return super().movement_cost(base) * self.health.movement_factor / self.stamina
+
+    def movement_time(self, minutes: float) -> float:
+        """How long a crossing that takes `minutes` at a walk takes this creature: slower
+        when limping or crawling, quicker on horseback."""
+        mount = self.mount
+        if mount:
+            return mount.movement_time(minutes) * RIDING_PACE
+        return minutes * self.body.movement_factor
 
     def at_pre_move(self, destination, move_type="move", **kwargs):
         if move_type == "traverse" and self.is_unconscious:

@@ -10,7 +10,7 @@ from typeclasses.rooms import ExternalRoom, Room
 from .biomes import get_biome
 from .generator import GENERATOR, build_context
 from .lattice import ABBREVIATIONS, Hex, step_name
-from .memory import remember_route
+from .memory import known_routes, remember_route
 
 CELL = "cell"
 GEOGRAPHY = "geography"
@@ -57,8 +57,19 @@ class OutdoorLocalPlace(LocalPlace, ExternalRoom):
     """A local place under the open sky: lit by the sun."""
 
 
+WALKING_MINUTES = 20
+KNOWN_WAY_FACTOR = 0.8
+
+
 class AreaExit(Exit):
-    """A way between neighbouring areas; costs the effort of the land it leads into."""
+    """A mile's way between neighbouring areas: the effort and time of the land it leads
+    into, a little quicker for someone who has walked it before."""
+
+    def travel_seconds(self, mover) -> float:
+        seconds = super().travel_seconds(mover)
+        if self.destination.id in known_routes(mover).get(self.location.id, []):
+            seconds *= KNOWN_WAY_FACTOR
+        return seconds
 
 
 def area_at(cell: Hex) -> Area | None:
@@ -109,9 +120,11 @@ def connect(origin: Area, destination: Area) -> Exit:
     back = step_name(destination.cell, origin.cell)
     exit_obj = create_object(AreaExit, key=there, aliases=[SHORT[there]], location=origin, destination=destination)
     exit_obj.tiredness_cost = destination.biome.effort
+    exit_obj.travel_minutes = WALKING_MINUTES * destination.biome.pace
     if not way_to(destination, origin):
         back_exit = create_object(AreaExit, key=back, aliases=[SHORT[back]], location=destination, destination=origin)
         back_exit.tiredness_cost = origin.biome.effort
+        back_exit.travel_minutes = WALKING_MINUTES * origin.biome.pace
     return exit_obj
 
 

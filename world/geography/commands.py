@@ -85,7 +85,7 @@ class CmdTravel(Command):
         if not paths:
             return caller.msg("You don't remember a way there from here.")
         path, area = min(paths, key=lambda item: len(item[0]))
-        self.start(f"$You() $conj(set) off toward {area.key}.", mode="path", path=path)
+        self.start(f"$You() $conj(set) off toward {area.key}.", mode="path", path=path, target_name=area.key)
 
     def start(self, announcement, **plan):
         caller = self.caller
