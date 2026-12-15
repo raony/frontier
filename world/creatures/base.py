@@ -62,9 +62,10 @@ class Creature(LivingMixin, BodyMixin, ObjectParent, HolderMixin, WearerMixin, B
         if move_type == "traverse" and self.is_unconscious:
             self.msg("You are out cold.")
             return False
-        if move_type == "traverse" and self.is_resting and self.has_account:
-            self.msg("You are resting. Stand up first.")
-            return False
+        if move_type == "traverse" and self.is_resting:
+            self.stop_resting()
+            if self.location:
+                self.location.msg_contents("$You() $conj(stand) up.", from_obj=self)
         mount = self.mount
         if move_type == "traverse" and mount and mount.body.gait == "immobile":
             self.msg(f"{mount.get_display_name(self, command_narration=True)} can't move.")

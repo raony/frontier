@@ -293,3 +293,8 @@ class TestExhaustion(EvenniaTest):
     def test_unconscious_cannot_walk(self):
         self.person.tiredness.value = 100
         self.assertFalse(self.person.move_to(self.room2, move_type="traverse"))
+
+    def test_walking_while_resting_stands_up_first(self):
+        self.person.start_resting()
+        self.assertTrue(self.person.move_to(self.room2, move_type="traverse"))
+        self.assertFalse(self.person.is_resting)

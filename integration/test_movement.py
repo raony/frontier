@@ -93,8 +93,8 @@ def test_exhaustion_knocks_out_instead_of_killing(make_player, admin, two_rooms)
     assert "Tiredness: about to collapse" in walker.send("status")
 
 
-def test_resting_players_stand_up_before_walking(player, two_rooms):
+def test_resting_players_stand_up_to_walk(player, two_rooms):
     player.send("rest")
-    assert "You are resting. Stand up first." in player.send("east")
-    player.send("stand")
-    assert "Creek" in player.send("east")
+    walked = player.send("east")
+    assert walked.index("You stand up.") < walked.index("Creek")
+    assert "You are already standing." in player.send("stand")
