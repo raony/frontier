@@ -62,7 +62,7 @@ class AnimalBehaviourMixin:
         if getattr(self, "is_dead", False) or self.is_minded or not self.location:
             return False
         if proximity.spot_of(self) is not None:
-            proximity.withdraw(self)
+            proximity.step_away(self)
             self.location.msg_contents("$You() $conj(wander) off.", from_obj=self)
             return True
         exits = [exit_obj for exit_obj in self.location.exits if exit_obj.access(self, "traverse")]

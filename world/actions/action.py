@@ -69,6 +69,10 @@ class Action(DefaultScript):
     def at_interrupt(self) -> None:
         """Called when the action is cut short."""
 
+    def keeps_in_sight(self) -> tuple:
+        """Ids of things the actor still keeps an eye on while busy with this."""
+        return ()
+
     def progress_label(self) -> str:
         """What the progress prompt says the actor is doing."""
         return self.noun.capitalize()
@@ -167,6 +171,7 @@ class ActionHandler:
         except ActionFailed:
             action.delete()
             raise
+        getattr(self.obj, "at_action_start", null_func)(action)
         action.wait(seconds)
         return action
 

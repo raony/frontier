@@ -41,10 +41,12 @@ class Area(ExternalRoom):
         if isinstance(source_location, Area) and source_location != self:
             remember_route(obj, source_location, self)
         proximity.arrive(obj)
-        if move_type == "drop" and source_location is not None:
+        if move_type in ("drop", "throw") and source_location is not None:
             dropper = proximity.on_the_ground(source_location)
-            if dropper.location == self:
+            if dropper.location == self and move_type == "drop":
                 proximity.join([obj], dropper)
+            elif dropper.location == self:
+                proximity.watch(dropper, obj)
 
     def at_object_leave(self, obj, destination, **kwargs):
         super().at_object_leave(obj, destination, **kwargs)
@@ -59,11 +61,8 @@ class Area(ExternalRoom):
     def get_display_characters(self, looker, **kwargs):
         """Who is here with you, then what you make out farther off, grouped by who is together."""
         creatures = self.filter_visible(self.contents_get(content_type="character"), looker, **kwargs)
-        large = [
-            obj
-            for obj in self.filter_visible(self.contents_get(content_type="object"), looker, **kwargs)
-            if getattr(obj, "conspicuous", True)
-        ]
+        things = self.filter_visible(self.contents_get(content_type="object"), looker, **kwargs)
+        large = [obj for obj in things if not proximity.together(looker, obj)]
         near = [obj for obj in creatures if proximity.together(looker, obj)]
         groups: dict[str, list] = {}
         alone = []

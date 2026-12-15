@@ -187,23 +187,23 @@ class CmdApproach(Command):
         self.send_room_message("$You() $conj(head) toward $you(target).", mapping={"target": target})
 
 
-class CmdWithdraw(Command):
-    """Move off on your own, away from whoever and whatever you are by.
+class CmdStepAway(Command):
+    """Step away from whoever and whatever you are by.
 
     Usage:
-      withdraw
+      step away
     """
 
-    key = "withdraw"
-    aliases = ["move away"]
+    key = "step away"
+    aliases = ["move away", "back away"]
     locks = "cmd:all()"
 
     def func(self):
         caller = self.caller
         if proximity.spot_of(caller) is None:
             return caller.msg("There is nobody and nothing close by you.")
-        proximity.withdraw(caller)
-        self.send_room_message("$You() $conj(move) off on $pron(your) own.")
+        proximity.step_away(caller)
+        self.send_room_message("$You() $conj(step) away.")
 
 
 class CmdWorldMap(Command):
@@ -234,5 +234,5 @@ class GeographyCmdSet(CmdSet):
         self.add(CmdTravel())
         self.add(CmdLook())
         self.add(CmdApproach())
-        self.add(CmdWithdraw())
+        self.add(CmdStepAway())
         self.add(CmdWorldMap())

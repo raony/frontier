@@ -7,8 +7,11 @@ while at least two things share it; whoever is left alone goes back to no spot.
 
 - `approach` (an action) puts you, and whoever goes with you, in the spot of
   what you approached, making one if it had none.
-- Leaving the area, `withdraw`, or picking the last thing up dissolves it.
+- Leaving the area, stepping away, or picking the last thing up dissolves it.
 - Dropping something puts it in a spot with you.
+- Throwing something across the area leaves it with no spot, but the thrower
+  keeps it in sight (attribute "watching") until they move, change spot or
+  start something that takes time (other than approaching it).
 
 Small things (not `conspicuous`) can only be seen from their own spot, so an
 item left lying with no spot is lost to sight. Creatures and large things
@@ -22,6 +25,7 @@ import uuid
 
 CATEGORY = "proximity"
 KEY = "spot"
+WATCHING = "watching"
 
 
 def uses_spots(location) -> bool:
@@ -95,6 +99,24 @@ def together(a, b) -> bool:
     return spot is not None and spot == spot_of(b)
 
 
+def watching(viewer) -> list:
+    return viewer.attributes.get(WATCHING, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
+
+
+def watch(viewer, obj) -> None:
+    """`viewer` keeps an eye on `obj` (something it just threw)."""
+    viewer.attributes.add(WATCHING, [*watching(viewer), obj.id], category=CATEGORY)
+
+
+def lose_sight(viewer, keep=()) -> None:
+    """`viewer` stops keeping an eye on what it was watching, except the ids in `keep`."""
+    kept = [obj_id for obj_id in watching(viewer) if obj_id in keep]
+    if kept:
+        viewer.attributes.add(WATCHING, kept, category=CATEGORY)
+    else:
+        viewer.attributes.remove(WATCHING, category=CATEGORY)
+
+
 def can_see(viewer, obj) -> bool:
     """Whether `viewer`, standing in the same area, can make `obj` out at all (light aside)."""
     ground = on_the_ground(obj)
@@ -103,7 +125,7 @@ def can_see(viewer, obj) -> bool:
         return True
     if getattr(viewer, "location", None) is None or on_the_ground(viewer).location != location:
         return True
-    return together(viewer, ground)
+    return together(viewer, ground) or ground.id in watching(viewer)
 
 
 def leave_spot(obj) -> None:
@@ -133,13 +155,17 @@ def join(group: list, target) -> None:
 
 def approach(creature, target) -> None:
     """`creature` and its party come up to `target`."""
-    join(party(creature), on_the_ground(target))
+    group = party(creature)
+    for obj in group:
+        lose_sight(obj)
+    join(group, on_the_ground(target))
 
 
-def withdraw(creature) -> None:
+def step_away(creature) -> None:
     """`creature` and its party move off on their own."""
     group = party(creature)
     for obj in group:
+        lose_sight(obj)
         leave_spot(obj)
     if len(group) > 1:
         join(group[1:], group[0])
@@ -148,6 +174,7 @@ def withdraw(creature) -> None:
 def arrive(obj) -> None:
     """`obj` has just come into a room: it comes in with its party, if any of it is here."""
     _set_spot(obj, None)
+    lose_sight(obj)
     if not uses_spots(obj.location):
         return
     present = [other for other in companions(obj) if other.location == obj.location]

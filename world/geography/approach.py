@@ -18,6 +18,9 @@ class Approach(Action):
         found = search_object(f"#{self.target_id}") if self.target_id else []
         return found[0] if found else None
 
+    def keeps_in_sight(self) -> tuple:
+        return (self.target_id,)
+
     def progress_label(self) -> str:
         target = self.target
         return f"Approaching {target.get_display_name(self.actor, command_narration=True)}" if target else "Approaching"

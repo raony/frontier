@@ -3,10 +3,11 @@ from unittest.mock import patch
 from evennia import create_object
 from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
 
+from commands.forage import Forage
 from world.equipment.commands.carry import CmdGet
 from world.geography import proximity
 from world.geography.approach import Approach
-from world.geography.commands import CmdApproach, CmdWithdraw
+from world.geography.commands import CmdApproach, CmdStepAway
 from world.geography.lattice import Hex, region_center
 from world.geography.places import connect, ensure_area
 from world.geography.worldmap import seed_starter_map
@@ -30,10 +31,10 @@ class TestSpots(ProximityTestCase):
         self.assertFalse(proximity.together(self.alice, self.bob))
         self.assertIsNone(proximity.spot_of(self.alice))
 
-    def test_approaching_makes_a_spot_and_withdrawing_dissolves_it(self):
+    def test_approaching_makes_a_spot_and_stepping_away_dissolves_it(self):
         proximity.approach(self.alice, self.bob)
         self.assertTrue(proximity.together(self.alice, self.bob))
-        proximity.withdraw(self.alice)
+        proximity.step_away(self.alice)
         self.assertIsNone(proximity.spot_of(self.alice))
         self.assertIsNone(proximity.spot_of(self.bob))
 
@@ -41,7 +42,7 @@ class TestSpots(ProximityTestCase):
         proximity.approach(self.alice, self.bob)
         proximity.approach(self.horse, self.alice)
         self.assertTrue(proximity.together(self.horse, self.bob))
-        proximity.withdraw(self.alice)
+        proximity.step_away(self.alice)
         self.assertTrue(proximity.together(self.horse, self.bob))
 
     def test_leaving_the_area_dissolves_the_spot(self):
@@ -80,7 +81,28 @@ class TestSmallThings(ProximityTestCase):
         self.assertTrue(proximity.together(self.alice, self.stick))
         self.assertTrue(self.stick.access(self.alice, "view"))
         self.assertFalse(self.stick.access(self.bob, "view"))
-        proximity.withdraw(self.alice)
+        proximity.step_away(self.alice)
+        self.assertFalse(self.stick.access(self.alice, "view"))
+
+    def test_a_thrown_thing_stays_in_the_throwers_sight_until_they_move_on(self):
+        self.stick.move_to(self.alice, quiet=True)
+        self.stick.move_to(self.area, quiet=True, move_type="throw")
+        self.assertIsNone(proximity.spot_of(self.stick))
+        self.assertTrue(self.stick.access(self.alice, "view"))
+        self.assertFalse(self.stick.access(self.bob, "view"))
+        proximity.approach(self.alice, self.bob)
+        self.assertFalse(self.stick.access(self.alice, "view"))
+
+    def test_busy_with_something_else_you_lose_sight_of_it(self):
+        self.stick.move_to(self.alice, quiet=True)
+        self.stick.move_to(self.area, quiet=True, move_type="throw")
+        self.alice.actions.start(Approach, target_id=self.stick.id)
+        self.assertTrue(self.stick.access(self.alice, "view"))
+        self.alice.actions.current.finish_step()
+        self.assertTrue(proximity.together(self.alice, self.stick))
+        self.stick.move_to(self.alice, quiet=True)
+        self.stick.move_to(self.area, quiet=True, move_type="throw")
+        self.alice.actions.start(Forage)
         self.assertFalse(self.stick.access(self.alice, "view"))
 
     def test_creatures_are_seen_across_the_area(self):
@@ -131,8 +153,8 @@ class TestProximityCommands(EvenniaCommandTest):
         action.finish_step()
         self.assertTrue(proximity.together(self.char1, self.horse))
         self.call(CmdApproach(), "horse", "You are already by horse.")
-        self.call(CmdWithdraw(), "", "You move off on your own.")
-        self.call(CmdWithdraw(), "", "There is nobody and nothing close by you.")
+        self.call(CmdStepAway(), "", "You step away.")
+        self.call(CmdStepAway(), "", "There is nobody and nothing close by you.")
 
     def test_picking_up_what_lies_by_you(self):
         stick = create_object("typeclasses.objects.Item", key="stick", location=self.char1)

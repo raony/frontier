@@ -35,5 +35,16 @@ def test_meeting_someone_out_in_the_open(player, make_player, admin, outdoors):
     player.read(expect="You come up to", timeout=15)
     assert "Here with you:" in player.send("look")
     assert "You give" in player.send(f"give stick to {other_name}")
-    assert "You move off on your own." in player.send("withdraw")
+    assert "You step away." in player.send("step away")
     assert player_name in other.send("look")
+
+
+def test_throwing_something_and_going_after_it(player, admin, outdoors):
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    admin.create("typeclasses.objects.Item", "stick", player.dbref)
+    player.send("throw stick")
+    assert "stick" in player.send("look")
+    assert "too far away" in player.send("get stick")
+    assert "You head toward" in player.send("approach stick")
+    player.read(expect="You come up to", timeout=15)
+    assert "You pick up" in player.send("get stick")

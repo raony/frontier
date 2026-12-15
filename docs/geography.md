@@ -70,8 +70,11 @@ kill...) needs a *spot* (`proximity.py`): a label shared by things that have met
   goes back to no spot.
 - `approach <target>` (an action of `APPROACH_MINUTES`) brings you and your party (what
   you lead or ride, pets following you) into the target's spot, making one if needed.
-  `withdraw` moves you off; leaving the area or picking the last thing up dissolves it.
+  `step away` moves you off; leaving the area or picking the last thing up dissolves it.
 - Dropping something puts it in a spot with you; walk off and it is lost to sight.
+- Throwing something across the area leaves it with no spot, but you keep it in sight
+  until you move, change spot or start something that takes time (approaching it is
+  fine).
 - Small things (`Item`, `conspicuous = False`) are seen only from their own spot; an item
   lying with no spot is hidden from everyone. Creatures and large things are seen across
   the area. This goes through `ObjectParent.access` for the `view` and `search` locks,

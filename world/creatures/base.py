@@ -7,6 +7,7 @@ from typeclasses.objects import ObjectParent
 from world.actions import ActorMixin
 from world.body import BodyMixin
 from world.equipment import BurdenMixin, HolderMixin, WearerMixin
+from world.geography import proximity
 from world.health import HealthMixin
 from world.living.base import LivingMixin
 from world.temperature import ThermalMixin
@@ -73,6 +74,10 @@ class Creature(
         if self.mount:
             return base * RIDING_EFFORT
         return super().movement_cost(base) * self.health.movement_factor / self.stamina
+
+    def at_action_start(self, action) -> None:
+        """Busy with something that takes time, it stops keeping an eye on what it threw."""
+        proximity.lose_sight(self, keep=action.keeps_in_sight())
 
     def movement_time(self, minutes: float) -> float:
         """How long a crossing that takes `minutes` at a walk takes this creature: slower
