@@ -210,3 +210,22 @@ class TestFeeling(ThermalTestCase):
         self.assertEqual(self.person.thermal.feeling, "warm")
         self.room.temperature = high + 1
         self.assertEqual(self.person.thermal.feeling, "hot")
+
+
+class TestMetabolismAndMass(ThermalTestCase):
+    def test_faster_metabolism_copes_with_more_cold(self):
+        normal = self.person.thermal.band[0]
+        self.person.metabolism = 1.5
+        self.assertLess(self.person.thermal.band[0], normal)
+
+    def test_small_bodies_cool_faster_and_big_ones_slower(self):
+        self.room.temperature = -10
+        dog = create_object("world.creatures.animals.Dog", key="dog", location=self.room)
+        horse = create_object("world.creatures.animals.Horse", key="horse", location=self.room)
+        for body in (self.person, dog, horse):
+            body.natural_insulation = 0
+            body.thermal.tick(1)
+        lost = {name: NORMAL_CORE - body.thermal.core for name, body in (("person", self.person), ("dog", dog), ("horse", horse))}
+        self.assertGreater(lost["dog"], lost["person"])
+        self.assertGreater(lost["person"], lost["horse"])
+        self.assertAlmostEqual(self.person.thermal.inertia, 1.0)

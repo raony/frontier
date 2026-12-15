@@ -4,8 +4,10 @@ The body keeps its core at NORMAL_CORE while the air stays inside its comfort
 band, shivering or sweating as needed. The band moves with insulation (fur,
 clothing, measured in clo) and with how much heat the body produces (walking
 warms, lying still does not). Outside the band the core drifts, about
-COOL_RATE degrees per game hour for each degree beyond the band, and the core
-temperature sets the stage of hypothermia or hyperthermia.
+COOL_RATE degrees per game hour for each degree beyond the band for a body of
+REFERENCE_MASS (bigger bodies drift slower, smaller faster), and the core
+temperature sets the stage of hypothermia or hyperthermia. A creature's
+`metabolism` multiplies the heat it produces (and the food and water it burns).
 """
 
 from __future__ import annotations
@@ -26,6 +28,8 @@ RECOVERY_RATE = 0.5
 REWARM_RATE = 0.1
 ACTIVITY_HEAT = {"resting": 0.0, "idle": 2.0, "active": 8.0}
 DEPLETED = 70
+BASAL_HEAT = 6.0
+REFERENCE_MASS = 60000
 SEVERE_MARGIN = 10.0
 
 HYPOTHERMIA_STAGES = ((35.0, 0), (32.0, 1), (28.0, 2), (24.0, 3))
@@ -95,9 +99,24 @@ class ThermalHandler:
         return "active" if self.obj.is_active else "idle"
 
     @property
+    def heat_production(self) -> float:
+        """Degrees of air the body's own heat makes up for: a faster metabolism burns
+        hotter at rest and in motion."""
+        metabolism = getattr(self.obj, "metabolism", 1.0) or 1.0
+        return ACTIVITY_HEAT[self.activity] * metabolism + BASAL_HEAT * (metabolism - 1.0)
+
+    @property
     def comfort(self) -> float:
         """The air temperature this body feels neutral in right now."""
-        return self.obj.thermoneutral - CLO_SHIFT * self.insulation - ACTIVITY_HEAT[self.activity]
+        return self.obj.thermoneutral - CLO_SHIFT * self.insulation - self.heat_production
+
+    @property
+    def inertia(self) -> float:
+        """How sluggishly the core follows the air: heat is held by mass and lost
+        through skin, so bigger bodies change temperature slower (mass^1/3)."""
+        weight = getattr(self.obj, "weight", None)
+        mass = (weight.value if weight is not None else 0) or getattr(self.obj, "default_weight", 0) or REFERENCE_MASS
+        return (mass / REFERENCE_MASS) ** (1 / 3)
 
     @property
     def band(self) -> tuple[float, float]:
@@ -137,15 +156,16 @@ class ThermalHandler:
         ambient = self.ambient
         low, high = self.band
         core = self.core
+        inertia = self.inertia
         if ambient < low:
-            core -= COOL_RATE * (low - ambient) * hours
+            core -= COOL_RATE * (low - ambient) * hours / inertia
         elif ambient > high:
-            core += HEAT_RATE * (ambient - high) * hours
+            core += HEAT_RATE * (ambient - high) * hours / inertia
         elif core < NORMAL_CORE:
             warmth = ambient - low
-            core = min(NORMAL_CORE, core + (RECOVERY_RATE + REWARM_RATE * warmth) * hours)
+            core = min(NORMAL_CORE, core + (RECOVERY_RATE + REWARM_RATE * warmth) * hours / inertia)
         elif core > NORMAL_CORE:
-            core = max(NORMAL_CORE, core - RECOVERY_RATE * hours)
+            core = max(NORMAL_CORE, core - RECOVERY_RATE * hours / inertia)
         self.core = core
 
     def update_conditions(self) -> None:

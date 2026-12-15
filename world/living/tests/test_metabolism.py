@@ -211,11 +211,17 @@ class TestMetabolismMixin(EvenniaTest):
         self.assertFalse(self.living_obj.is_resting)
 
     def test_metabolism_interval(self):
-        """Ten game minutes between ticks (100 real seconds at 6x), faster with a higher metabolism."""
+        """Ten game minutes between ticks (100 real seconds at 6x), whatever the metabolism."""
         self.assertEqual(self.living_obj.metabolism_interval, 100)
 
         self.living_obj.metabolism = 2.0
-        self.assertEqual(self.living_obj.metabolism_interval, 50)
+        self.assertEqual(self.living_obj.metabolism_interval, 100)
+
+    def test_faster_metabolism_burns_food_and_water_faster(self):
+        self.living_obj.metabolism = 2.0
+        self.living_obj.metabolism_tick(1)
+        self.assertAlmostEqual(self.living_obj.thirst.value, 2.8)
+        self.assertAlmostEqual(self.living_obj.hunger.value, 0.6)
 
     def test_tick_scales_needs_by_elapsed_hours(self):
         self.living_obj.metabolism_tick(0.5)

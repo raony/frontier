@@ -20,7 +20,8 @@ the cause back: for hypothermia, warmth. Register new condition types with
 `world.health.register(...)`, next to the system that drives them.
 
 The metabolism script ticks every 10 game minutes and runs `metabolism_tick(hours)`: needs,
-then body heat, then conditions.
+then body heat, then conditions. A creature's `metabolism` (default 1.0) does not change the
+tick: it multiplies hunger and thirst and the heat the body produces.
 
 ## Temperature
 
@@ -36,7 +37,8 @@ losing or gaining heat (freezing or sweltering when 10+ degrees beyond what it c
 Every creature has a core temperature (37 C, `creature.thermal.core`). The body holds it
 steady while the air stays inside its **comfort band**, by shivering or sweating:
 
-    comfort = thermoneutral - 8 * insulation - activity heat
+    comfort = thermoneutral - 8 * insulation - heat production
+    heat production = activity heat * metabolism + 6 * (metabolism - 1)
     band    = comfort - 8  ..  comfort + 6
 
 - `thermoneutral`: the air a bare body lying still feels neutral in (28 C for people).
@@ -47,7 +49,9 @@ steady while the air stays inside its **comfort band**, by shivering or sweating
   parched (thirst 70+) halves the hot side (nothing to sweat).
 
 Outside the band the core drifts 0.08 C (cold) or 0.05 C (heat) per game hour for each
-degree beyond the band. Inside it, the core recovers 0.5 C per hour, faster the warmer the
+degree beyond the band, divided by the body's thermal inertia, (mass / 60 kg)^(1/3): heat is
+held by mass and lost through skin, so a 25 kg dog drifts ~1.3x as fast as a person and a
+500 kg horse ~0.5x. Inside it, the core recovers 0.5 C per hour, faster the warmer the
 air (a fire). Rough figures for a person:
 
 | situation | result |

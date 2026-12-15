@@ -72,7 +72,14 @@ class MetabolismHandler:
         return None
 
 
-class HungerManager(MetabolismHandler):
+class MetabolicNeed(MetabolismHandler):
+    """A need that a faster metabolism burns through faster."""
+
+    def tick(self, hours=1.0):
+        self.increase(self.increase_modifier * self.obj.metabolism * hours)
+
+
+class HungerManager(MetabolicNeed):
     default_rate = 0.3
     messages = ("", "You feel hungry.", "You're starving.", "You're gonna die.")
     labels = ("sated", "hungry", "starving", "starving to death")
@@ -81,7 +88,7 @@ class HungerManager(MetabolismHandler):
         super().__init__(obj, "hunger")
 
 
-class ThirstManager(MetabolismHandler):
+class ThirstManager(MetabolicNeed):
     default_rate = 1.4
     messages = ("", "You feel thirsty.", "You're starving for water.", "You're gonna die of thirst.")
     labels = ("quenched", "thirsty", "parched", "dying of thirst")
@@ -176,8 +183,8 @@ class MetabolismMixin:
 
     @property
     def metabolism_interval(self) -> int:
-        """Real seconds between ticks: TICK_GAME_MINUTES of game time, scaled by metabolism."""
-        return max(1, int(TICK_GAME_MINUTES * 60 / settings.TIME_FACTOR / self.metabolism))
+        """Real seconds between ticks: TICK_GAME_MINUTES of game time."""
+        return max(1, int(TICK_GAME_MINUTES * 60 / settings.TIME_FACTOR))
 
     def metabolism_tick(self, hours: float) -> None:
         """Everything a living body does over `hours` of game time."""
@@ -258,7 +265,7 @@ class MetabolismScript(DefaultScript):
     def at_repeat(self):
         if self.obj.is_dead:
             return
-        hours = self.interval * self.obj.metabolism * settings.TIME_FACTOR / 3600
+        hours = self.interval * settings.TIME_FACTOR / 3600
         self.obj.metabolism_tick(hours)
         if self.interval != self.obj.metabolism_interval:
             self.interval = self.obj.metabolism_interval
