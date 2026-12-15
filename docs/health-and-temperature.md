@@ -19,7 +19,8 @@ Whatever causes a condition owns its progression and calls
 the cause back: for hypothermia, warmth. Register new condition types with
 `world.health.register(...)`, next to the system that drives them.
 
-The metabolism script ticks every 10 game minutes and runs `metabolism_tick(hours)`: needs,
+A shared `TICKER_HANDLER` subscription calls every living creature every 10 game minutes
+(`at_metabolism_tick`, which runs `metabolism_tick(hours)`): needs,
 then body heat, then conditions. A creature's `metabolism` (default 1.0) does not change the
 tick: it multiplies hunger and thirst and the heat the body produces.
 

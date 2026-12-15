@@ -1,0 +1,67 @@
+# Timed actions
+
+Some things take game time: travelling a mile, searching for food, and later building,
+crafting and cooking. They all go through `world.actions`.
+
+## Model
+
+- An `Action` is a persistent Evennia Script stored on its actor under the key `action`.
+  It survives a server reload, and a creature only ever has one.
+- It runs in steps:
+  - `at_begin()` checks that the action can start and returns the game seconds until
+    the first step. It raises `ActionFailed("message")` to refuse.
+  - `at_step()` does the work and returns the game seconds until the next step, or
+    `None` when the action is done. It can also raise `ActionFailed`.
+  - Foraging takes one step. A journey takes one step per mile.
+- Durations are game seconds. `real_seconds()` converts them with `TIME_FACTOR`.
+  `world.actions.action.TIME_SCALE` speeds every action up in tests.
+- `creature.actions` is the `ActionHandler`:
+  - `start(ActionClass, **attributes)` begins an action, interrupting the current one;
+  - `current` and `busy` report what the creature is doing;
+  - `interrupt()` stops it.
+- `ActorMixin`, the first base of `Creature`, interrupts the current action when the
+  creature:
+  - walks off on its own (`at_post_move`). Moves the action makes itself go through
+    `Action.traverse` and don't count;
+  - lies down to rest, including when it passes out;
+  - dies. Dying stops the action silently.
+- Each step also checks that the actor is still where the action left it, and is not
+  resting, unconscious or dead.
+- An interruption is announced to the room as "X stops <noun>." (`Action.noun`). Override
+  `at_interrupt` to clean up.
+- A `strenuous` action (the default) counts as activity, so it tires the creature and
+  makes body heat like walking does.
+
+## Commands
+
+- `stop` / `halt`: give up the current action.
+
+## Adding an action
+
+```python
+class BuildShelter(Action):
+    noun = "building a shelter"
+
+    def at_begin(self):
+        if not self.actor.location.tags.has("outdoors"):
+            raise ActionFailed("There is no room for a shelter here.")
+        return 45 * 60
+
+    def at_step(self):
+        ...
+        return None
+```
+
+The command calls `caller.actions.start(BuildShelter)`, catches `ActionFailed`, and
+announces the start. The outcome is announced from `at_step`.
+
+## Why these mechanisms
+
+| Need | Mechanism | Why |
+|---|---|---|
+| Steps of an action | One persistent Script per busy creature | Each step needs its own timing, and the action has to survive a reload |
+| Metabolism | `TICKER_HANDLER` | Every creature ticks at the same interval, so one shared timer serves them all. Simultaneous ticks are invisible because they change only internal state |
+| Animal wandering | One Script per animal | Each animal has its own phase. With a shared ticker, animals would visibly move at the same moment |
+| Fuel left in a light | Computed when someone looks, from the game time it was lit | Nothing has to run while the light burns |
+| Burning out | One Script for the light | Fires the burn-out message at the right moment |
+| Short reactions (a dog fetching) | `utils.delay` | Losing one to a reload doesn't matter |

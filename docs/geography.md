@@ -48,17 +48,17 @@ cell so results are stable. A local LLM will replace it behind the same `draft(c
 `travel` moves a traveller one area per leg through ordinary exits, so effort, followers,
 mounts, body heat and needs all apply. A leg takes `20 game minutes x biome pace` (a mile
 of plains is ~3.3 real minutes at the 6x clock), slowed by gait, x0.75 riding, x0.8 along a
-known way. `TravelScript` runs the journey; moving any other way, resting or passing out
-ends it.
+known way. A journey is a `Travel` action (`docs/actions.md`), one step per mile; moving
+any other way, resting, passing out or starting another action ends it.
 
 - `travel <direction>`: keep the compass bearing until the land changes biome.
 - `travel <land>` (`mountains`, `forest`, `coast`...): make for the nearest region of it.
 - `travel to <place>`: follow remembered ways to a known area (shortest known path).
-- `travel`: current journey and known places. `stop` halts.
+- `travel`: current journey and known places. `stop` halts (it stops any action).
 
 Characters remember every way they walk between areas (`memory.py`, attribute
 `known_routes`); other players' discoveries are not theirs.
 
 Builders: `@worldmap` creates the starter map (`STARTER_MAP`, 19 regions around the plains
-at 0,0), `@worldmap/go` steps into the starting area. For tests, `travel.TIME_SCALE`
-shortens legs.
+at 0,0), `@worldmap/go` steps into the starting area. For tests,
+`world.actions.action.TIME_SCALE` shortens legs (and every other action).

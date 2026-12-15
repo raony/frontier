@@ -104,11 +104,12 @@ class TestLivingMixin(EvenniaTest):
         # Living objects should have higher default weight
         self.assertGreater(self.living_obj.weight.value, 100)  # Regular objects have 100
 
-    def test_living_metabolism_script_integration(self):
-        """Test metabolism script integration."""
-        # Should have metabolism script methods
-        self.assertTrue(hasattr(self.living_obj, 'start_metabolism_script'))
-        self.assertTrue(hasattr(self.living_obj, 'stop_metabolism_script'))
+    def test_metabolism_ticker_follows_life_and_death(self):
+        self.assertTrue(self.living_obj.metabolism_running)
+        self.living_obj.die()
+        self.assertFalse(self.living_obj.metabolism_running)
+        self.living_obj.revive()
+        self.assertTrue(self.living_obj.metabolism_running)
 
     def test_living_resting_state_integration(self):
         """Test resting state integration."""

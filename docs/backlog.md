@@ -12,7 +12,14 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   and new players' start on it.
 - Walking a single step into unexplored land without `travel`.
 
+## Timed actions
+- Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
+  big meal, sleeping; give each its own duration.
+- What busy creatures may still do (look, talk) versus what interrupts them.
+
 ## Ideas waiting for the owner's go-ahead
+- Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,
+  rests, keeps warm) until the player returns. Until then they keep ticking unattended.
 - Wetness: rain, wading and sweat soak clothing and skin, cutting their insulation;
   drying by a fire.
 - Climate: outdoor air from the hex biome, the season and the time of day instead of a

@@ -2,8 +2,8 @@
 
 import pytest
 
-FAST = "import world.geography.travel as t; t.TIME_SCALE = 0.005"
-NORMAL = "import world.geography.travel as t; t.TIME_SCALE = 1.0"
+FAST = "import world.actions.action as t; t.TIME_SCALE = 0.005"
+NORMAL = "import world.actions.action as t; t.TIME_SCALE = 1.0"
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def test_travel_north_until_the_mountains_and_back(traveller):
 def test_stop_halts_the_journey(traveller):
     traveller.send("travel east")
     assert "You stop travelling." in traveller.send("stop")
-    assert "You aren't travelling." in traveller.send("stop")
+    assert "You aren't doing anything." in traveller.send("stop")
 
 
 def test_the_sea_blocks_the_way(traveller):
@@ -44,3 +44,4 @@ def test_the_sea_blocks_the_way(traveller):
 
 def test_travel_needs_open_land(player):
     assert "You need to be out in the open to travel." in player.send("travel north")
+

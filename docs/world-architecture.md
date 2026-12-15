@@ -6,6 +6,9 @@ exposes it through a `lazy_property`, hooks for reactions, and a cmdset for its 
 
 ```
 world/
+├── actions/       # Timed actions, one at a time, interruptible (docs/actions.md)
+│   ├── action.py     # Action (persistent Script), ActionHandler, ActorMixin
+│   └── commands.py   # stop
 ├── body/          # Body plans (humanoid, quadruped, equine), parts, capabilities
 │   ├── parts.py      # BodyPart, BodyPlan, capability names (grasp, walk, see, hear, eat)
 │   ├── plans.py      # Plan registry: add new anatomies here
@@ -24,8 +27,8 @@ world/
 │   ├── generator.py  # AreaContext -> AreaDraft (TemplateGenerator; LLM later)
 │   ├── places.py     # Area, LocalPlace, AreaExit; ensure_area, connect
 │   ├── memory.py     # Ways a character remembers; shortest known path
-│   ├── travel.py     # TravelScript: journeys leg by leg in game time
-│   └── commands.py   # travel, stop, @worldmap
+│   ├── travel.py     # Travel action: journeys leg by leg in game time
+│   └── commands.py   # travel, @worldmap
 ├── health/        # Conditions instead of hit points (see docs/health-and-temperature.md)
 │   ├── conditions.py # ConditionType and Stage: staged conditions as data, registry
 │   └── handler.py    # HealthHandler (stages, effects, knock-out, lethal) and HealthMixin

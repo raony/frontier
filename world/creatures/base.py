@@ -4,6 +4,7 @@ from evennia import AttributeProperty
 from evennia.objects.objects import DefaultCharacter
 
 from typeclasses.objects import ObjectParent
+from world.actions import ActorMixin
 from world.body import BodyMixin
 from world.equipment import BurdenMixin, HolderMixin, WearerMixin
 from world.health import HealthMixin
@@ -16,6 +17,7 @@ GAIT_VERBS = {"walk": "walks", "limp": "limps", "crawl": "crawls"}
 
 
 class Creature(
+    ActorMixin,
     LivingMixin,
     HealthMixin,
     ThermalMixin,

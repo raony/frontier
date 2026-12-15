@@ -8,7 +8,7 @@ from .biomes import biome_named
 from .lattice import COMPASS, Hex, region_center
 from .memory import known_path, known_routes
 from .places import Area, area_at, ensure_area
-from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction, stop_journey
+from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
 from .worldmap import seed_starter_map
 
 
@@ -124,24 +124,6 @@ class CmdTravel(Command):
         caller.msg("\n".join(lines))
 
 
-class CmdStop(Command):
-    """Stop travelling.
-
-    Usage:
-      stop
-    """
-
-    key = "stop"
-    aliases = ["halt"]
-    locks = "cmd:all()"
-
-    def func(self):
-        if stop_journey(self.caller):
-            self.send_room_message("$You() $conj(stop) travelling.")
-        else:
-            self.caller.msg("You aren't travelling.")
-
-
 class CmdWorldMap(Command):
     """Set up the starter world map and go to its first area.
 
@@ -168,5 +150,4 @@ class GeographyCmdSet(CmdSet):
 
     def at_cmdset_creation(self):
         self.add(CmdTravel())
-        self.add(CmdStop())
         self.add(CmdWorldMap())

@@ -1,11 +1,11 @@
 from django.conf import settings
-from evennia import AttributeProperty
+from evennia import TICKER_HANDLER, AttributeProperty
 from evennia.utils.utils import lazy_property
-from evennia.scripts.scripts import DefaultScript
 from world.utils import null_func
 
 GRAMS_PER_THIRST_POINT = 50
 TICK_GAME_MINUTES = 10
+TICKER_ID = "metabolism"
 
 
 class MetabolismHandler:
@@ -210,35 +210,45 @@ class MetabolismMixin:
         self.tags.remove("unconscious", category="living_state")
         self.stop_resting()
 
-    def start_metabolism_script(self) -> None:
-        existing = self.scripts.get("metabolism_script")
-        if existing:
-            script = existing[0]
-            if not script.is_active:
-                script.start()
+    def start_metabolism(self, interval: int | None = None) -> None:
+        """Subscribe to the shared metabolism ticker (every `interval` real seconds)."""
+        self.stop_metabolism()
+        interval = interval or self.metabolism_interval
+        TICKER_HANDLER.add(interval, self.at_metabolism_tick, idstring=TICKER_ID, seconds=interval)
+        self.attributes.add("ticker_interval", interval, category="metabolism")
+
+    def stop_metabolism(self) -> None:
+        interval = self.attributes.get("ticker_interval", category="metabolism")
+        if not interval:
             return
-        else:
-            script = self.scripts.add(
-                "world.living.metabolism.MetabolismScript",
-                key="metabolism_script",
-            )
+        try:
+            TICKER_HANDLER.remove(interval, self.at_metabolism_tick, idstring=TICKER_ID)
+        except KeyError:
+            pass
+        self.attributes.remove("ticker_interval", category="metabolism")
 
-    def stop_metabolism_script(self) -> None:
-        for script in self.scripts.get("metabolism_script"):
-            script.stop()
+    @property
+    def metabolism_running(self) -> bool:
+        return bool(self.attributes.get("ticker_interval", category="metabolism"))
 
-    def at_init(self):
-        super().at_init()
-        self.start_metabolism_script()
+    def at_metabolism_tick(self, seconds: int, **kwargs) -> None:
+        """Called by the ticker: `seconds` of real time have passed."""
+        if self.is_dead:
+            return
+        self.metabolism_tick(seconds * settings.TIME_FACTOR / 3600)
+
+    def at_object_creation(self):
+        super().at_object_creation()
+        self.start_metabolism()
 
     def die(self):
         getattr(super(), "die", null_func)()
         self.stop_resting()
-        self.stop_metabolism_script()
+        self.stop_metabolism()
 
     def revive(self):
         getattr(super(), "revive", null_func)()
-        self.start_metabolism_script()
+        self.start_metabolism()
 
     def update_living_status(self):
         if any(handler.value >= 100 for handler in self.metabolism_handlers):
@@ -251,21 +261,3 @@ class MetabolismMixin:
         hydration = liquid.weight.value / GRAMS_PER_THIRST_POINT
         liquid.delete()
         self.thirst.decrease(hydration)
-
-class MetabolismScript(DefaultScript):
-    """Regularly increase hunger, thirst and tiredness on a living object."""
-
-    def at_script_creation(self):
-        """Called once when first created."""
-        self.key = "metabolism_script"
-        self.persistent = True
-        self.start_delay = True
-        self.interval = self.obj.metabolism_interval
-
-    def at_repeat(self):
-        if self.obj.is_dead:
-            return
-        hours = self.interval * settings.TIME_FACTOR / 3600
-        self.obj.metabolism_tick(hours)
-        if self.interval != self.obj.metabolism_interval:
-            self.interval = self.obj.metabolism_interval

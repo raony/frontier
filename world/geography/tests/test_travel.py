@@ -1,8 +1,10 @@
-from evennia import create_object
+from evennia import create_object, search_object
 from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
 
 from world.geography import travel
-from world.geography.commands import CmdStop, CmdTravel
+from world.actions import real_seconds
+from world.actions.commands import CmdStop
+from world.geography.commands import CmdTravel
 from world.geography.generator import build_context, GENERATOR
 from world.geography.lattice import Hex, region_center, region_of
 from world.geography.memory import known_path, knows
@@ -74,9 +76,11 @@ class TestAreas(GeographyTestCase):
 
 class TestTravel(GeographyTestCase):
     def test_heading_north_goes_until_the_land_changes(self):
-        first = travel.begin(self.person, mode="heading", heading=0.0, direction="north",
-                             start_cell=self.start.cell_key, start_biome="plains")
+        journey = travel.begin(self.person, mode="heading", heading=0.0, direction="north",
+                               start_cell=self.start.cell_key, start_biome="plains")
+        first = search_object(f"#{journey.next_id}")[0]
         self.assertEqual(region_of(first.cell), region_of(START))
+        self.assertEqual(journey.interval, real_seconds(travel.leg_seconds(self.person, first, known=False)))
         while self.leg():
             pass
         self.assertEqual(self.person.location.biome_key, "mountains")
@@ -107,21 +111,21 @@ class TestTravel(GeographyTestCase):
     def test_legs_take_game_time_by_terrain(self):
         north = ensure_area(START + Hex(0, -1))
         mountain = ensure_area(region_center(Hex(0, -1)))
-        self.assertAlmostEqual(travel.leg_seconds(self.person, north, known=False), 200)
-        self.assertAlmostEqual(travel.leg_seconds(self.person, mountain, known=False), 500)
-        self.assertAlmostEqual(travel.leg_seconds(self.person, north, known=True), 160)
+        self.assertAlmostEqual(travel.leg_seconds(self.person, north, known=False), 20 * 60)
+        self.assertAlmostEqual(travel.leg_seconds(self.person, mountain, known=False), 50 * 60)
+        self.assertAlmostEqual(travel.leg_seconds(self.person, north, known=True), 16 * 60)
 
     def test_walking_elsewhere_ends_the_journey(self):
         travel.begin(self.person, mode="heading", heading=0.0, direction="north",
                      start_cell=self.start.cell_key, start_biome="plains")
         self.person.move_to(self.room1, quiet=True)
-        self.assertIsNone(self.leg())
+        self.assertIsNone(travel.current_journey(self.person))
 
     def test_resting_ends_the_journey(self):
         travel.begin(self.person, mode="heading", heading=0.0, direction="north",
                      start_cell=self.start.cell_key, start_biome="plains")
         self.person.start_resting()
-        self.assertIsNone(self.leg())
+        self.assertIsNone(travel.current_journey(self.person))
         self.assertEqual(self.person.location, self.start)
 
 
@@ -164,7 +168,7 @@ class TestTravelCommands(EvenniaCommandTest):
         self.call(CmdTravel(), "n", "You set off north.")
         self.call(CmdTravel(), "", "You are travelling north.")
         self.call(CmdStop(), "", "You stop travelling.")
-        self.call(CmdStop(), "", "You aren't travelling.")
+        self.call(CmdStop(), "", "You aren't doing anything.")
 
     def test_toward_a_land(self):
         self.call(CmdTravel(), "forest", "You set off toward the forest.")

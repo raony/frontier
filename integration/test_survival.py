@@ -83,3 +83,30 @@ def test_dying_of_thirst(player, admin):
     admin.py(f"{admin.obj(player.dbref)}.thirst.value = 100")
     assert "collapse lifelessly" in player.read(quiet=0.5)
     assert "not available" in player.send("status")
+
+
+@pytest.fixture
+def berry_bush(admin, room):
+    bush = admin.create("typeclasses.resources.Resource", "bush", room)
+    admin.py(f"{admin.obj(bush)}.db.yields = 'blackberries'; {admin.obj(bush)}.db.quality = 3; {admin.obj(bush)}.db.abundance = 5")
+    return bush
+
+
+def test_foraging_takes_time(player, admin, room, berry_bush):
+    admin.py("import world.actions.action as a; a.TIME_SCALE = 0.01")
+    try:
+        assert "You start searching the area for something to eat." in player.send("forage")
+        found = player.read(expect="You find blackberries|find nothing this time", timeout=15)
+        assert "You find" in found or "nothing this time" in found
+        assert "You aren't doing anything." in player.send("stop")
+    finally:
+        admin.py("import world.actions.action as a; a.TIME_SCALE = 1.0")
+
+
+def test_stop_or_walk_off_gives_up_foraging(player, admin, room, berry_bush):
+    elsewhere = admin.lit_room("Elsewhere")
+    admin.exit("east", room, elsewhere)
+    player.send("forage")
+    assert "You stop foraging." in player.send("stop")
+    player.send("forage")
+    assert "You stop foraging." in player.send("east")

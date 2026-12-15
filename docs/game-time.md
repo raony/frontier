@@ -33,8 +33,12 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
   are dark at night. Indoor `Room`s have no light of their own.
 - `world/ingame_time.py` schedules sunrise (06:00) and sunset (18:00) broadcasts to
   outdoor rooms via `custom_gametime.schedule`; rescheduled on every server start.
-- Metabolism ticks every `600 / metabolism` real seconds (one game hour). It runs on
-  real time, so it is consistent with the clock but not affected by setting it.
+- Metabolism ticks every `TICK_GAME_MINUTES` (10) of game time, through one shared
+  `TICKER_HANDLER` subscription per creature (started at creation and on revival, removed
+  on death). It runs on real time, so it is consistent with the clock but not affected by
+  setting it.
+- Timed actions (travel, forage; `docs/actions.md`) last game seconds converted with
+  `TIME_FACTOR`.
 
 ## Commands
 
