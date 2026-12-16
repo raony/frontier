@@ -24,10 +24,11 @@ class TestBehaviour(EvenniaTest):
         self.assertTrue(self.dog.scripts.get("wander"))
 
     def test_fed_dog_eats_and_bonds(self):
-        self.dog.hunger.value = 50
+        self.dog.hunger.value = 500
         self.feed()
         self.assertEqual(self.dog.owner_id, self.person.id)
-        self.assertLess(self.dog.hunger.value, 50)
+        self.assertGreater(self.dog.hunger.gut, 0)
+        self.assertLess(self.dog.hunger.felt, 500)
         self.assertEqual(self.dog.held_items.all, [])
 
     def test_dog_follows_its_owner(self):

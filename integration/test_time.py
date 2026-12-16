@@ -73,7 +73,7 @@ def test_metabolism_ticks_with_time(player, admin):
     before = float(admin.eval(f"{character}.thirst.value"))
     time.sleep(3.5)
     after = float(admin.eval(f"{character}.thirst.value"))
-    ten_game_minutes = 1.4 / 6
+    ten_game_minutes = 80 / 6
     assert after >= before + ten_game_minutes * 2
 
 

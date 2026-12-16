@@ -83,7 +83,7 @@ def come_upon_game(person):
     biome = getattr(location, "biome", None)
     if cell is None or biome is None or not proximity.uses_spots(location):
         return None
-    if getattr(person, "is_dead", False) or getattr(person, "is_unconscious", False):
+    if any(getattr(person, state, False) for state in ("is_dead", "is_unconscious", "is_asleep")):
         return None
     if not proximity.can_look(person):
         return None

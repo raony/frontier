@@ -2,13 +2,14 @@ from commands.command import Command
 
 
 class CmdStand(Command):
-    """Stand up from resting.
+    """Stand up from resting, waking up first if you are asleep.
 
     Usage:
       stand
     """
 
     key = "stand"
+    aliases = ["wake"]
     locks = "cmd:all()"
 
     def func(self):

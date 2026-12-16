@@ -4,14 +4,27 @@ import pytest
 
 
 def test_eating_reduces_hunger(player, admin, room):
-    admin.py(f"{admin.obj(player.dbref)}.hunger.value = 40")
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.stop_metabolism()")
+    admin.py(f"{me}.hunger.value = 4300")
     assert "Hunger: starving" in player.send("status")
-    admin.create("typeclasses.objects.Food", "apple", room)
+    apple = admin.create("typeclasses.objects.Food", "apple", room)
+    admin.py(f"{admin.obj(apple)}.food.set_calories(250)")
     player.send("get apple")
     assert "You take a bite of the apple." in player.send("eat apple")
-    assert float(admin.eval(f"{admin.obj(player.dbref)}.hunger.value")) < 40
-    assert "You finish the partially eaten apple." in player.send("eat apple")
+    assert float(admin.eval(f"{me}.hunger.gut")) == 150
+    assert "You finish the" in player.send("eat apple")
     assert "There's nothing left of the apple to eat." in player.send("eat apple")
+    assert "Hunger: very hungry" in player.send("status")
+
+
+def test_a_full_stomach_takes_no_more(player, admin, room):
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.stop_metabolism()")
+    admin.py(f"{me}.hunger.value = 5000; {me}.hunger.take_in(2500)")
+    admin.create("typeclasses.objects.Food", "apple", room)
+    player.send("get apple")
+    assert "You are full; you can't eat any more just now." in player.send("eat apple")
 
 
 def test_fill_waterskin_and_drink(player, admin, room):
@@ -19,16 +32,19 @@ def test_fill_waterskin_and_drink(player, admin, room):
     admin.py(f"{admin.obj(creek)}.weight.value = 100000")
     admin.create("world.physical.liquid.LiquidContainer", "waterskin", room)
     admin.py(f"{admin.obj(player.dbref)}.stop_metabolism()")
-    admin.py(f"{admin.obj(player.dbref)}.thirst.value = 40")
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.thirst.value = 3000")
     player.send("get waterskin")
     assert "You fill the waterskin from" in player.send("fill waterskin=creek")
     assert "full waterskin" in player.send("inventory")
     drank = player.send("drink waterskin")
     assert "You drink waterskin dry." in drank
     assert "You are still thirsty." in drank
-    assert float(admin.eval(f"{admin.obj(player.dbref)}.thirst.value")) == 20
+    assert float(admin.eval(f"{me}.thirst.gut")) == 1000
+    assert "You drink from creek until your stomach can take no more." in player.send("drink creek")
+    assert "Your stomach is full of water" in player.send("drink creek")
+    admin.py(f"{me}.thirst.reset(); {me}.thirst.value = 500")
     assert "You drink from creek until your thirst is quenched." in player.send("drink creek")
-    assert float(admin.eval(f"{admin.obj(player.dbref)}.thirst.value")) == 0
     assert "You aren't thirsty." in player.send("drink creek")
 
 
@@ -82,8 +98,19 @@ def test_rest_and_stand(player):
     assert "You stand up" in player.send("stand")
 
 
+def test_sleep_and_wake(player, admin):
+    me = admin.obj(player.dbref)
+    assert "You aren't sleepy enough" in player.send("sleep")
+    admin.py(f"{me}.sleep.value = 20")
+    assert "Sleep: drowsy" in player.send("status")
+    assert "You lie down and fall asleep." in player.send("sleep")
+    assert "You are asleep." in player.send("status")
+    woke = player.send("wake")
+    assert woke.index("You wake up.") < woke.index("You stand up.")
+
+
 def test_dying_of_thirst(player, admin):
-    admin.py(f"{admin.obj(player.dbref)}.thirst.value = 100")
+    admin.py(f"{admin.obj(player.dbref)}.thirst.value = 9000")
     assert "collapse lifelessly" in player.read(quiet=0.5)
     assert "not available" in player.send("status")
 

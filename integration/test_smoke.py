@@ -10,4 +10,5 @@ def test_status_shows_survival_labels(player):
     output = player.send("status")
     assert "Hunger: sated" in output
     assert "Thirst: quenched" in output
-    assert "Tiredness: rested" in output
+    assert "Tiredness: fresh" in output
+    assert "Sleep: rested" in output

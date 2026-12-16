@@ -3,10 +3,12 @@
 We are building a survival-focused MUD. The primary loop is to explore, manage survival needs, and make decisions under resource pressure.
 
 ## Core survival stats (on Character)
-- Thirst (0–100): 0 = fully hydrated, 100 = dehydrated (critical). Ticks up over time; faster with heat/exertion.
-- Hunger (0–100): 0 = well-fed, 100 = starving (critical). Ticks up over time; faster with exertion.
-- Fatigue (0–100): 0 = fresh, 100 = exhausted. Increases from movement/combat/work; recovers by resting.
-- Sleepiness (0–100): 0 = well-rested, 100 = sleep-deprived. Increases with time awake; recovers by sleeping.
+- Thirst: grams of water the body is short of. Grows over time; faster with heat/exertion.
+- Hunger: kilocalories the body is short of. Grows over time; faster with exertion.
+- Tiredness: the strain of effort. Increases from movement/work; recovers by resting.
+- Sleep: hours of sleep owed. Increases with time awake; recovers only by sleeping.
+- Each drives a condition (dehydration, starvation, exhaustion, lack of sleep) that weakens
+  abilities. See `docs/health-and-temperature.md`.
 
 Thresholds and effects
 - Warn at 50, strong penalties at 75, collapse/death risk at 100 (esp. thirst/hunger). Apply debuffs to movement, accuracy, and command cooldowns.

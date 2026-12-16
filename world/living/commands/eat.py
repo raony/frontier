@@ -14,8 +14,9 @@ class CmdEat(Command):
       eat bread
       eat roasted chicken
 
-    Consumes a portion of food from your inventory to reduce hunger.
-    Most foods can be eaten in multiple portions.
+    Takes one bite of food you hold. The stomach takes a few hours to digest
+    a meal, so hunger eases at once but strength comes back slowly; a full
+    stomach takes no more. Big foods take several bites.
     """
 
     key = "eat"
@@ -43,6 +44,9 @@ class CmdEat(Command):
             return caller.msg("It doesn't look edible.")
         if obj.food.eaten_percentage == 1:
             return caller.msg(f"There's nothing left of the {obj.key} to eat.")
+        hunger = getattr(caller, "hunger", None)
+        if hunger is not None and hunger.room <= 0:
+            return caller.msg("You are full; you can't eat any more just now.")
 
         message = "$You() $conj(finish) the $obj(food)." if obj.food.is_last_bite else "$You() $conj(take) a bite of the $obj(food)."
         self.send_room_message(message, mapping={"food": obj}, sound="You hear eating sounds.")

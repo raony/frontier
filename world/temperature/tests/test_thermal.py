@@ -154,9 +154,12 @@ class TestBodyHeat(ThermalTestCase):
         self.assertFalse(self.person.health.has("hypothermia"))
         self.assertFalse(self.person.is_dead)
 
-    def test_moderate_hypothermia_makes_walking_harder(self):
+    def test_moderate_hypothermia_numbs_and_weakens(self):
+        walking = self.person.movement_cost(1.0)
         self.person.thermal.core = 31
-        self.assertEqual(self.person.health.movement_factor, 1.5)
+        self.assertEqual(self.person.agility, 0.6)
+        self.assertTrue(self.person.abilities.weakened("strength"))
+        self.assertAlmostEqual(self.person.movement_cost(1.0), walking / 0.65)
 
     def test_heat_without_water_is_worse(self):
         self.room.temperature = 40
@@ -164,7 +167,7 @@ class TestBodyHeat(ThermalTestCase):
         hydrated = self.person.thermal.core
         self.person.thermal.reset()
         self.person.thermal.core = NORMAL_CORE
-        self.person.thirst.value = 80
+        self.person.thirst.value = 0.8 * self.person.thirst.maximum
         self.spend(3)
         self.assertGreater(self.person.thermal.core, hydrated)
 

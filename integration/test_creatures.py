@@ -79,7 +79,7 @@ def test_riding_a_horse(make_player, admin, room):
     arrival = watcher.read(quiet=0.5)
     assert f"{rider.name.capitalize()} rides in from Room" in arrival
     assert "Horse walks in" not in arrival
-    assert "Tiredness: rested" in rider.send("status")
+    assert "Tiredness: fresh" in rider.send("status")
     assert "You climb down from horse." in rider.send("dismount")
     assert "You are not riding anything." in rider.send("dismount")
 

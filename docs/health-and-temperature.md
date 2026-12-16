@@ -9,7 +9,10 @@ ordered `Stage`s. Each stage has
 - `label`: what the sufferer feels, listed by `status`;
 - `onset` / `easing`: told when the condition gets worse into this stage, or better back to it;
 - `effects`, read by the systems they concern:
-  - `per_hour`: needs added each game hour (`{"tiredness": 1.0, "thirst": 3.0}`);
+  - `per_hour`: needs added each game hour, in each need's units
+    (`{"tiredness": 2.0, "thirst": 400}`: grams of water, kcal of food);
+  - `abilities`: multiplies abilities (`{"endurance": 0.8, "agility": 0.6}`); every
+    condition's factors multiply, down to a floor of 0.25 of the natural value;
   - `movement_factor`: multiplies the effort of moving;
   - `unconscious`: knocks the creature out (it cannot stand or walk) until the stage passes;
   - `lethal`: kills on the next tick.
@@ -23,6 +26,32 @@ A shared `TICKER_HANDLER` subscription calls every living creature every 10 game
 (`at_metabolism_tick`, which runs `metabolism_tick(hours)`): needs,
 then body heat, then conditions. A creature's `metabolism` (default 1.0) does not change the
 tick: it multiplies hunger and thirst and the heat the body produces.
+
+## Abilities weakened by conditions
+
+Abilities (`world/living/abilities.py`) have a natural value and a current one: the natural
+value times the `abilities` effects of every condition. Everything reads the current value
+(`creature.strength`...), so a weakened body carries and holds less (strength), tires
+faster on the move (endurance) and notices less game, food, wood and water (perception)
+with no special rules. `abilities` tells the player which are "(weakened)".
+
+## Needs
+
+Needs (`world/living/metabolism.py`) are kept in real units and each drives a condition
+(`world/living/conditions.py`), as core temperature drives hypothermia. People's figures
+(60 kg); animals set their own hourly rates in `need_rates` and scale with body mass.
+
+| need | unit | grows | eases | felt (labels) | condition |
+|---|---|---|---|---|---|
+| hunger | kcal short | 85/h, +4.5/kg/h at work | food, digested 500 kcal/h from a 2500 kcal stomach | hungry 300, very hungry 1500, starving 4000 | starvation: weak 50, gaunt 250, wasting 650, dying 1100 kcal/kg; dead at 1500 kcal/kg |
+| thirst | grams of water short | 80/h, +5/kg/h at work | water, absorbed 800 g/h from a 1.2 L stomach | thirsty 1%, very 3%, desperately 6% of body weight | dehydration: mild 2%, moderate 5%, severe 10%, collapse 13%; dead at 15% |
+| tiredness | strain of effort | effort of moving and work | 3/h standing, 8 + value/5 an hour resting or asleep | a bit tired 10, tired 25, very tired 45, exhausted 70, about to collapse 90 | exhaustion: worn 45, spent 70; collapses unconscious at 100 |
+| sleep | hours owed | 1/h awake, 1.5/h at work | only sleeping: 2.5/h at night (20:00-6:00), 2/h by day | drowsy 16, sleepy 24, very sleepy 36, barely awake 48 | lack of sleep: 24, 36, 48; falls asleep where it is at 72 |
+
+Food and water go into the stomach first: the feeling eases at once (the stomach counts
+twice against hunger, 1.5 times against thirst) while the body catches up over hours. A
+full stomach takes no more. `drink` drinks up to the whole deficit or as much as the
+stomach holds; `sleep` needs some sleep owed (6), and by day you wake once below 8.
 
 ## Temperature
 
@@ -46,8 +75,8 @@ steady while the air stays inside its **comfort band**, by shivering or sweating
 - `insulation` (clo): natural fur (`natural_insulation`: dog 2.5, horse 3.0) plus clothing,
   averaged over the skin by each body part's `area`.
 - activity heat: lying down 0, standing about 2, walking since the last tick 8.
-- Starving (hunger 70+) halves the cold side of the band (nothing to burn for shivering);
-  parched (thirst 70+) halves the hot side (nothing to sweat).
+- Starving (hunger 70% of the way to death) halves the cold side of the band (nothing to
+  burn for shivering); parched (thirst 70% of the way) halves the hot side (nothing to sweat).
 
 Outside the band the core drifts 0.08 C (cold) or 0.05 C (heat) per game hour for each
 degree beyond the band, divided by the body's thermal inertia, (mass / 60 kg)^(1/3): heat is
@@ -66,11 +95,11 @@ air (a fire). Rough figures for a person:
 
 | condition | core | stage | effects |
 |---|---|---|---|
-| hypothermia | < 35 | mild | shivering: +1 tiredness, +0.5 hunger per hour |
-| | < 32 | moderate | +2 tiredness, +1 hunger per hour, moving costs x1.5 |
+| hypothermia | < 35 | mild | shivering: +1 tiredness, +100 kcal per hour, agility x0.9 |
+| | < 32 | moderate | +2 tiredness, +250 kcal per hour; agility x0.6, strength x0.85, endurance x0.65, perception x0.9 |
 | | < 28 | severe | unconscious |
 | | <= 24 | fatal | dies |
-| hyperthermia | >= 38.5 | heat exhaustion | +2 tiredness, +3 thirst per hour, moving costs x1.3 |
+| hyperthermia | >= 38.5 | heat exhaustion | +2 tiredness, +400 g of water per hour; endurance x0.75, strength x0.9, perception x0.9 |
 | | >= 40.5 | heat stroke | unconscious |
 | | >= 43 | fatal | dies |
 

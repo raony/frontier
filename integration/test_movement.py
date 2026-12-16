@@ -33,10 +33,10 @@ def test_unknown_direction_is_rejected(player, two_rooms):
 
 
 def test_walking_through_exit_makes_player_tired(player, admin, two_rooms):
-    admin.py(f"{admin.obj(player.dbref)}.tiredness.value = 6")
+    admin.py(f"{admin.obj(player.dbref)}.tiredness.value = 9.5")
     output = player.send("east")
-    assert "You feel tired." in output
-    assert "Tiredness: tired" in player.send("status")
+    assert "You feel a bit tired." in output
+    assert "Tiredness: a bit tired" in player.send("status")
 
 
 def tiredness(admin, player):

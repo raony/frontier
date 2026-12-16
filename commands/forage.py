@@ -15,6 +15,22 @@ from .command import Command
 
 FORAGE_MINUTES = 10
 EFFORT = 2
+HANDFUL_KCAL = {
+    "wild berries": 30,
+    "wild onions": 20,
+    "hazelnuts": 190,
+    "mushrooms": 15,
+    "sorrel leaves": 10,
+    "pine nuts": 190,
+    "cattail roots": 80,
+    "mussels": 80,
+}
+DEFAULT_KCAL = 40
+
+
+def find_kcal(name: str, skill: int, quality: int) -> float:
+    """Kilocalories in one find: a handful, more for a skilled forager on rich land."""
+    return HANDFUL_KCAL.get(name, DEFAULT_KCAL) * (1 + 0.5 * skill + 0.5 * (quality - 1))
 
 
 def has_free_hand(creature) -> bool:
@@ -67,7 +83,7 @@ class Forage(Seek):
         skill = skill_value(actor, "foraging")
         quality = quality_of(source)
         food = create_object("typeclasses.objects.Food", key=yield_of(source), location=location)
-        food.food.set_calories(5 * (1 + skill + quality))
+        food.food.set_calories(find_kcal(food.key, skill, quality))
         if food.key.endswith("s"):
             food.tags.add("plural", category="grammar")
         food.move_to(actor, quiet=True)

@@ -13,14 +13,17 @@ HYPOTHERMIA = register(
                 "You are shivering.",
                 onset="You start to shiver.",
                 easing="Your shivering calms down.",
-                effects={"per_hour": {"tiredness": 1.0, "hunger": 0.5}},
+                effects={"per_hour": {"tiredness": 1.0, "hunger": 100}, "abilities": {"agility": 0.9}},
             ),
             Stage(
                 "moderate",
                 "You are shivering violently and your fingers are numb.",
                 onset="Your shivering turns violent; your fingers go numb and clumsy.",
                 easing="Feeling creeps back into your fingers.",
-                effects={"per_hour": {"tiredness": 2.0, "hunger": 1.0}, "movement_factor": 1.5},
+                effects={
+                    "per_hour": {"tiredness": 2.0, "hunger": 250},
+                    "abilities": {"agility": 0.6, "strength": 0.85, "endurance": 0.65, "perception": 0.9},
+                },
             ),
             Stage(
                 "severe",
@@ -44,7 +47,10 @@ HYPERTHERMIA = register(
                 "You are sweating heavily and feel faint.",
                 onset="Sweat pours off you and your head starts to pound.",
                 easing="The pounding in your head eases.",
-                effects={"per_hour": {"tiredness": 2.0, "thirst": 3.0}, "movement_factor": 1.3},
+                effects={
+                    "per_hour": {"tiredness": 2.0, "thirst": 400},
+                    "abilities": {"endurance": 0.75, "strength": 0.9, "perception": 0.9},
+                },
             ),
             Stage(
                 "heat stroke",

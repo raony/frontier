@@ -23,8 +23,10 @@ class Stage:
     when it falls back to it from a worse one. `effects` are read by the
     systems they concern:
 
-    - per_hour: {"tiredness": 1.0, "hunger": 0.5, "thirst": 2.0} added each game hour
+    - per_hour: {"tiredness": 1.0, "hunger": 100, "thirst": 400} added each game hour,
+      in each need's units (kcal, grams of water)
     - movement_factor: multiplier on the effort of moving
+    - abilities: {"endurance": 0.8, "agility": 0.6} multipliers on abilities
     - unconscious: True knocks the creature out
     - lethal: True kills
     """

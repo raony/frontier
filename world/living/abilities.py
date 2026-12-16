@@ -3,7 +3,9 @@
 Each ability is a decimal where 1.0 is an average adult human, on one scale for every
 creature, so a horse (strength 5.0) and a hare (perception 1.5) compare with people.
 A kind of creature sets its baseline in `base_abilities`; an individual can differ
-(attribute category "ability").
+(attribute category "ability"). That is its natural value; what it can do right now is
+the natural value weakened by its conditions (a stage effect such as
+`{"abilities": {"endurance": 0.8}}`), never below MIN_FACTOR of it.
 
 - strength: how much it can hold and carry.
 - endurance: how much moving tires it.
@@ -19,6 +21,8 @@ ABILITIES = ("strength", "endurance", "agility", "perception")
 CATEGORY = "ability"
 WORDS = ((0.6, "very poor"), (0.85, "poor"), (1.15, "average"), (1.5, "good"), (2.5, "excellent"))
 TOP_WORD = "exceptional"
+MIN_FACTOR = 0.25
+WEAKENED_BELOW = 0.97
 
 
 def describe(value: float) -> str:
@@ -32,10 +36,25 @@ class AbilitiesHandler:
     def base(self, key: str) -> float:
         return float(getattr(self.obj, "base_abilities", {}).get(key, 1.0))
 
-    def get(self, key: str) -> float:
+    def natural(self, key: str) -> float:
         if key not in ABILITIES:
             raise KeyError(key)
         return float(self.obj.attributes.get(key, default=self.base(key), category=CATEGORY))
+
+    def factor(self, key: str) -> float:
+        """How much conditions weaken `key` now: 1.0 is not at all."""
+        health = getattr(self.obj, "health", None)
+        factor = 1.0
+        if health is not None:
+            for effects in health.effects("abilities"):
+                factor *= effects.get(key, 1.0)
+        return max(MIN_FACTOR, factor)
+
+    def get(self, key: str) -> float:
+        return self.natural(key) * self.factor(key)
+
+    def weakened(self, key: str) -> bool:
+        return self.factor(key) < WEAKENED_BELOW
 
     def set(self, key: str, value: float) -> None:
         if key not in ABILITIES:

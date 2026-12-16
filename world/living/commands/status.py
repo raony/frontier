@@ -7,7 +7,11 @@ from world.temperature import describe_air
 class CmdStatus(Command):
     """Show your current condition without revealing exact numbers.
 
-    Displays text labels for hunger, thirst, and tiredness.
+    Usage:
+      status
+
+    Hunger, thirst, tiredness (the strain of effort), sleep, your load, the
+    air, and what ails you.
     """
 
     key = "status"
@@ -20,16 +24,15 @@ class CmdStatus(Command):
             caller.msg("You don't have needs to report.")
             return
 
-        hunger_label = caller.hunger.status() or "sated"
-        thirst_label = caller.thirst.status() or "quenched"
-        tired_label = caller.tiredness.status() or "rested"
-
         lines = [
             "You check your condition:",
-            f"  Hunger: {hunger_label}",
-            f"  Thirst: {thirst_label}",
-            f"  Tiredness: {tired_label}",
+            f"  Hunger: {caller.hunger.label}",
+            f"  Thirst: {caller.thirst.label}",
+            f"  Tiredness: {caller.tiredness.label}",
+            f"  Sleep: {caller.sleep.label}",
         ]
+        if caller.is_asleep:
+            lines.append("  You are asleep.")
         if hasattr(caller, "burden"):
             lines.append(f"  Load: {caller.burden.label}")
         if hasattr(caller, "thermal"):

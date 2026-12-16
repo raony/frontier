@@ -2,7 +2,14 @@ from commands.command import Command
 
 
 class CmdRest(Command):
-    """Toggle resting to recover tiredness."""
+    """Lie down to rest and get your breath back.
+
+    Usage:
+      rest
+
+    Resting eases the strain of effort far faster than standing still, but
+    only sleep pays back the sleep you owe. Get up with stand.
+    """
 
     key = "rest"
     locks = "cmd:all()"

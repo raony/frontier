@@ -2,6 +2,7 @@
 Tests for the metabolism system.
 """
 import unittest
+from unittest.mock import patch
 from evennia.utils.test_resources import EvenniaTest
 from evennia import create_object
 from world.living.metabolism import MetabolismHandler, HungerManager, ThirstManager, TirednessManager, MetabolismMixin
@@ -79,71 +80,105 @@ class TestMetabolismHandler(EvenniaTest):
 
 
 class TestHungerManager(EvenniaTest):
-    """Test suite for HungerManager class."""
+    """Kilocalories short, with food waiting in the stomach."""
 
     def setUp(self):
         super().setUp()
-        self.hunger = HungerManager(self.char1)
+        self.person = create_object("world.living.people.Person", key="eater", location=self.room1)
+        self.person.stop_metabolism()
+        self.hunger = self.person.hunger
 
-    def test_hunger_manager_initialization(self):
-        """Test HungerManager initialization."""
-        self.assertIsInstance(self.hunger, HungerManager)
-        self.assertEqual(self.hunger.attribute, 'hunger')
-        self.assertEqual(self.hunger.increase_modifier, 0.3)
+    def test_about_two_thousand_kcal_a_day_at_rest(self):
+        self.assertEqual(self.hunger.attribute, "hunger")
+        self.assertAlmostEqual(self.hunger.increase_modifier * 24, 2040)
+        self.assertEqual(self.hunger.maximum, 90000)
 
-    def test_hunger_messages(self):
-        """Test hunger messages."""
-        self.assertEqual(self.hunger.messages[0], "")
-        self.assertEqual(self.hunger.messages[1], "You feel hungry.")
-        self.assertEqual(self.hunger.messages[2], "You're starving.")
-        self.assertEqual(self.hunger.messages[3], "You're gonna die.")
-
-    def test_hunger_labels(self):
-        """Test hunger labels."""
-        self.assertEqual(self.hunger.labels[0], "sated")
-        self.assertEqual(self.hunger.labels[1], "hungry")
-        self.assertEqual(self.hunger.labels[2], "starving")
-        self.assertEqual(self.hunger.labels[3], "starving to death")
-
-    def test_hunger_status(self):
-        """Test hunger status based on level."""
-        self.assertIsNone(self.hunger.status())  # Level 0 returns None
-
-        self.hunger.value = 15
+    def test_labels_by_how_hungry_you_feel(self):
+        self.assertEqual(self.hunger.label, "sated")
+        self.assertIsNone(self.hunger.status())
+        self.hunger.value = 400
         self.assertEqual(self.hunger.status(), "hungry")
-
-        self.hunger.value = 45
+        self.hunger.value = 2000
+        self.assertEqual(self.hunger.status(), "very hungry")
+        self.hunger.value = 5000
         self.assertEqual(self.hunger.status(), "starving")
 
-        self.hunger.value = 80
-        self.assertEqual(self.hunger.status(), "starving to death")
+    def test_a_meal_eases_hunger_at_once_and_feeds_the_body_over_hours(self):
+        self.hunger.value = 800
+        self.hunger.take_in(500)
+        self.assertEqual(self.hunger.value, 800)
+        self.assertEqual(self.hunger.felt, 0)
+        self.assertEqual(self.hunger.label, "sated")
+        self.hunger.digest(0.5)
+        self.assertEqual(self.hunger.gut, 250)
+        self.assertEqual(self.hunger.value, 550)
+
+    def test_a_full_stomach_takes_no_more(self):
+        self.hunger.value = 5000
+        self.assertEqual(self.hunger.take_in(3000), 2500)
+        self.assertEqual(self.hunger.room, 0)
+
+    def test_work_burns_more(self):
+        self.hunger.tick(1)
+        at_rest = self.hunger.value
+        self.hunger.value = 0
+        self.person.attributes.add("moved_since_tick", True, category="metabolism")
+        self.hunger.tick(1)
+        self.assertAlmostEqual(self.hunger.value, at_rest + 4.5 * 60)
+
+    def test_starvation_weakens_by_stages(self):
+        self.hunger.value = 3000
+        self.assertEqual(self.person.health.stage_of("starvation"), 0)
+        self.assertTrue(self.person.abilities.weakened("strength"))
+        self.hunger.value = 16000
+        self.assertEqual(self.person.health.stage_of("starvation"), 1)
+        self.hunger.value = 100
+        self.assertFalse(self.person.health.has("starvation"))
 
 
 class TestThirstManager(EvenniaTest):
-    """Test suite for ThirstManager class."""
+    """Grams of water short, absorbed from the gut under a litre an hour."""
 
     def setUp(self):
         super().setUp()
-        self.thirst = ThirstManager(self.char1)
+        self.person = create_object("world.living.people.Person", key="drinker", location=self.room1)
+        self.person.stop_metabolism()
+        self.thirst = self.person.thirst
 
-    def test_thirst_manager_initialization(self):
-        """Test ThirstManager initialization."""
-        self.assertIsInstance(self.thirst, ThirstManager)
-        self.assertEqual(self.thirst.attribute, 'thirst')
-        self.assertEqual(self.thirst.increase_modifier, 1.4)
+    def test_about_two_litres_a_day_at_rest(self):
+        self.assertEqual(self.thirst.attribute, "thirst")
+        self.assertAlmostEqual(self.thirst.increase_modifier * 24, 1920)
+        self.assertAlmostEqual(self.thirst.maximum, 9000)
 
-    def test_thirst_messages(self):
-        """Test thirst messages."""
-        self.assertEqual(self.thirst.messages[1], "You feel thirsty.")
-        self.assertEqual(self.thirst.messages[2], "You're starving for water.")
-        self.assertEqual(self.thirst.messages[3], "You're gonna die of thirst.")
+    def test_felt_past_one_percent_of_body_weight(self):
+        self.thirst.value = 500
+        self.assertEqual(self.thirst.label, "quenched")
+        self.thirst.value = 700
+        self.assertEqual(self.thirst.label, "thirsty")
+        self.thirst.value = 2000
+        self.assertEqual(self.thirst.label, "very thirsty")
+        self.thirst.value = 4000
+        self.assertEqual(self.thirst.label, "desperately thirsty")
 
-    def test_thirst_labels(self):
-        """Test thirst labels."""
-        self.assertEqual(self.thirst.labels[0], "quenched")
-        self.assertEqual(self.thirst.labels[1], "thirsty")
-        self.assertEqual(self.thirst.labels[2], "parched")
-        self.assertEqual(self.thirst.labels[3], "dying of thirst")
+    def test_a_drink_eases_thirst_before_the_body_catches_up(self):
+        self.thirst.value = 3000
+        self.thirst.take_in(1000)
+        self.assertEqual(self.thirst.label, "thirsty")
+        self.assertEqual(self.thirst.wanted, 2000)
+        self.thirst.digest(1)
+        self.assertEqual(self.thirst.value, 2200)
+        self.assertEqual(self.thirst.gut, 200)
+
+    def test_dehydration_weakens_knocks_out_and_kills(self):
+        self.thirst.value = 1300
+        self.assertEqual(self.person.health.stage_of("dehydration"), 0)
+        self.assertTrue(self.person.abilities.weakened("endurance"))
+        self.thirst.value = 3100
+        self.assertEqual(self.person.health.stage_of("dehydration"), 1)
+        self.thirst.value = 7900
+        self.assertTrue(self.person.is_unconscious)
+        self.thirst.value = 9000
+        self.assertTrue(self.person.is_dead)
 
 
 class TestTirednessManager(EvenniaTest):
@@ -158,6 +193,16 @@ class TestTirednessManager(EvenniaTest):
         self.assertIsInstance(self.tiredness, TirednessManager)
         self.assertEqual(self.tiredness.attribute, 'tiredness')
         self.assertEqual(self.tiredness.increase_modifier, 1.0)
+
+    def test_more_bands_so_rest_shows(self):
+        self.assertEqual(
+            [self.tiredness.labels[level] for level in range(6)],
+            ["fresh", "a bit tired", "tired", "very tired", "exhausted", "about to collapse"],
+        )
+        self.tiredness.value = 26
+        self.assertEqual(self.tiredness.label, "tired")
+        self.tiredness.value = 12
+        self.assertEqual(self.tiredness.label, "a bit tired")
 
     def test_tiredness_tick_resting(self):
         """Test tiredness tick when resting."""
@@ -195,7 +240,8 @@ class TestMetabolismMixin(EvenniaTest):
     def test_metabolism_handlers(self):
         """Test metabolism handlers list."""
         handlers = self.living_obj.metabolism_handlers
-        self.assertEqual(len(handlers), 3)
+        self.assertEqual(len(handlers), 4)
+        self.assertIn(self.living_obj.sleep, handlers)
         self.assertIn(self.living_obj.hunger, handlers)
         self.assertIn(self.living_obj.thirst, handlers)
         self.assertIn(self.living_obj.tiredness, handlers)
@@ -220,12 +266,13 @@ class TestMetabolismMixin(EvenniaTest):
     def test_faster_metabolism_burns_food_and_water_faster(self):
         self.living_obj.metabolism = 2.0
         self.living_obj.metabolism_tick(1)
-        self.assertAlmostEqual(self.living_obj.thirst.value, 2.8)
-        self.assertAlmostEqual(self.living_obj.hunger.value, 0.6)
+        self.assertAlmostEqual(self.living_obj.thirst.value, 160)
+        self.assertAlmostEqual(self.living_obj.hunger.value, 170)
 
     def test_tick_scales_needs_by_elapsed_hours(self):
         self.living_obj.metabolism_tick(0.5)
-        self.assertAlmostEqual(self.living_obj.thirst.value, 1.4 * 0.5)
+        self.assertAlmostEqual(self.living_obj.thirst.value, 40)
+        self.assertAlmostEqual(self.living_obj.sleep.value, 0.5)
 
     def test_reset_survival_stats(self):
         """Test reset survival stats."""
@@ -246,25 +293,23 @@ class TestMetabolismMixin(EvenniaTest):
 
     def test_eat_drink(self):
         """Test eat and drink functionality."""
-        # Test eating
-        self.living_obj.hunger.value = 50
-        self.living_obj.eat(None, 20)
-        self.assertEqual(self.living_obj.hunger.value, 30)
+        self.living_obj.hunger.value = 500
+        self.living_obj.eat(None, 200)
+        self.assertEqual(self.living_obj.hunger.gut, 200)
 
-        # Test drinking
         water = create_object("world.physical.liquid.Water", key="Water")
-        water.weight.value = 100  # 2 hydration points
-        self.living_obj.thirst.value = 50
+        water.weight.value = 100
+        self.living_obj.thirst.value = 500
         self.living_obj.drink(water)
-        self.assertEqual(self.living_obj.thirst.value, 48)
+        self.assertEqual(self.living_obj.thirst.gut, 100)
+        self.assertFalse(water.pk)
 
     def test_update_living_status(self):
         """Test update living status triggers death."""
         # Ensure object has a location
         self.living_obj.move_to(self.room1)
 
-        # Set hunger to lethal level
-        self.living_obj.hunger.value = 100
+        self.living_obj.hunger.value = self.living_obj.hunger.maximum
         self.living_obj.update_living_status()
 
         # Should be dead
@@ -279,13 +324,20 @@ class TestExhaustion(EvenniaTest):
     def test_standing_still_recovers_slowly(self):
         self.person.tiredness.value = 20
         self.person.tiredness.tick()
-        self.assertEqual(self.person.tiredness.value, 19.5)
+        self.assertEqual(self.person.tiredness.value, 17)
 
     def test_resting_recovers_faster(self):
         self.person.tiredness.value = 20
         self.person.start_resting()
         self.person.tiredness.tick()
-        self.assertEqual(self.person.tiredness.value, 16)
+        self.assertEqual(self.person.tiredness.value, 8)
+
+    def test_a_long_walk_wears_you_down(self):
+        self.person.tiredness.value = 50
+        self.assertEqual(self.person.health.stage_of("exhaustion"), 0)
+        self.assertLess(self.person.endurance, 1.0)
+        self.person.tiredness.value = 10
+        self.assertFalse(self.person.health.has("exhaustion"))
 
     def test_exhaustion_knocks_out_instead_of_killing(self):
         self.person.tiredness.value = 100
@@ -308,3 +360,64 @@ class TestExhaustion(EvenniaTest):
         self.person.start_resting()
         self.assertTrue(self.person.move_to(self.room2, move_type="traverse"))
         self.assertFalse(self.person.is_resting)
+
+
+class TestSleep(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="sleeper", location=self.room1)
+        self.person.stop_metabolism()
+        self.sleep = self.person.sleep
+        night = patch("world.living.metabolism.is_night", return_value=True)
+        self.night = night.start()
+        self.addCleanup(night.stop)
+
+    def test_owed_an_hour_an_hour_awake_more_at_work(self):
+        self.sleep.tick(2)
+        self.assertEqual(self.sleep.value, 2)
+        self.person.attributes.add("moved_since_tick", True, category="metabolism")
+        self.sleep.tick(2)
+        self.assertEqual(self.sleep.value, 5)
+
+    def test_a_night_asleep_pays_back_a_day(self):
+        self.sleep.value = 18
+        self.person.fall_asleep()
+        self.assertTrue(self.person.is_resting)
+        for _ in range(7):
+            self.sleep.tick(1)
+        self.assertTrue(self.person.is_asleep)
+        self.sleep.tick(1)
+        self.assertEqual(self.sleep.value, 0)
+        self.assertFalse(self.person.is_asleep)
+        self.assertTrue(self.person.is_resting)
+
+    def test_by_day_sleep_is_shallow_and_you_wake_early(self):
+        self.night.return_value = False
+        self.sleep.value = 18
+        self.person.fall_asleep()
+        for _ in range(6):
+            self.sleep.tick(1)
+        self.assertFalse(self.person.is_asleep)
+        self.assertGreater(self.sleep.value, 0)
+
+    def test_resting_does_not_pay_back_sleep(self):
+        self.sleep.value = 10
+        self.person.start_resting()
+        self.sleep.tick(1)
+        self.assertEqual(self.sleep.value, 11)
+
+    def test_lack_of_sleep_dulls_the_senses(self):
+        self.sleep.value = 30
+        self.assertEqual(self.person.health.stage_of("sleep loss"), 0)
+        self.assertLess(self.person.perception, 1.0)
+        self.assertEqual(self.sleep.label, "sleepy")
+
+    def test_kept_awake_too_long_you_fall_asleep_where_you_are(self):
+        self.sleep.value = 72
+        self.assertTrue(self.person.is_asleep)
+
+    def test_standing_up_wakes_you(self):
+        self.sleep.value = 20
+        self.person.fall_asleep()
+        self.person.stop_resting()
+        self.assertFalse(self.person.is_asleep)

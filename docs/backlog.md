@@ -84,69 +84,17 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   big meal, sleeping; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.
 
-## Conditions drive abilities (the base for the needs below)
-Hunger, thirst and tiredness become conditions on the health framework, like hypothermia,
-and conditions weaken abilities, which already drive how well actions go.
-- A condition stage can carry `{"abilities": {"endurance": 0.8, "perception": 0.9}}`.
-  Abilities get a base (what the person is; training raises it later) and a current
-  value: base times the effects of every condition on them. Everything reads the current
-  value, so carrying, holding, the effort of moving, sighting game and finding food,
-  wood and water all react with no special rules.
-- Hypothermia and hyperthermia move onto it: numb fingers as lower agility and grip
-  instead of a bare movement_factor.
-- Dehydration and starvation are conditions driven by the body's deficit (litres of
-  water, kcal of reserves), as hypothermia is by core temperature; their last stage
-  kills, replacing "a need at 100 kills". The feeling (thirsty, hungry) is separate and
-  eases at once when you drink or eat.
-- Tiredness in two layers (breath and sleep) also as conditions.
-- Small penalties at mild stages (5-10%) and a floor, so it doesn't spiral to death.
-- Players see words, not numbers: `abilities` shows the current band with a hint
-  ("strength: average (weakened)"); `status` lists the conditions as feelings.
-- Order: ability effects from conditions (temperature first), then dehydration, then
-  starvation with kcal, then the two layers of tiredness.
-
-## Food and water realism
-Today hunger grows 0.3 points a game hour and thirst 1.4, whatever you do: hungry only
-~23 h after eating, death after ~14 days; and a forest find (5 x (1 + skill + quality))
-is worth 20 hunger points, ~67 hours. A morning of hard work costs no more than a morning
-sitting still.
-- Energy in kcal: ~2000 kcal a day at rest, ~3500-4500 on a day of walking or gathering,
-  from the effort of each action (walking, searching, carrying, the burden).
-- Two layers of hunger: the stomach (feeling hungry again a few hours after a meal) and
-  reserves (an accumulated deficit: weakness after a day or two, death after weeks).
-- Real kcal for food: a handful of mushrooms, berries or onions is little (20-50 kcal);
-  nuts and hazelnuts much more (~200 kcal); meat and fat the most. Foraging becomes real
-  work and hunting pays.
-- Water by effort and heat: ~2.5 L a day at rest, +0.5-1 L an hour of hard work, more in
-  the heat (ties into sweating in "Body heat realism").
-
-## Thirst and dehydration
-Today thirst is a single number: each 50 g of water drunk takes off a point, so a
-person 3 L short stays "parched" after a full 1 L skin. In real life the feeling and the
-body's water are two things:
-- Thirst (the feeling): eases as soon as you drink, after half a litre to a litre, well
-  before the body has made up the loss; and it lags behind, felt only past ~1-2% of body
-  weight lost.
-- Dehydration (the body's water deficit, in litres): the gut takes in ~0.8-1 L an hour,
-  so a big loss is made up over hours, a little at a time; drinking more at once only
-  sloshes in the stomach.
-- Effects by deficit as a share of body weight: ~2% weaker and slower, ~5% headache,
-  heavy fatigue, slow walking, ~10% confused, collapsing, ~15-20% death. The skills to
-  notice it (dark urine, headache) before it bites.
-- Losses: ~1.5-2.5 L a day at rest, much more walking, working and in the heat.
-- So: drink little and often, carry enough, camp by water.
-
-## Two layers of tiredness: breath and sleep
-Today there is one tiredness, and `rest` takes it away at the same pace whatever the hour:
-eight hours lying down at noon are worth a night's sleep. And the label stays "tired" from
-7 to 30, so resting shows no progress.
-- Breath (the strain of effort): builds fast with walking uphill, carrying, hard work;
-  goes away with a short pause (sitting half an hour after a climb).
-- Sleep (the day's weariness): builds slowly all the time you are awake; only sleeping
-  clears it. Sleep is deep at night and shallow by day (you wake early, rest less).
-- Days get a natural rhythm: short pauses by day, and at night you must stop, make a fire
-  and sleep, which ties into the cold of the night and the campfire.
-- More bands for each, so a player sees rest working.
+## Needs follow-ups
+Needs are in real units now, with stomachs and conditions that weaken abilities (see
+docs/health-and-temperature.md). Still to do:
+- Effort per action: today work costs a flat "active" rate of kcal and water; it should
+  follow each action's effort, the terrain and the load.
+- Sweat costs water by heat and effort (ties into "Body heat realism").
+- Numb fingers lower grip as well as agility (grip is not an ability yet).
+- Noticing it coming: skills to read the early signs (dark urine, headache).
+- Sleep: where you sleep matters (shelter, bedding, cold ground); waking on danger or
+  noise.
+- Meat and fat with their kcal once hunting brings them.
 
 ## Body heat realism
 - Rework the thermal model as a heat balance in watts instead of degrees beyond a band:

@@ -42,7 +42,7 @@ class TestForage(EvenniaCommandTest):
         self.assertIn("blackberries", self.forage())
         food = self.char1.held_items.all[0]
         self.assertEqual(food.key, "blackberries")
-        self.assertEqual(food.food.calories, 5 * (1 + 0 + 1))
+        self.assertEqual(food.food.calories, 40)
         self.assertTrue(self.bush.is_depleted)
         self.assertIn("You find nothing edible here.", self.forage())
 

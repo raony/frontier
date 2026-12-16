@@ -140,15 +140,15 @@ class TestLivingIntegration(EvenniaTest):
         self.assertIsNotNone(living.tiredness)
 
         # Should be able to eat and drink
-        living.hunger.value = 50
-        living.eat(None, 20)
-        self.assertEqual(living.hunger.value, 30)
+        living.hunger.value = 500
+        living.eat(None, 200)
+        self.assertEqual(living.hunger.gut, 200)
 
         water = create_object("world.physical.liquid.Water", key="Water")
         water.weight.value = 100
-        living.thirst.value = 50
+        living.thirst.value = 500
         living.drink(water)
-        self.assertEqual(living.thirst.value, 48)
+        self.assertEqual(living.thirst.gut, 100)
 
     def test_living_with_perception(self):
         """Test living object with perception system."""
@@ -216,8 +216,7 @@ class TestLivingIntegration(EvenniaTest):
         # Ensure object has a location
         living.move_to(self.room1)
 
-        # Set lethal metabolism values
-        living.hunger.value = 100
+        living.hunger.value = living.hunger.maximum
 
         # Update status
         living.update_living_status()

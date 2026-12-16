@@ -42,7 +42,8 @@ class TestDog(AnimalTestCase):
 
     def test_gets_hungry_faster_than_a_person(self):
         person = create_object("world.living.people.Person", key="person", location=self.room1)
-        self.assertGreater(self.dog.hunger.increase_modifier, person.hunger.increase_modifier)
+        per_kg = lambda creature: creature.hunger.increase_modifier / creature.hunger.body_mass
+        self.assertGreater(per_kg(self.dog), per_kg(person))
 
 
 class TestHorse(AnimalTestCase):

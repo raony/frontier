@@ -34,6 +34,25 @@ class TestAbilities(EvenniaTest):
         self.person.abilities.set("endurance", 2.0)
         self.assertAlmostEqual(self.person.movement_cost(1.0), before / 2)
 
+    def test_conditions_weaken_abilities_down_to_a_floor(self):
+        from world.health import ConditionType, Stage, register
+
+        register(ConditionType(key="test weakness", name="weakness", stages=(
+            Stage("mild", "", effects={"abilities": {"strength": 0.5}}),
+            Stage("severe", "", effects={"abilities": {"strength": 0.1, "perception": 0.8}}),
+        )))
+        self.person.abilities.set("strength", 1.2)
+        self.person.health.set_stage("test weakness", 0)
+        self.assertAlmostEqual(self.person.strength, 0.6)
+        self.assertAlmostEqual(self.person.abilities.natural("strength"), 1.2)
+        self.assertEqual(self.person.carry_capacity, 12000)
+        self.person.health.set_stage("test weakness", 1)
+        self.assertAlmostEqual(self.person.strength, 1.2 * 0.25)
+        self.assertAlmostEqual(self.person.perception, 0.8)
+        self.assertFalse(self.person.abilities.weakened("agility"))
+        self.person.health.set_stage("test weakness", None)
+        self.assertAlmostEqual(self.person.strength, 1.2)
+
     def test_described_in_words(self):
         self.assertEqual(describe(1.0), "average")
         self.assertEqual(describe(0.5), "very poor")
@@ -48,6 +67,12 @@ class TestAbilityCommands(EvenniaCommandTest):
         self.assertIn("Perception", out)
         self.assertIn("average", out)
         self.assertNotIn("1.0", out)
+        self.assertNotIn("weakened", out)
+
+    def test_shows_what_is_weakened(self):
+        self.char1.thermal.core = 31
+        out = self.call(CmdAbilities(), "")
+        self.assertIn("poor (weakened)", out)
 
     def test_set_ability(self):
         self.call(CmdSetAbility(), "Char = perception : 1.5", "Char's perception is now 1.50.")

@@ -138,7 +138,7 @@ class TestFoodMixin(EvenniaTest):
     def test_food_display_name_bitten(self):
         """Test display name for bitten food."""
         # Eat a small amount
-        self.food_obj.food.calories = 8  # 20% eaten
+        self.food_obj.food.calories = 80
         # Test the logic directly
         eaten_percentage = self.food_obj.food.eaten_percentage
         self.assertGreater(eaten_percentage, 0)
@@ -147,7 +147,7 @@ class TestFoodMixin(EvenniaTest):
     def test_food_display_name_partially_eaten(self):
         """Test display name for partially eaten food."""
         # Eat more than half
-        self.food_obj.food.calories = 3  # 70% eaten
+        self.food_obj.food.calories = 30
         # Test the logic directly
         eaten_percentage = self.food_obj.food.eaten_percentage
         self.assertGreater(eaten_percentage, 0.5)
@@ -155,7 +155,7 @@ class TestFoodMixin(EvenniaTest):
     def test_food_display_name_rest(self):
         """Test display name for mostly eaten food."""
         # Eat almost all
-        self.food_obj.food.calories = 0.5  # 95% eaten
+        self.food_obj.food.calories = 5
         # Test the logic directly
         eaten_percentage = self.food_obj.food.eaten_percentage
         self.assertGreater(eaten_percentage, 0.9)
@@ -186,14 +186,10 @@ class TestFoodIntegration(EvenniaTest):
         food = create_object("typeclasses.objects.Object", key="LivingFood")
         food_handler = FoodHandler(food)
 
-        # Set initial hunger
-        self.char1.hunger.value = 50
-
-        # Eat food
+        self.char1.hunger.value = 500
         calories_eaten = food_handler.eat(self.char1)
-
-        # Hunger should be reduced
-        self.assertLess(self.char1.hunger.value, 50)
+        self.assertEqual(self.char1.hunger.gut, calories_eaten)
+        self.assertLess(self.char1.hunger.felt, 500)
 
     def test_food_waste_proportion_effect(self):
         """Test waste proportion affects weight loss."""

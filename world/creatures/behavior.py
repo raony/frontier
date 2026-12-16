@@ -214,8 +214,8 @@ class AnimalBehaviourMixin:
             from_obj=self,
             mapping={"food": DisplayNameWrapper(food, command_narration=True)},
         )
-        while food.food.calories > 0:
-            food.food.eat(self)
+        while food.food.calories > 0 and food.food.eat(self):
+            pass
         food.delete()
         if self.owner_id is None:
             self.owner_id = giver.id

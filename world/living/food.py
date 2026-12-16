@@ -1,11 +1,11 @@
 from evennia.utils.utils import lazy_property
 
-BITE_CALORIES = 7
+BITE_CALORIES = 150
 CATEGORY = "food"
 
 
 class FoodHandler:
-    """Calories left in a piece of food and how much of its weight is waste."""
+    """Kilocalories left in a piece of food and how much of its weight is waste."""
 
     def __init__(self, obj):
         self.obj = obj
@@ -57,8 +57,14 @@ class FoodHandler:
         return True
 
     def eat(self, eater):
+        """Take one bite (BITE_CALORIES at most, less if the stomach is nearly full);
+        return the kilocalories eaten."""
         if hasattr(eater, "eat"):
-            calories = min(self.calories, BITE_CALORIES)
+            hunger = getattr(eater, "hunger", None)
+            room = hunger.room if hunger is not None and hasattr(hunger, "room") else BITE_CALORIES
+            calories = min(self.calories, BITE_CALORIES, room)
+            if calories <= 0:
+                return 0
             bite_size = calories / self.calories
             weight_eaten = (1 - self.waste_proportion) * bite_size
             eater.eat(self, calories=calories)
@@ -75,7 +81,7 @@ class FoodHandler:
 
 
 class FoodMixin:
-    default_calories = 10
+    default_calories = 100
 
     @lazy_property
     def food(self) -> FoodHandler:

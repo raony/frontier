@@ -27,7 +27,7 @@ HEAT_RATE = 0.05
 RECOVERY_RATE = 0.5
 REWARM_RATE = 0.1
 ACTIVITY_HEAT = {"resting": 0.0, "idle": 2.0, "active": 8.0}
-DEPLETED = 70
+DEPLETED = 0.7
 BASAL_HEAT = 6.0
 REFERENCE_MASS = 60000
 SEVERE_MARGIN = 10.0
@@ -132,8 +132,9 @@ class ThermalHandler:
 
     @staticmethod
     def _need(obj, name) -> float:
+        """How far a need has gone towards its maximum, 0 to 1."""
         handler = getattr(obj, name, None)
-        return handler.value if handler is not None else 0.0
+        return handler.share if handler is not None else 0.0
 
     @property
     def feeling(self) -> str:

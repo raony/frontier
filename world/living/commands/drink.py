@@ -1,11 +1,19 @@
 from commands.command import Command
-from world.living.metabolism import GRAMS_PER_THIRST_POINT
 from world.physical.liquid import Liquid, LiquidContainer
 from world.utils import Possessive
 
 
 class CmdDrink(Command):
-    """Drink from a nearby water source."""
+    """Drink from a water source or a container you can reach.
+
+    Usage:
+      drink <source>
+
+    You drink until your thirst is quenched or your stomach can take no
+    more (about a litre). The body takes in under a litre an hour, so after
+    a long time without water you feel better at once but recover over
+    hours: drink a little and often.
+    """
 
     key = "drink"
     locks = "cmd:all()"
@@ -40,17 +48,22 @@ class CmdDrink(Command):
         if not getattr(liquid, 'potable', True):
             return caller.msg(f"{self.get_display_name(liquid)} is not safe to drink.")
 
-        if caller.thirst.value <= 0:
+        thirst = caller.thirst
+        if thirst.wanted <= 0:
             return caller.msg("You aren't thirsty.")
+        if thirst.room <= 0:
+            return caller.msg("Your stomach is full of water; you can't drink any more just now.")
         if liquid.weight.value <= 0:
             return caller.msg(f"There's no {liquid.type} left to drink.")
 
-        needed = caller.thirst.value * GRAMS_PER_THIRST_POINT
+        needed = min(thirst.wanted, thirst.room)
         ran_out = liquid.weight.value <= needed
         caller.drink(liquid.drain(min(liquid.weight.value, needed)))
 
         if ran_out and obj != liquid:
             message = "$You() $conj(drink) $obj(container) dry."
+        elif thirst.wanted > 0:
+            message = "$You() $conj(drink) from $obj(container) until $obj(own) stomach can take no more."
         else:
             message = "$You() $conj(drink) from $obj(container) until $obj(own) thirst is quenched."
         self.send_room_message(

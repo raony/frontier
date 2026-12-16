@@ -8,7 +8,8 @@ from world.living.abilities import ABILITIES, describe
 
 class CmdAbilities(Command):
     """
-    Show your natural abilities.
+    Show your abilities, and which of them are weakened right now (by cold,
+    thirst, hunger, lack of sleep...).
 
     Usage:
       abilities
@@ -25,7 +26,10 @@ class CmdAbilities(Command):
             return caller.msg("You have no abilities to speak of.")
         table = EvTable("Ability", "Level", border="header")
         for key in ABILITIES:
-            table.add_row(key.title(), describe(handler.get(key)))
+            level = describe(handler.get(key))
+            if handler.weakened(key):
+                level = f"{level} (weakened)"
+            table.add_row(key.title(), level)
         caller.msg(str(table))
 
 
@@ -63,4 +67,4 @@ class CmdSetAbility(Command):
                 handler.set(key, float(value))
             except ValueError:
                 return caller.msg("The value must be a number above zero.")
-        caller.msg(f"{self.get_display_name(target)}'s {key} is now {handler.get(key):.2f}.")
+        caller.msg(f"{self.get_display_name(target)}'s {key} is now {handler.natural(key):.2f}.")

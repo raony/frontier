@@ -47,9 +47,9 @@ class TestBelt(EvenniaCommandTest):
         water.weight.value = 1000
         self.skin.move_to(self.belt, quiet=True)
         self.char1.stop_metabolism()
-        self.char1.thirst.value = 50
+        self.char1.thirst.value = 3000
         self.call(CmdDrink(), "waterskin", "You drink waterskin dry.|You are still thirsty.")
-        self.assertEqual(self.char1.thirst.value, 30)
+        self.assertEqual(self.char1.thirst.gut, 1000)
 
     def test_detach_needs_a_free_hand(self):
         self.skin.move_to(self.belt, quiet=True)

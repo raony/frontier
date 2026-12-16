@@ -1,6 +1,7 @@
 from .drink import CmdDrink
 from .eat import CmdEat
 from .rest import CmdRest
+from .sleep import CmdSleep
 from .stand import CmdStand
 from .status import CmdStatus
 from .kill import CmdKill
@@ -19,6 +20,7 @@ class AliveCmdSet(CmdSet):
         self.add(CmdEat())
         self.add(CmdDrink())
         self.add(CmdRest())
+        self.add(CmdSleep())
         self.add(CmdStand())
         self.add(CmdStatus())
 
@@ -31,4 +33,4 @@ class LivingBuilderCmdSet(CmdSet):
         self.add(CmdKill())
         self.add(CmdDarkvision())
 
-__all__ = ["CmdDrink", "CmdEat", "CmdRest", "CmdStand", "CmdStatus", "AliveCmdSet", "LivingBuilderCmdSet"]
+__all__ = ["CmdDrink", "CmdEat", "CmdRest", "CmdSleep", "CmdStand", "CmdStatus", "AliveCmdSet", "LivingBuilderCmdSet"]

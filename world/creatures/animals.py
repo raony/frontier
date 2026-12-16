@@ -18,7 +18,7 @@ class Dog(AnimalBehaviourMixin, Creature):
     wanders = True
     elusiveness = 0.15
     default_weight = 25000
-    need_rates = {"hunger": 0.5, "thirst": 1.6, "tiredness": 0.8}
+    need_rates = {"hunger": 42, "thirst": 52, "tiredness": 0.8}
     grasp_volume = AttributeProperty(default=3000, category="holding")
     dominant_grasp = AttributeProperty(default="mouth", category="holding")
 
@@ -33,7 +33,7 @@ class Horse(AnimalBehaviourMixin, Creature):
     wanders = True
     elusiveness = 0.03
     default_weight = 500000
-    need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.5}
+    need_rates = {"hunger": 670, "thirst": 1250, "tiredness": 0.5}
 
 
 class Hare(AnimalBehaviourMixin, Creature):
@@ -46,7 +46,7 @@ class Hare(AnimalBehaviourMixin, Creature):
     wild = True
     elusiveness = 0.7
     default_weight = 3500
-    need_rates = {"hunger": 0.6, "thirst": 1.2, "tiredness": 0.6}
+    need_rates = {"hunger": 10, "thirst": 12, "tiredness": 0.6}
 
 
 class Deer(AnimalBehaviourMixin, Creature):
@@ -60,4 +60,4 @@ class Deer(AnimalBehaviourMixin, Creature):
     elusiveness = 0.35
     flee_verb = "bound"
     default_weight = 70000
-    need_rates = {"hunger": 0.5, "thirst": 1.2, "tiredness": 0.5}
+    need_rates = {"hunger": 145, "thirst": 125, "tiredness": 0.5}
