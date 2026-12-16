@@ -18,6 +18,19 @@ EASY_COST = 2
 HARD_COST = 6
 
 
+def set_off(caller, exit_obj) -> bool:
+    """Start walking (or riding) through `exit_obj`. Returns False, telling the caller
+    why, if they can't."""
+    try:
+        caller.actions.start(Walk, exit_id=exit_obj.id)
+    except ActionFailed as failed:
+        caller.msg(str(failed))
+        return False
+    verb = "$conj(ride)" if getattr(caller, "mount", None) else "$conj(head)"
+    caller.location.msg_contents(f"$You() {verb} off {exit_obj.key}.", from_obj=caller)
+    return True
+
+
 class TimedExitCommand(ExitCommand):
     """Going through an exit that takes time starts walking; others are crossed at once."""
 
@@ -27,12 +40,7 @@ class TimedExitCommand(ExitCommand):
         actions = getattr(caller, "actions", None)
         if actions is None or not exit_obj.travel_seconds(caller) or not exit_obj.access(caller, "traverse"):
             return super().func()
-        try:
-            actions.start(Walk, exit_id=exit_obj.id)
-        except ActionFailed as failed:
-            return caller.msg(str(failed))
-        verb = "$conj(ride)" if getattr(caller, "mount", None) else "$conj(head)"
-        caller.location.msg_contents(f"$You() {verb} off {exit_obj.key}.", from_obj=caller)
+        set_off(caller, exit_obj)
 
 
 class Exit(ObjectParent, DefaultExit):

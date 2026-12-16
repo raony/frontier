@@ -115,8 +115,10 @@ def test_foraging_off_the_land(player, admin, outdoors):
     admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
     admin.py("import commands.forage as f; f.real_chance = f.success_chance; f.success_chance = lambda skill, quality: 1.0")
     try:
-        assert "You start searching the area for something to eat." in player.send("forage")
+        started = player.send("forage")
+        assert "You start searching the area for something to eat." in started
         found = player.read(expect="You find", timeout=15)
+        assert started.index("You start searching") < (started + found).index("Foraging X...........")
         assert "wild berries" in found or "wild onions" in found
         assert 0.9 < float(admin.eval(f"{admin.obj(outdoors)}.land_forage.used")) <= 1.0
     finally:
@@ -155,3 +157,14 @@ def test_water_and_firewood_from_the_land(player, admin, outdoors):
         assert "You build a campfire and light it." in player.send("build fire")
     finally:
         admin.py(REAL_FINDS)
+
+
+def test_a_single_step_into_the_next_area(player, admin, outdoors):
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    assert "There's no way due east from here" in player.send("east")
+    started = player.send("se")
+    assert "You head off southeast." in started
+    arrived = player.read(expect="Exits:", timeout=20)
+    assert "Walking southeast X" in started + arrived
+    assert admin.eval(f"{admin.obj(player.dbref)}.location.cell.key()") != admin.eval(f"{admin.obj(outdoors)}.cell.key()")
+    assert "northwest" in player.send("look")

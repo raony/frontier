@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from django.conf import settings
 from evennia import AttributeProperty, DefaultScript
+from evennia.utils import delay
 from evennia.utils.utils import lazy_property
 
 from world.utils import null_func
@@ -145,6 +146,12 @@ class Action(DefaultScript):
             self.location_id = actor.location.id
 
 
+def show_initial_progress(action) -> None:
+    """The empty bar, right after whatever the command that started it says."""
+    if action.pk is not None and action.tick == 0:
+        action.show_progress()
+
+
 class ActionHandler:
     """The one action a creature is busy with, if any. Keeps no state of its own."""
 
@@ -173,6 +180,7 @@ class ActionHandler:
             raise
         getattr(self.obj, "at_action_start", null_func)(action)
         action.wait(seconds)
+        delay(0, show_initial_progress, action)
         return action
 
     def interrupt(self, narrate: bool = True) -> bool:

@@ -28,7 +28,8 @@ def test_other_players_see_arrival_and_departure(make_player, two_rooms):
 
 
 def test_unknown_direction_is_rejected(player, two_rooms):
-    assert "not available" in player.send("north")
+    assert "You can't go that way." in player.send("north")
+    assert "not available" in player.send("dance")
 
 
 def test_walking_through_exit_makes_player_tired(player, admin, two_rooms):

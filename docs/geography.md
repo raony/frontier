@@ -55,6 +55,11 @@ series of those walks. Moving any other way, resting, passing out or starting an
 action ends it. Exits with no `travel_minutes` (into a cave, old hand-built rooms) are
 crossed at once.
 
+- A direction (`north`, `ne`, `sw`...) out in the open walks one mile into the
+  neighbouring area, making the way there if nobody has gone before (`CmdStep`; an
+  existing exit takes precedence). Areas are six-sided with flat north and south sides,
+  so there is no neighbour due east or west: the player is told the two slanting ways.
+  The progress bar shows at once, right after "You head off north."
 - `travel <direction>`: keep the compass bearing until the land changes biome.
 - `travel <land>` (`mountains`, `forest`, `coast`...): make for the nearest region of it.
 - `travel to <place>`: follow remembered ways to a known area (shortest known path).

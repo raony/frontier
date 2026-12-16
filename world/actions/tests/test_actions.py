@@ -6,7 +6,7 @@ from evennia.commands.cmdhandler import _CMDSET_MERGE_CACHE
 from evennia.utils.test_resources import EvenniaTest
 
 from world.actions import Action, ActionFailed, Walk, real_seconds
-from world.actions.action import BAR_WIDTH
+from world.actions.action import BAR_WIDTH, show_initial_progress
 
 
 class Count(Action):
@@ -73,6 +73,14 @@ class TestActions(EvenniaTest):
             for _ in range(BAR_WIDTH // 2):
                 action.at_repeat()
         self.assertEqual(msg.call_args.kwargs["prompt"], "Counting " + "." * 6 + "X" + "." * 5)
+
+    def test_the_bar_shows_at_once_after_the_command_speaks(self):
+        with patch("world.actions.action.delay") as later:
+            action = self.person.actions.start(Count, goal=1)
+        self.assertEqual(later.call_args.args[1:], (show_initial_progress, action))
+        with patch.object(self.person, "msg") as msg:
+            show_initial_progress(action)
+        self.assertEqual(msg.call_args.kwargs["prompt"], "Counting X" + "." * (BAR_WIDTH - 1))
 
     def test_failing_to_begin_leaves_nothing(self):
         with self.assertRaises(ActionFailed):

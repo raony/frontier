@@ -1,21 +1,24 @@
 """Travelling across the land."""
 
 from evennia import CmdSet, search_object
+from evennia.commands.cmdhandler import CMD_NOMATCH
+from evennia.utils.utils import list_to_string, string_suggestions
 from evennia.commands.default.general import CmdLook as DefaultCmdLook
 
 from commands.command import Command
 
 from .biomes import biome_named
-from .lattice import COMPASS, Hex, region_center
+from .lattice import COMPASS, Hex, angle_between, bearing, cell_position, region_center, step_name
 from .memory import known_path, known_routes
-from .places import Area, area_at, ensure_area
+from .places import Area, area_at, connect, ensure_area
+from typeclasses.exits import set_off
 from world.actions import ActionFailed
 
 from . import proximity
 from .approach import Approach
 from .finds import land_find_for
 from .search import Search
-from .view import view_toward
+from .view import cells_toward, view_toward
 from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
 from .worldmap import seed_starter_map
 
@@ -28,6 +31,8 @@ class CmdTravel(Command):
       travel <land>           make for the nearest mountains, forest, coast...
       travel to <place>       follow a way you know to a place you have been
       travel                  where you are heading, and the places you know
+
+    To walk just one mile, type the direction (north, ne, sw...).
 
     Directions: north, northeast, east, southeast, south, southwest, west,
     northwest (or n, ne, e, ...). Travelling takes time and effort; type
@@ -250,6 +255,61 @@ class CmdSearch(Command):
         self.send_room_message(f"$You() $conj(start) searching the area{target}.")
 
 
+class CmdStep(Command):
+    """Walk one mile in a direction, into the next area, where there is no way yet.
+
+    Out in the open you can head off any of the six ways to a neighbouring area, even
+    where nobody has gone before. The land lies in six-sided miles, so there is no way
+    due east or west: go northeast or southeast (northwest or southwest) instead.
+
+    This is the "no command matched" system command: exits (and every other command)
+    come first, so it only runs when a direction has no exit yet. Anything else gets
+    Evennia's usual "not available" answer.
+    """
+
+    key = CMD_NOMATCH
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        typed = self.args.strip()
+        direction = parse_direction(typed.lower())
+        here = caller.location
+        if direction is None:
+            return caller.msg(self.not_available(typed))
+        if not isinstance(here, Area) or here.cell is None:
+            return caller.msg("You can't go that way.")
+        ahead = cells_toward(here.cell, direction)
+        if len(ahead) != 1 or angle_off(here.cell, ahead[0], direction) > STEP_TOLERANCE:
+            sideways = " or ".join(step_name(here.cell, cell) for cell in ahead)
+            return caller.msg(f"There's no way due {direction} from here; go {sideways}.")
+        destination = ensure_area(ahead[0])
+        if destination is None:
+            return caller.msg("You can't go that way.")
+        if not hasattr(caller, "actions"):
+            return caller.msg("You can't go that way.")
+        set_off(caller, connect(here, destination))
+
+    def not_available(self, typed: str) -> str:
+        message = f"Command '{typed}' is not available."
+        cmdset = getattr(self, "cmdset", None)
+        suggestions = (
+            string_suggestions(typed, cmdset.get_all_cmd_keys_and_aliases(self.caller), cutoff=0.7, maxnum=3)
+            if cmdset is not None
+            else []
+        )
+        if suggestions:
+            return f"{message} Maybe you meant {list_to_string(suggestions, endsep='or', addquote=True)}?"
+        return f'{message} Type "help" for help.'
+
+
+STEP_TOLERANCE = 20
+
+
+def angle_off(origin, cell, direction: str) -> float:
+    return angle_between(bearing(cell_position(origin), cell_position(cell)), COMPASS[direction])
+
+
 class CmdWorldMap(Command):
     """Set up the starter world map and go to its first area.
 
@@ -276,6 +336,7 @@ class GeographyCmdSet(CmdSet):
 
     def at_cmdset_creation(self):
         self.add(CmdTravel())
+        self.add(CmdStep())
         self.add(CmdLook())
         self.add(CmdApproach())
         self.add(CmdStepAway())

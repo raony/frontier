@@ -10,7 +10,8 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Nested local places beyond one level; rooms inside caves.
 - Bigger world map and a way for builders to draw it; place the old Meadow/Creek rooms
   and new players' start on it.
-- Walking a single step into unexplored land without `travel`.
+- Before setting off, say how long a step will take ("about 40 minutes"); let `look`
+  name where each way leads (north: back up to Rocky Slope).
 - Night light from the moon: its phase (and cloud cover) sets how much can be seen out
   in the open at night. A torch or campfire lights only what is close by; it should not
   let you `look` over a neighbouring area, so looking afar at night depends on the moon.
