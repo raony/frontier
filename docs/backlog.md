@@ -99,6 +99,22 @@ sitting still.
 - Water by effort and heat: ~2.5 L a day at rest, +0.5-1 L an hour of hard work, more in
   the heat (ties into sweating in "Body heat realism").
 
+## Thirst and dehydration
+Today thirst is a single number: each 50 g of water drunk takes off a point, so a
+person 3 L short stays "parched" after a full 1 L skin. In real life the feeling and the
+body's water are two things:
+- Thirst (the feeling): eases as soon as you drink, after half a litre to a litre, well
+  before the body has made up the loss; and it lags behind, felt only past ~1-2% of body
+  weight lost.
+- Dehydration (the body's water deficit, in litres): the gut takes in ~0.8-1 L an hour,
+  so a big loss is made up over hours, a little at a time; drinking more at once only
+  sloshes in the stomach.
+- Effects by deficit as a share of body weight: ~2% weaker and slower, ~5% headache,
+  heavy fatigue, slow walking, ~10% confused, collapsing, ~15-20% death. The skills to
+  notice it (dark urine, headache) before it bites.
+- Losses: ~1.5-2.5 L a day at rest, much more walking, working and in the heat.
+- So: drink little and often, carry enough, camp by water.
+
 ## Two layers of tiredness: breath and sleep
 Today there is one tiredness, and `rest` takes it away at the same pace whatever the hour:
 eight hours lying down at noon are worth a night's sleep. And the label stays "tired" from
