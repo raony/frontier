@@ -84,6 +84,27 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   big meal, sleeping; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.
 
+## Conditions drive abilities (the base for the needs below)
+Hunger, thirst and tiredness become conditions on the health framework, like hypothermia,
+and conditions weaken abilities, which already drive how well actions go.
+- A condition stage can carry `{"abilities": {"endurance": 0.8, "perception": 0.9}}`.
+  Abilities get a base (what the person is; training raises it later) and a current
+  value: base times the effects of every condition on them. Everything reads the current
+  value, so carrying, holding, the effort of moving, sighting game and finding food,
+  wood and water all react with no special rules.
+- Hypothermia and hyperthermia move onto it: numb fingers as lower agility and grip
+  instead of a bare movement_factor.
+- Dehydration and starvation are conditions driven by the body's deficit (litres of
+  water, kcal of reserves), as hypothermia is by core temperature; their last stage
+  kills, replacing "a need at 100 kills". The feeling (thirsty, hungry) is separate and
+  eases at once when you drink or eat.
+- Tiredness in two layers (breath and sleep) also as conditions.
+- Small penalties at mild stages (5-10%) and a floor, so it doesn't spiral to death.
+- Players see words, not numbers: `abilities` shows the current band with a hint
+  ("strength: average (weakened)"); `status` lists the conditions as feelings.
+- Order: ability effects from conditions (temperature first), then dehydration, then
+  starvation with kcal, then the two layers of tiredness.
+
 ## Food and water realism
 Today hunger grows 0.3 points a game hour and thirst 1.4, whatever you do: hungry only
 ~23 h after eating, death after ~14 days; and a forest find (5 x (1 + skill + quality))
