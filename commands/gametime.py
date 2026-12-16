@@ -1,4 +1,4 @@
-"""Player command to read the time of day from the sky."""
+"""Player commands to read the time of day from the sky and to tell the date."""
 
 from commands.command import Command
 from world import gameclock
@@ -40,3 +40,33 @@ class CmdTime(Command):
         if estimate:
             lines.append(estimate)
         caller.msg("\n".join(lines))
+
+
+def ordinal(number: int) -> str:
+    """1st, 2nd, 3rd, 4th, 11th, 12th, 13th, 21st..."""
+    if 10 <= number % 100 <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+    return f"{number}{suffix}"
+
+
+def describe_date(at: gameclock.GameDateTime) -> str:
+    return f"It is the {ordinal(at.day)} day of the {ordinal(at.month)} month, year {at.year}."
+
+
+class CmdDate(Command):
+    """Tell the date: which day, month and year it is.
+
+    Usage:
+      date
+
+    You keep count of the days even when you can't see the sky. To read
+    the hour, use time.
+    """
+
+    key = "date"
+    locks = "cmd:all()"
+
+    def func(self):
+        self.caller.msg(describe_date(gameclock.now()))

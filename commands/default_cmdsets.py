@@ -18,7 +18,7 @@ from evennia import default_cmds
 from .skills import CmdSkills, CmdCreateSkill, CmdSetSkill
 from .resources import CmdCreateResource
 from .time import CmdSetDateTime, CmdSetTime, CmdUptime
-from .gametime import CmdTime
+from .gametime import CmdDate, CmdTime
 from world.body.commands import CmdRestoreBody, CmdSever
 from world.actions.commands import ActionCmdSet
 from world.geography.commands import GeographyCmdSet
@@ -50,6 +50,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.remove(default_cmds.CmdTime)
         self.add(CmdUptime())
         self.add(CmdTime())
+        self.add(CmdDate())
         self.add(CmdSever())
         self.add(LightCmdSet)
         self.add(GeographyCmdSet)

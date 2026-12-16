@@ -75,3 +75,7 @@ def test_metabolism_ticks_with_time(player, admin):
     after = float(admin.eval(f"{character}.thirst.value"))
     ten_game_minutes = 1.4 / 6
     assert after >= before + ten_game_minutes * 2
+
+
+def test_date_tells_the_day(player):
+    assert "day of the" in player.send("date")

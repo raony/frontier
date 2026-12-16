@@ -29,6 +29,8 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
 
 ## What depends on the clock
 
+- Players read the hour from the sky with `time` (outdoors only; time keeping refines the
+  guess) and the date with `date`, which works anywhere: people keep count of the days.
 - `ExternalRoom` is a light source whose level is the sunlight level, so outdoor rooms
   are dark at night. Indoor `Room`s have no light of their own.
 - `world/ingame_time.py` schedules sunrise (06:00) and sunset (18:00) broadcasts to

@@ -6,7 +6,7 @@ from django.test import override_settings
 from evennia.utils import gametime
 from evennia.utils.test_resources import EvenniaCommandTest
 
-from commands.gametime import CmdTime, estimate_time
+from commands.gametime import CmdDate, CmdTime, describe_date, estimate_time, ordinal
 from commands.time import CmdSetDateTime, CmdSetTime
 from world import gameclock
 from world.gameclock import GameDateTime
@@ -82,3 +82,21 @@ class TestEstimateTime(EvenniaCommandTest):
         self.assertEqual(estimate_time(at, "master"), "You reckon it's about 14:00.")
         self.assertEqual(estimate_time(GameDateTime(1, 1, 1, 13, 10, 0), "master"), "You reckon it's about 13:00.")
         self.assertEqual(estimate_time(GameDateTime(1, 1, 1, 23, 50, 0), "journeyman"), "You reckon it's about 00:00.")
+
+
+class TestDate(EvenniaCommandTest):
+    def test_ordinals(self):
+        self.assertEqual(
+            [ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 30)],
+            ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "30th"],
+        )
+
+    def test_describe_date(self):
+        self.assertEqual(
+            describe_date(GameDateTime(1, 1, 12, 15, 46, 0)),
+            "It is the 12th day of the 1st month, year 1.",
+        )
+
+    @patch("commands.gametime.gameclock.now", return_value=GameDateTime(2, 3, 21, 23, 0, 0))
+    def test_date_command_works_indoors(self, now):
+        self.call(CmdDate(), "", "It is the 21st day of the 3rd month, year 2.")
