@@ -82,21 +82,49 @@ kill...) needs a *spot* (`proximity.py`): a label shared by things that have met
 - `look` in an area lists "Here with you" and "In the distance" (grouped by spot); small
   things you are by show under "You see".
 - An unminded animal at a spot drifts off on its own when it wanders.
-- Creatures can be lost to sight too, per onlooker (attribute `lost_sight` on the viewer,
-  cleared when the viewer enters an area). When an animal wanders, each onlooker who
-  isn't by it may lose it: `elusiveness` (hare 0.7, deer 0.35, dog 0.15, horse 0.03) x
-  `cover` (forest 1.0, open land 0.5).
-- Wild animals (`wild`, `alertness`) take fright at people (`frightens_wildlife`): when
-  someone comes into the area, every time they look about (their wander tick), and when
-  someone tries to approach them. Noticing is `alertness` x distance (1.0 close by or
-  being approached, else `sight`: open 0.6, forest 0.25) x the person's `concealment`
-  (1.0 for now; stealth, part of hunting, will lower it). A frightened animal runs: the
+- Animals (`elusiveness` > 0, alive) have to be noticed. Each onlooker that
+  `tracks_sight` (people) keeps the ids it has made out (attribute `sighted`), cleared
+  when it enters an area. People are always seen (until stealth).
+- Noticing (`proximity.notice_chance`) = perception x distance (1.0 close by or being
+  approached, else `sight`: open 0.9, forest 0.5) x visibility (1 - elusiveness x cover,
+  times `concealment`), capped at 0.98. Elusiveness: hare 0.7, deer 0.35, dog 0.15,
+  horse 0.03; cover: forest 1.0, open land 0.5. So a horse on the plains is seen 88% of
+  the time at a look, a hare in a forest 15%.
+- Onlookers roll on coming into an area (each animal there), when an animal comes in,
+  on each animal's behaviour tick and on their own wildlife tick (every 30 game minutes).
+  Stepping away from something keeps it in sight.
+- When an animal wanders, each onlooker not by it may lose it: elusiveness x cover /
+  perception. Wild animals keep to their area and just slip away.
+- Wild animals (`wild`) take fright at people (`frightens_wildlife`) they notice, with
+  the same chance from their own perception: when someone comes into the area, when they
+  look about, and when someone tries to approach them. A frightened animal runs: the
   `Flee` action steps it away and, a minute later, rolls slipping out of sight with four
   times the usual chance. Approaching a wild animal that notices you fails.
 - `search [for <thing>]` (a `Seek` of ten minutes) looks for things out of sight in the
   area: 50% each on open land, 25% in forest, +10% per level of the `searching` skill.
   Finding a thing puts you by it; finding a creature only brings it back into sight
-  (wary ones are harder: x(1 - elusiveness/2)). Too dark, no search.
+  (wary ones are harder: x(1 - elusiveness/2)); perception multiplies the chance. Too
+  dark, no search.
+
+## Wild game
+
+`world/creatures/wildlife.py`. Wild animals (Hare, Deer) are not kept in the world: they
+turn up when someone comes upon them and are deleted once nobody has them in sight,
+unless dead, led or ridden. They live off the land: no metabolism (hunger, thirst, body
+heat).
+
+- Each region's HexTile holds `forage_quality` (unset: the biome's `forage`, 0 to 3),
+  `small_game` (its own forage) and `big_game` (the average forage of the region and its
+  neighbours). `survey_game()` (run by `seed_starter_map`) stores them; builders can
+  change them on the tile.
+- Every 30 game minutes (a ticker per person, id "wildlife"), a person out in an area
+  looks about and may come upon game: big game first, at `big_game` x 0.03, then small
+  game at `small_game` x 0.08, both x perception x `game_seeking` (1.0; hunting will
+  raise it). The species comes from the biome's `big_game` / `small_game`. At most three
+  wild animals per area.
+- The animal turns up in the distance seen by its finder ("You notice a hare in the
+  distance."); others may notice it, and it may take fright straight away.
+
 - Rooms without `uses_spots` (hand-built rooms, caves, indoors) keep everything within
   reach. Commands check reach with `Command.within_reach(*objs)`.
 

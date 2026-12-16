@@ -66,20 +66,46 @@ def test_searching_for_something_lost(player, admin, outdoors):
         admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 0.5")
 
 
-def test_a_hare_bolts_when_someone_comes_and_can_be_spotted_again(player, admin, outdoors):
-    hare = admin.create("world.creatures.animals.Hare", "hare", outdoors)
-    admin.py(f"h = {admin.obj(hare)}; h.alertness = 2.0; h.elusiveness = 1.0")
-    admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 1.0")
+SHARP_EYES = "import world.geography.proximity as p; p.NOTICE = 10.0; p.MAX_NOTICE = 1.0"
+NORMAL_EYES = "import world.geography.proximity as p; p.NOTICE = 1.0; p.MAX_NOTICE = 0.98"
+
+
+def test_a_hare_bolts_when_it_sees_someone_and_can_be_spotted_again(player, admin, outdoors):
+    admin.py(SHARP_EYES)
+    admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 2.0")
     admin.py("import world.creatures.behavior as b; b.MAX_SLIP = 1.0")
+    admin.py("import world.creatures.animals as a; a.Hare.elusiveness = 1.0")
     try:
-        admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)})")
+        admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+        player.read(quiet=0.5)
+        hare = admin.create("world.creatures.animals.Hare", "hare", outdoors)
         seen = player.read(expect="You lose sight of hare", timeout=15)
         assert "bolts away!" in seen
         assert "hare" not in player.send("look").split("Exits")[-1]
-        admin.py(f"{admin.obj(hare)}.elusiveness = 0.0; {admin.obj(hare)}.alertness = 0.0")
+        admin.py(f"{admin.obj(hare)}.elusiveness = 0.01")
         player.send("search for hare")
         assert "You spot hare again." in player.read(expect="You spot hare again", timeout=15)
         assert "hare" in player.send("look")
     finally:
+        admin.py(NORMAL_EYES)
         admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 0.5")
         admin.py("import world.creatures.behavior as b; b.MAX_SLIP = 0.95")
+        admin.py("import world.creatures.animals as a; a.Hare.elusiveness = 0.7")
+
+
+def test_coming_upon_game_that_is_gone_once_out_of_sight(player, admin, room, outdoors):
+    admin.py(
+        f"[o.move_to({admin.obj(room)}, quiet=True) for o in {admin.obj(outdoors)}.contents "
+        "if getattr(o, 'tracks_sight', False)]"
+    )
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    admin.py("import world.creatures.wildlife as w; w.SMALL_GAME_CHANCE = 1.0; w.BIG_GAME_CHANCE = 0.0")
+    try:
+        player.read(quiet=0.5)
+        admin.py(f"__import__('world.creatures.wildlife', fromlist=['x']).come_upon_game({admin.obj(player.dbref)})")
+        assert "You notice hare in the distance." in player.read(expect="in the distance", timeout=10)
+        assert admin.eval(f"len([c for c in {admin.obj(outdoors)}.contents if c.tags.has('game', category='wildlife')])") == "1"
+        admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(room)}, quiet=True)")
+        assert admin.eval(f"len([c for c in {admin.obj(outdoors)}.contents if c.tags.has('game', category='wildlife')])") == "0"
+    finally:
+        admin.py("import world.creatures.wildlife as w; w.SMALL_GAME_CHANCE = 0.08; w.BIG_GAME_CHANCE = 0.03")

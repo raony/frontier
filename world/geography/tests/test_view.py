@@ -6,6 +6,7 @@ from world.geography.lattice import Hex, region_cells, region_center
 from world.geography.places import connect, ensure_area
 from world.geography.view import cells_toward, view_toward
 from world.geography.worldmap import seed_starter_map
+from world.geography.tests.daylight import keep_daylight
 
 START = region_center(Hex(0, 0))
 
@@ -27,6 +28,7 @@ class TestCellsToward(EvenniaTest):
 class TestViewToward(EvenniaTest):
     def setUp(self):
         super().setUp()
+        keep_daylight(self)
         seed_starter_map()
         self.start = ensure_area(START)
         self.person = create_object("world.living.people.Person", key="looker", location=self.start)
@@ -69,6 +71,7 @@ class TestLookCommand(EvenniaCommandTest):
 
     def setUp(self):
         super().setUp()
+        keep_daylight(self)
         seed_starter_map()
         self.start = ensure_area(START)
 

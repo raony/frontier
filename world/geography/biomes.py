@@ -1,7 +1,8 @@
 """Biomes: what a region is like, and what walking through it means.
 
 `temperature` is the static air temperature of its outdoor areas (no climate
-yet). `pace` multiplies the time to cross a mile and `effort` is the
+yet). `forage` (0 to 3) is how much the land yields, which also feeds game;
+`small_game` and `big_game` name the wild animals that can turn up there. `pace` multiplies the time to cross a mile and `effort` is the
 tiredness it costs. `names`, `scenes` and `details` feed the template
 generator; `places` are smaller places that can hide inside an area.
 """
@@ -37,6 +38,9 @@ class Biome:
     open_sight: bool = True
     places: tuple[LocalPlaceKind, ...] = field(default_factory=tuple)
     passable: bool = True
+    forage: float = 0.0
+    small_game: tuple[str, ...] = ()
+    big_game: tuple[str, ...] = ()
 
 
 BIOMES: dict[str, Biome] = {}
@@ -58,6 +62,9 @@ def biome_named(word: str) -> Biome | None:
 
 register(Biome(
     key="plains",
+    forage=2.0,
+    small_game=("hare",),
+    big_game=("deer",),
     plural="the plains",
     aliases=("plain", "grassland", "grasslands", "meadows"),
     temperature=18,
@@ -82,6 +89,9 @@ register(Biome(
 
 register(Biome(
     key="forest",
+    forage=3.0,
+    small_game=("hare",),
+    big_game=("deer",),
     plural="the forest",
     aliases=("forests", "woods", "wood", "trees"),
     temperature=15,
@@ -107,6 +117,9 @@ register(Biome(
 
 register(Biome(
     key="hills",
+    forage=2.0,
+    small_game=("hare",),
+    big_game=("deer",),
     plural="the hills",
     aliases=("hill", "highlands", "downs"),
     temperature=13,
@@ -129,6 +142,9 @@ register(Biome(
 
 register(Biome(
     key="mountains",
+    forage=1.0,
+    small_game=("hare",),
+    big_game=(),
     plural="the mountains",
     aliases=("mountain", "peaks", "peak"),
     temperature=4,
@@ -153,6 +169,9 @@ register(Biome(
 
 register(Biome(
     key="marsh",
+    forage=2.0,
+    small_game=(),
+    big_game=(),
     plural="the marsh",
     aliases=("marshes", "swamp", "bog", "wetlands"),
     temperature=19,
@@ -170,6 +189,9 @@ register(Biome(
 
 register(Biome(
     key="beach",
+    forage=0.5,
+    small_game=(),
+    big_game=(),
     plural="the coast",
     aliases=("coast", "shore", "beaches", "sand"),
     temperature=20,
@@ -188,6 +210,9 @@ register(Biome(
 
 register(Biome(
     key="sea",
+    forage=0.0,
+    small_game=(),
+    big_game=(),
     plural="the sea",
     aliases=("ocean", "water"),
     temperature=14,

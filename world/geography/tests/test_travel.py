@@ -13,6 +13,7 @@ from world.geography.memory import known_path, knows, remember_route
 from world.geography.places import Area, LocalPlace, area_at, connect, ensure_area
 from world.geography.worldmap import seed_starter_map
 from typeclasses.rooms import ExternalRoom
+from world.geography.tests.daylight import keep_daylight
 
 START = region_center(Hex(0, 0))
 
@@ -20,6 +21,7 @@ START = region_center(Hex(0, 0))
 class GeographyTestCase(EvenniaTest):
     def setUp(self):
         super().setUp()
+        keep_daylight(self)
         seed_starter_map()
         self.start = ensure_area(START)
         self.person = create_object("world.living.people.Person", key="walker", location=self.start)
@@ -179,6 +181,7 @@ class TestTravelCommands(EvenniaCommandTest):
 
     def setUp(self):
         super().setUp()
+        keep_daylight(self)
         seed_starter_map()
         self.start = ensure_area(START)
         self.char1.move_to(self.start, quiet=True)

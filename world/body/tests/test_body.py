@@ -110,7 +110,7 @@ class TestGait(EvenniaTest):
 
     def test_gait_and_burden_multiply(self):
         self.person.body.lose("left leg")
-        self.person.carry_capacity = 1000
+        self.person.abilities.set("strength", 0.05)
         rock = create_object("typeclasses.objects.Item", key="rock", location=self.room1)
         rock.weight.value = 250
         rock.move_to(self.person, quiet=True)

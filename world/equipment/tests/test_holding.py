@@ -8,7 +8,7 @@ class HoldingTestCase(EvenniaTest):
     def setUp(self):
         super().setUp()
         self.holder = create_object("world.living.people.Person", key="Holder", location=self.room1)
-        self.holder.holding_strength = 1000
+        self.holder.abilities.set("strength", 0.1)
         self.stick = self.item("stick", 500)
 
     def item(self, key, weight=100):

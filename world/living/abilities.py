@@ -1,0 +1,75 @@
+"""Abilities: what a body is naturally capable of, as opposed to skills (what it has learned).
+
+Each ability is a decimal where 1.0 is an average adult human, on one scale for every
+creature, so a horse (strength 5.0) and a hare (perception 1.5) compare with people.
+A kind of creature sets its baseline in `base_abilities`; an individual can differ
+(attribute category "ability").
+
+- strength: how much it can hold and carry.
+- endurance: how much moving tires it.
+- agility: nothing yet (stealth, dodging and climbing will use it).
+- perception: how readily it notices things out in the open.
+"""
+
+from __future__ import annotations
+
+from evennia.utils.utils import lazy_property
+
+ABILITIES = ("strength", "endurance", "agility", "perception")
+CATEGORY = "ability"
+WORDS = ((0.6, "very poor"), (0.85, "poor"), (1.15, "average"), (1.5, "good"), (2.5, "excellent"))
+TOP_WORD = "exceptional"
+
+
+def describe(value: float) -> str:
+    return next((word for limit, word in WORDS if value < limit), TOP_WORD)
+
+
+class AbilitiesHandler:
+    def __init__(self, obj):
+        self.obj = obj
+
+    def base(self, key: str) -> float:
+        return float(getattr(self.obj, "base_abilities", {}).get(key, 1.0))
+
+    def get(self, key: str) -> float:
+        if key not in ABILITIES:
+            raise KeyError(key)
+        return float(self.obj.attributes.get(key, default=self.base(key), category=CATEGORY))
+
+    def set(self, key: str, value: float) -> None:
+        if key not in ABILITIES:
+            raise KeyError(key)
+        if value <= 0:
+            raise ValueError("Abilities must be above zero.")
+        self.obj.attributes.add(key, float(value), category=CATEGORY)
+
+    def reset(self, key: str) -> None:
+        self.obj.attributes.remove(key, category=CATEGORY)
+
+    def all(self) -> dict[str, float]:
+        return {key: self.get(key) for key in ABILITIES}
+
+
+class AbilitiesMixin:
+    base_abilities: dict[str, float] = {}
+
+    @lazy_property
+    def abilities(self) -> AbilitiesHandler:
+        return AbilitiesHandler(self)
+
+    @property
+    def strength(self) -> float:
+        return self.abilities.get("strength")
+
+    @property
+    def endurance(self) -> float:
+        return self.abilities.get("endurance")
+
+    @property
+    def agility(self) -> float:
+        return self.abilities.get("agility")
+
+    @property
+    def perception(self) -> float:
+        return self.abilities.get("perception")

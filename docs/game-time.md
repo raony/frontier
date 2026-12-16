@@ -49,7 +49,9 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
 ## Testing
 
 - Unit tests patch `evennia.utils.gametime.runtime` (see `world/tests/test_gameclock.py`)
-  and `world.gameclock.now` for fixed moments.
+  and `world.gameclock.now` for fixed moments. Tests out in generated areas call
+  `keep_daylight(self)` (`world/geography/tests/daylight.py`) in `setUp`, so seeing,
+  searching and noticing don't depend on the hour of the real clock.
 - Integration tests use the `clock` fixture to change the time; it restores noon,
   which every session starts at so `ExternalRoom`s are lit. A 6-game-second wait is
   one real second, so events can be triggered by setting the time just before them.

@@ -14,21 +14,26 @@ while at least two things share it; whoever is left alone goes back to no spot.
   start something that takes time (other than approaching it).
 
 Small things (not `conspicuous`) can only be seen from their own spot, so an
-item left lying with no spot is lost to sight. Creatures and large things
-(fires, bushes) are seen across the area. Rooms that don't `use_spots` (old
+item left lying with no spot is lost to sight. Large things (fires, bushes) and
+people are seen across the area. Elusive creatures (animals, `elusiveness`)
+have to be noticed first: each onlooker that `tracks_sight` keeps the ids it
+has made out (attribute "sighted"), starting afresh in every area it enters. Rooms that don't `use_spots` (old
 hand-built rooms, caves, indoors) keep everything within reach.
 """
 
 from __future__ import annotations
 
+import random
 import uuid
 
 CATEGORY = "proximity"
 KEY = "spot"
 WATCHING = "watching"
-LOST = "lost_sight"
-OPEN_SIGHT = 0.6
-CLOSED_SIGHT = 0.25
+SIGHTED = "sighted"
+NOTICE = 1.0
+MAX_NOTICE = 0.98
+OPEN_SIGHT = 0.9
+CLOSED_SIGHT = 0.5
 OPEN_COVER = 0.5
 CLOSED_COVER = 1.0
 
@@ -122,20 +127,30 @@ def stop_watching(viewer, keep=()) -> None:
         viewer.attributes.remove(WATCHING, category=CATEGORY)
 
 
-def lost_sight(viewer) -> list:
-    """Ids of creatures `viewer` has lost sight of in its area."""
-    return viewer.attributes.get(LOST, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
+def sighted(viewer) -> list:
+    """Ids of the elusive creatures `viewer` has made out in its area."""
+    return viewer.attributes.get(SIGHTED, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
+
+
+def tracks_sight(viewer) -> bool:
+    """Whether `viewer` keeps track of what it has noticed (people do; animals just react)."""
+    return bool(getattr(viewer, "tracks_sight", False))
+
+
+def elusive(obj) -> bool:
+    """A living creature that has to be noticed before it is seen."""
+    return getattr(obj, "elusiveness", 0) > 0 and not getattr(obj, "is_dead", True)
+
+
+def catch_sight_of(viewer, creature) -> None:
+    if tracks_sight(viewer) and elusive(creature) and creature.id not in sighted(viewer):
+        viewer.attributes.add(SIGHTED, [*sighted(viewer), creature.id], category=CATEGORY)
 
 
 def lose_sight_of(viewer, creature) -> None:
-    if creature.id not in lost_sight(viewer):
-        viewer.attributes.add(LOST, [*lost_sight(viewer), creature.id], category=CATEGORY)
-
-
-def regain_sight_of(viewer, creature) -> None:
-    lost = lost_sight(viewer)
-    if creature.id in lost:
-        viewer.attributes.add(LOST, [obj_id for obj_id in lost if obj_id != creature.id], category=CATEGORY)
+    seen = sighted(viewer)
+    if creature.id in seen:
+        viewer.attributes.add(SIGHTED, [obj_id for obj_id in seen if obj_id != creature.id], category=CATEGORY)
 
 
 def sight(location) -> float:
@@ -148,6 +163,40 @@ def cover(location) -> float:
     """How easily something slips out of sight in `location`."""
     biome = getattr(location, "biome", None)
     return CLOSED_COVER if biome is not None and not biome.open_sight else OPEN_COVER
+
+
+def visibility(target) -> float:
+    """How much `target` stands out where it is: less if small and wary in cover, less
+    if it keeps hidden (`concealment`, lowered by stealth)."""
+    shown = 1 - getattr(target, "elusiveness", 0) * cover(target.location)
+    return max(0.0, shown) * getattr(target, "concealment", 1.0)
+
+
+def notice_chance(viewer, target, close: bool = False) -> float:
+    """The chance that `viewer` makes out `target` at one look: its perception, how far
+    off it is (right by it, or coming up to it, is easiest) and how much it stands out."""
+    near = close or together(viewer, target)
+    distance = 1.0 if near else sight(target.location)
+    perception = getattr(viewer, "perception", 1.0)
+    return min(MAX_NOTICE, NOTICE * perception * distance * visibility(target))
+
+
+def notices(viewer, target, close: bool = False) -> bool:
+    return random.random() < notice_chance(viewer, target, close=close)
+
+
+def can_look(viewer) -> bool:
+    """Whether `viewer` can see at all where it is (eyes, light)."""
+    vision = getattr(viewer, "vision", None)
+    return vision is None or vision.can_see
+
+
+def watchers(obj) -> list:
+    """Who in `obj`'s area keeps track of what they have noticed."""
+    location = obj.location
+    if location is None:
+        return []
+    return [other for other in location.contents if other != obj and tracks_sight(other)]
 
 
 def observers(creature) -> list:
@@ -168,9 +217,44 @@ def can_see(viewer, obj) -> bool:
         return True
     if together(viewer, ground):
         return True
-    if ground.id in lost_sight(viewer):
-        return False
+    if elusive(ground) and tracks_sight(viewer):
+        return ground.id in sighted(viewer)
     return getattr(ground, "conspicuous", True) or ground.id in watching(viewer)
+
+
+def look_about(viewer, quiet: bool = False) -> list:
+    """`viewer` looks over its area and may notice elusive creatures it hadn't made out.
+    Returns what it noticed; unless `quiet`, tells it."""
+    location = viewer.location
+    if location is None or not uses_spots(location) or not tracks_sight(viewer) or not can_look(viewer):
+        return []
+    found = []
+    for obj in location.contents:
+        if obj != viewer and elusive(obj) and not can_see(viewer, obj) and notices(viewer, obj):
+            catch_sight_of(viewer, obj)
+            found.append(obj)
+    if found and not quiet:
+        for obj in found:
+            viewer.msg(f"You notice {obj.get_display_name(viewer, command_narration=True)} in the distance.")
+    return found
+
+
+def get_noticed(creature, quiet: bool = False) -> list:
+    """Whoever in the area hasn't made `creature` out may notice it now."""
+    if not elusive(creature) or not uses_spots(creature.location):
+        return []
+    found = []
+    for viewer in watchers(creature):
+        if can_look(viewer) and not can_see(viewer, creature) and notices(viewer, creature):
+            catch_sight_of(viewer, creature)
+            found.append(viewer)
+            if not quiet:
+                viewer.msg(f"You notice {creature.get_display_name(viewer, command_narration=True)} in the distance.")
+    return found
+
+
+def seen_by_anyone(creature, excluding=None) -> bool:
+    return any(viewer != excluding and can_see(viewer, creature) for viewer in watchers(creature))
 
 
 def leave_spot(obj) -> None:
@@ -181,6 +265,9 @@ def leave_spot(obj) -> None:
     location = obj.location
     _set_spot(obj, None)
     remaining = members(location, spot)
+    for other in remaining:
+        catch_sight_of(obj, other)
+        catch_sight_of(other, obj)
     if len(remaining) == 1:
         _set_spot(remaining[0], None)
 
@@ -204,7 +291,6 @@ def approach(creature, target) -> None:
     target = on_the_ground(target)
     for obj in group:
         stop_watching(obj)
-        regain_sight_of(obj, target)
     join(group, target)
 
 
@@ -222,7 +308,7 @@ def arrive(obj) -> None:
     """`obj` has just come into a room: it comes in with its party, if any of it is here."""
     _set_spot(obj, None)
     stop_watching(obj)
-    obj.attributes.remove(LOST, category=CATEGORY)
+    obj.attributes.remove(SIGHTED, category=CATEGORY)
     if not uses_spots(obj.location):
         return
     present = [other for other in companions(obj) if other.location == obj.location]

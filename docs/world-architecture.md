@@ -21,7 +21,7 @@ world/
 │   ├── equipment.py  # WearerMixin: wear locations map to body wear slots
 │   ├── burden.py     # BurdenMixin: carried weight tires (hands count double)
 │   └── commands/     # get, drop, put/store, inventory, hold, equip/wear, unequip/remove
-├── creatures/     # Creature base class and animals (Dog, Horse, Hare, Deer); fright and Flee
+├── creatures/     # Creature base class and animals (Dog, Horse, Hare, Deer); fright, Flee, wild game
 ├── geography/     # Region map, generated areas and local places, travel (docs/geography.md)
 │   ├── lattice.py    # Cells (1-mile hexes) and regions (3-mile, 7 cells); compass maths
 │   ├── biomes.py     # Biome tables: temperature, pace, effort, text for generation
@@ -40,7 +40,7 @@ world/
 │   └── handler.py    # HealthHandler (stages, effects, knock-out, lethal) and HealthMixin
 ├── light/         # Light sources burning fuel (torch, candle, lantern, campfire); light level
 │   └── commands.py   # light, extinguish, build fire, feed
-├── living/        # Life: metabolism (hunger, thirst, tiredness), food, perception, death
+├── living/        # Life: metabolism (hunger, thirst, tiredness), food, abilities, vision, death
 │   └── commands/     # eat, drink, rest, stand, status, builder commands
 ├── temperature/   # Air temperature of places and body heat of creatures
 │   ├── ambient.py    # Room temperature plus heat from fires; air words

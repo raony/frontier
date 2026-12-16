@@ -12,6 +12,7 @@ from world.geography.commands import CmdApproach, CmdSearch, CmdStepAway
 from world.geography.lattice import Hex, region_center
 from world.geography.places import connect, ensure_area
 from world.geography.worldmap import seed_starter_map
+from world.geography.tests.daylight import keep_daylight
 
 START = region_center(Hex(0, 0))
 
@@ -19,12 +20,15 @@ START = region_center(Hex(0, 0))
 class ProximityTestCase(EvenniaTest):
     def setUp(self):
         super().setUp()
+        keep_daylight(self)
         seed_starter_map()
         self.area = ensure_area(START)
         self.alice = create_object("world.living.people.Person", key="alice", location=self.area)
         self.bob = create_object("world.living.people.Person", key="bob", location=self.area)
         self.horse = create_object("world.creatures.animals.Horse", key="horse", location=self.area)
         self.stick = create_object("typeclasses.objects.Item", key="stick", location=self.area)
+        for viewer in (self.alice, self.bob):
+            proximity.catch_sight_of(viewer, self.horse)
 
 
 class TestSpots(ProximityTestCase):
@@ -106,7 +110,8 @@ class TestSmallThings(ProximityTestCase):
         self.alice.actions.start(Forage)
         self.assertFalse(self.stick.access(self.alice, "view"))
 
-    def test_creatures_are_seen_across_the_area(self):
+    def test_people_and_noticed_creatures_are_seen_across_the_area(self):
+        self.assertTrue(self.bob.access(self.alice, "view"))
         self.assertTrue(self.horse.access(self.alice, "view"))
 
 
@@ -136,10 +141,12 @@ class TestProximityCommands(EvenniaCommandTest):
 
     def setUp(self):
         super().setUp()
+        keep_daylight(self)
         seed_starter_map()
         self.area = ensure_area(START)
         self.char1.move_to(self.area, quiet=True)
         self.horse = create_object("world.creatures.animals.Horse", key="horse", location=self.area)
+        proximity.catch_sight_of(self.char1, self.horse)
 
     def test_touching_needs_you_close(self):
         from world.creatures.commands import CmdLead

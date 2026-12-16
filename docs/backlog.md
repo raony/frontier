@@ -16,9 +16,16 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Stealth (part of hunting): actively keeping hidden lowers `concealment`, so wild
   animals don't notice you and you can approach them; slower movement while sneaking.
 - Hunting: a `Seek` for game in the area (tracks, wariness, the hunting skill).
-- Players hiding from each other with the same lost-sight mechanism.
-- Animals don't eat or drink on their own yet, so they eventually die of thirst; wild
-  animals need to graze and drink (or skip needs).
+- Players hiding from each other with the same sighting mechanism (people are always
+  seen for now).
+- Game depletion: hunting lowers a region's game, which recovers over time.
+- Predators, fed by the game of the regions around them.
+- Generated areas have no forage resources yet; tie them to the region's
+  `forage_quality`.
+- Skills as numbers inside (like abilities), still shown to players only as bands.
+- Practice: using foraging, hunting and the like slowly raises perception.
+- Tame animals (dogs, horses) don't eat or drink on their own yet, so they eventually
+  die of thirst; they need to graze and drink.
 - Fleeing animals could run into a neighbouring area.
 - Large things that are not fixtures (carts) and how far off things can be seen.
 - `say` reaches the whole area; whisper to your spot, shout to neighbouring areas.

@@ -54,4 +54,7 @@ def seed_starter_map() -> int:
         tile, _created = HexTile.get_or_create_by_coords(q, r, -q - r, terrain=biome)
         tile.db.terrain = biome
         tile.db.feature = feature
+    from world.creatures.wildlife import survey_game
+
+    survey_game()
     return len(STARTER_MAP)

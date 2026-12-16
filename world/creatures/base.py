@@ -9,10 +9,13 @@ from world.body import BodyMixin
 from world.equipment import BurdenMixin, HolderMixin, WearerMixin
 from world.geography import proximity
 from world.health import HealthMixin
+from world.living.abilities import AbilitiesMixin
 from world.living.base import LivingMixin
 from world.temperature import ThermalMixin
 from world.utils import DisplayNameWrapper
 
+HOLD_PER_STRENGTH = 10000
+CARRY_PER_STRENGTH = 20000
 RIDING_EFFORT = 0.2
 RIDING_PACE = 0.75
 GAIT_VERBS = {"walk": "walks", "limp": "limps", "crawl": "crawls"}
@@ -20,6 +23,7 @@ GAIT_VERBS = {"walk": "walks", "limp": "limps", "crawl": "crawls"}
 
 class Creature(
     ActorMixin,
+    AbilitiesMixin,
     LivingMixin,
     HealthMixin,
     ThermalMixin,
@@ -33,15 +37,26 @@ class Creature(
     """A living body that can hold, wear and carry things.
 
     Subclasses pick a `body_plan` and tune the class-level defaults: weight,
-    strength, carry capacity, `need_rates` (hunger, thirst, tiredness) and
-    body heat (`thermoneutral`, `natural_insulation`).
+    `base_abilities` (strength sets what it can hold and carry, endurance how
+    moving tires it), `grip`, `need_rates` (hunger, thirst, tiredness) and body
+    heat (`thermoneutral`, `natural_insulation`).
     """
 
     possessive_pronoun = AttributeProperty(default="its")
     led_by_id = AttributeProperty(default=None, category="creature")
     ridden_by_id = AttributeProperty(default=None, category="creature")
     rideable = False
-    stamina = 1.0
+    grip = 1.0
+
+    @property
+    def holding_strength(self) -> float:
+        """Grams one grasp can hold."""
+        return HOLD_PER_STRENGTH * self.grip * self.strength
+
+    @property
+    def carry_capacity(self) -> float:
+        """Grams it can carry on its body before the load slows it down."""
+        return CARRY_PER_STRENGTH * self.strength
 
     @property
     def rider(self):
@@ -73,7 +88,7 @@ class Creature(
     def movement_cost(self, base: float) -> float:
         if self.mount:
             return base * RIDING_EFFORT
-        return super().movement_cost(base) * self.health.movement_factor / self.stamina
+        return super().movement_cost(base) * self.health.movement_factor / self.endurance
 
     def at_action_start(self, action) -> None:
         """Busy with something that takes time, it stops keeping an eye on what it threw."""

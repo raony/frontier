@@ -1,0 +1,169 @@
+"""Wild game: animals that exist only while someone has them in sight.
+
+A region (3-mile hex) has a `forage_quality` (from its biome unless set), and its
+game follows from it: `small_game` is the region's own forage, `big_game` the
+average forage of the region and its neighbours, as large animals range widely.
+Both are stored on the region's HexTile by `survey_game` and can be edited there.
+
+Every WILDLIFE_GAME_MINUTES, each person out in an area may come upon an animal:
+a chance from the game of the region, their perception and how hard they look
+for it (`game_seeking`, raised by hunting later). The animal turns up in the
+distance, already seen by whoever found it; others there may notice it too, and
+it may take fright. Once nobody has it in sight any more, it is gone (deleted),
+unless it is dead, led or ridden.
+"""
+
+from __future__ import annotations
+
+import random
+
+from django.conf import settings
+from evennia import TICKER_HANDLER, create_object
+
+from world.geography import proximity
+from world.geography.lattice import region_of
+from world.geography.worldmap import region_biome, region_tile
+
+SMALL = "small"
+BIG = "big"
+GAME = {
+    "hare": "world.creatures.animals.Hare",
+    "deer": "world.creatures.animals.Deer",
+}
+SMALL_GAME_CHANCE = 0.08
+BIG_GAME_CHANCE = 0.03
+MAX_WILD = 3
+WILDLIFE_GAME_MINUTES = 30
+TICKER_ID = "wildlife"
+CATEGORY = "wildlife"
+
+
+def forage_quality(region) -> float:
+    tile = region_tile(region)
+    if tile is None:
+        return 0.0
+    if tile.db.forage_quality is not None:
+        return float(tile.db.forage_quality)
+    biome = region_biome(region)
+    return biome.forage if biome else 0.0
+
+
+def compute_game(region) -> tuple[float, float]:
+    """Small game lives off the region itself; big game off the region and those around it."""
+    around = [forage_quality(other) for other in [region, *region.neighbors()] if region_tile(other)]
+    big = sum(around) / len(around) if around else 0.0
+    return forage_quality(region), round(big, 2)
+
+
+def survey_game() -> None:
+    """Work out and store the game of every region from the forage around it."""
+    from typeclasses.hextile import HexTile
+    from world.geography.lattice import Hex
+
+    for tile in HexTile.objects.all_family():
+        region = Hex(int(tile.db.q or 0), int(tile.db.r or 0))
+        tile.db.small_game, tile.db.big_game = compute_game(region)
+
+
+def region_game(region) -> tuple[float, float]:
+    tile = region_tile(region)
+    if tile is None:
+        return 0.0, 0.0
+    if tile.db.small_game is None or tile.db.big_game is None:
+        return compute_game(region)
+    return float(tile.db.small_game), float(tile.db.big_game)
+
+
+def is_wild_game(creature) -> bool:
+    return creature.tags.has("game", category=CATEGORY)
+
+
+def wild_in(location) -> list:
+    return [obj for obj in location.contents if getattr(obj, "wild", False) and not getattr(obj, "is_dead", False)]
+
+
+def spawn_chance(person, density: float, base: float) -> float:
+    return density * base * getattr(person, "perception", 1.0) * getattr(person, "game_seeking", 1.0)
+
+
+def come_upon_game(person):
+    """`person` may come upon an animal in its area. Returns it, if one turns up."""
+    location = person.location
+    cell = getattr(location, "cell", None)
+    biome = getattr(location, "biome", None)
+    if cell is None or biome is None or not proximity.uses_spots(location):
+        return None
+    if getattr(person, "is_dead", False) or getattr(person, "is_unconscious", False):
+        return None
+    if not proximity.can_look(person):
+        return None
+    if len(wild_in(location)) >= MAX_WILD:
+        return None
+    small, big = region_game(region_of(cell))
+    for density, base, species in ((big, BIG_GAME_CHANCE, biome.big_game), (small, SMALL_GAME_CHANCE, biome.small_game)):
+        if species and random.random() < spawn_chance(person, density, base):
+            return spawn(location, random.choice(species), person)
+    return None
+
+
+def spawn(location, species: str, finder=None):
+    """Bring an animal of `species` into `location`, seen in the distance by `finder`."""
+    creature = create_object(GAME[species], key=species, location=None)
+    creature.tags.add("game", category=CATEGORY)
+    if finder is not None:
+        proximity.catch_sight_of(finder, creature)
+        finder.msg(f"You notice {creature.get_display_name(finder, command_narration=True)} in the distance.")
+    creature.move_to(location, quiet=True, move_type="spawn")
+    return creature
+
+
+def fade_if_unseen(creature, excluding=None) -> bool:
+    """Delete wild game nobody has in sight any more. Returns True if it is gone."""
+    if creature.pk is None or not is_wild_game(creature) or getattr(creature, "is_dead", False):
+        return False
+    if getattr(creature, "is_minded", False):
+        return False
+    if creature.location is not None and proximity.seen_by_anyone(creature, excluding=excluding):
+        return False
+    creature.delete()
+    return True
+
+
+def fade_unseen_in(location, excluding=None) -> None:
+    for creature in wild_in(location):
+        fade_if_unseen(creature, excluding=excluding)
+
+
+class GameFinderMixin:
+    """People out in the land now and then come upon wild animals."""
+
+    tracks_sight = True
+    game_seeking = 1.0
+
+    @property
+    def wildlife_interval(self) -> int:
+        return max(1, int(WILDLIFE_GAME_MINUTES * 60 / settings.TIME_FACTOR))
+
+    def start_wildlife(self, interval: int | None = None) -> None:
+        self.stop_wildlife()
+        interval = interval or self.wildlife_interval
+        TICKER_HANDLER.add(interval, self.at_wildlife_tick, idstring=TICKER_ID)
+        self.attributes.add("ticker_interval", interval, category=CATEGORY)
+
+    def stop_wildlife(self) -> None:
+        interval = self.attributes.get("ticker_interval", category=CATEGORY)
+        if not interval:
+            return
+        try:
+            TICKER_HANDLER.remove(interval, self.at_wildlife_tick, idstring=TICKER_ID)
+        except KeyError:
+            pass
+        self.attributes.remove("ticker_interval", category=CATEGORY)
+
+    def at_wildlife_tick(self, **kwargs) -> None:
+        proximity.look_about(self)
+        come_upon_game(self)
+
+    def at_object_creation(self):
+        super().at_object_creation()
+        self.start_wildlife()

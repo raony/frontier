@@ -25,10 +25,7 @@ class WanderScript(DefaultScript):
         self.interval = WANDER_INTERVAL
 
     def at_repeat(self):
-        if self.obj.keep_watch():
-            return
-        if random.random() < WANDER_CHANCE:
-            self.obj.wander()
+        self.obj.at_behaviour_tick()
 
 
 class AnimalBehaviourMixin:
@@ -39,8 +36,8 @@ class AnimalBehaviourMixin:
     fetches = False
     wild = False
     elusiveness = 0.1
-    alertness = 0.0
     flee_verb = "bolt"
+    lives_off_the_land = False
 
     @property
     def owner_id(self):
@@ -65,6 +62,17 @@ class AnimalBehaviourMixin:
         if self.wanders:
             self.scripts.add(WanderScript)
 
+    def at_post_move(self, source_location, move_type="move", **kwargs):
+        super().at_post_move(source_location, move_type=move_type, **kwargs)
+        if self.wild and proximity.uses_spots(self.location):
+            self.keep_watch()
+
+    def start_metabolism(self, interval=None) -> None:
+        """Wild animals live off the land they are found in: no hunger, thirst or chill."""
+        if self.wild:
+            return
+        super().start_metabolism(interval)
+
     @property
     def is_alert(self) -> bool:
         return not (getattr(self, "is_dead", False) or getattr(self, "is_unconscious", False))
@@ -77,10 +85,7 @@ class AnimalBehaviourMixin:
             return False
         if other.location != self.location or self.location is None:
             return False
-        near = close or proximity.together(self, other)
-        distance = 1.0 if near else proximity.sight(self.location)
-        chance = self.alertness * distance * getattr(other, "concealment", 1.0)
-        return random.random() < chance
+        return proximity.notices(self, other, close=close)
 
     def notices_close(self, other) -> bool:
         return self.notices(other, close=True)
@@ -104,21 +109,39 @@ class AnimalBehaviourMixin:
 
     def slip_out_of_sight(self, factor: float = 1.0) -> None:
         """Each onlooker who isn't right by it may lose sight of it: easily for small, wary
-        animals and in cover, much more so when it runs (`factor`)."""
+        animals and in cover, much more so when it runs (`factor`), less so for a keen eye."""
         location = self.location
         if location is None or not proximity.uses_spots(location):
             return
-        chance = min(MAX_SLIP, self.elusiveness * proximity.cover(location) * factor)
-        for viewer in proximity.observers(self):
+        for viewer in proximity.watchers(self):
             if proximity.together(viewer, self) or not proximity.can_see(viewer, self):
                 continue
+            perception = getattr(viewer, "perception", 1.0)
+            chance = min(MAX_SLIP, self.elusiveness * proximity.cover(location) * factor / perception)
             if random.random() < chance:
                 proximity.lose_sight_of(viewer, self)
                 viewer.msg(f"You lose sight of {self.get_display_name(viewer, command_narration=True)}.")
+        self.fade_if_unseen()
+
+    def fade_if_unseen(self, excluding=None) -> bool:
+        """A wild animal exists only while someone has it in sight. Returns True if gone."""
+        from .wildlife import fade_if_unseen
+
+        return fade_if_unseen(self, excluding=excluding)
+
+    def at_behaviour_tick(self) -> None:
+        """Every so often: onlookers may notice it, it looks about, it may wander."""
+        if getattr(self, "is_dead", False) or not self.location:
+            return
+        proximity.get_noticed(self)
+        if self.keep_watch():
+            return
+        if random.random() < WANDER_CHANCE:
+            self.wander()
 
     def wander(self) -> bool:
         """Drift away from whoever it is by and maybe out of sight; once on its own, maybe
-        wander off elsewhere."""
+        wander off elsewhere (wild animals keep to their area and just slip away)."""
         if getattr(self, "is_dead", False) or self.is_minded or not self.location:
             return False
         if proximity.spot_of(self) is not None:
@@ -126,7 +149,7 @@ class AnimalBehaviourMixin:
             self.location.msg_contents("$You() $conj(wander) off.", from_obj=self)
             self.slip_out_of_sight()
             return True
-        if proximity.uses_spots(self.location) and random.random() < STAY_CHANCE:
+        if proximity.uses_spots(self.location) and (self.wild or random.random() < STAY_CHANCE):
             self.slip_out_of_sight()
             return True
         exits = [exit_obj for exit_obj in self.location.exits if exit_obj.access(self, "traverse")]

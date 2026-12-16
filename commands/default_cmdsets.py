@@ -29,6 +29,7 @@ from .external import CmdMakeExternal
 from .hex import CmdSetHex, CmdWeather
 from .weight import CmdSetPhysical
 from .forage import CmdForage
+from world.living.commands.abilities import CmdAbilities, CmdSetAbility
 from world.physical.commands import CmdFill, CmdEmpty
 
 
@@ -41,6 +42,8 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         super().at_cmdset_creation()
         self.add(CmdCreateSkill())
         self.add(CmdSetSkill())
+        self.add(CmdAbilities())
+        self.add(CmdSetAbility())
         self.add(CmdCreateResource())
         self.add(CmdSetDateTime())
         self.add(CmdSetTime())

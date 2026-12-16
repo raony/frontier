@@ -8,8 +8,7 @@ class TestBurden(EvenniaTest):
     def setUp(self):
         super().setUp()
         self.carrier = create_object("world.living.people.Person", key="Carrier", location=self.room1)
-        self.carrier.carry_capacity = 10000
-        self.carrier.holding_strength = 10000
+        self.carrier.abilities.set("strength", 0.5)
 
     def thing(self, typeclass, key, weight):
         obj = create_object(f"typeclasses.objects.{typeclass}", key=key, location=self.room1)

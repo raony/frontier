@@ -1,5 +1,14 @@
 # Skills System — How To
 
+Skills are what a creature has learned. What its body is naturally capable of are its
+*abilities* (`world/living/abilities.py`): strength, endurance, agility and perception,
+decimals where 1.0 is an average adult human, on one scale for every creature. Each kind
+of creature has a baseline (`base_abilities`), an individual can differ. Players see them
+only as words (`abilities`: very poor, poor, average, good, excellent, exceptional);
+builders set them with `setability <target> = <ability> : <value|reset>`. Strength sets
+what a creature can hold and carry, endurance how much moving tires it, perception how
+readily it notices things; agility is not used yet.
+
 ## Overview
 - Skills are dynamic in-game objects (`typeclasses.skills.Skill`). Builders can create new skills at runtime; no reload required.
 - Characters store their skill levels as an Attribute mapping on the `LivingMixin` via `AttributeProperty`:
