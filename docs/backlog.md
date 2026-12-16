@@ -63,6 +63,11 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   (today a piece burns 30 game minutes either way, about 20 pieces a night).
 
 ## Carrying
+- Bug: with several things of the same name, `put firewood in backpack` can pick the
+  piece on the ground instead of the one in your hand, and then fails when your hands
+  are full. Item lookup for carrying commands should prefer what is in hand, then what
+  is on you, then the ground; from the ground it is a `get` first, then the `put`, so
+  every way of storing works the same.
 - `store <item>`: picks it up if it lies by you, or takes it off/out of hand if it is on
   you, then puts it in your main container (the backpack) in one go. Today `store` is
   only an alias of `put`, which needs the item already in reach of your hands.
