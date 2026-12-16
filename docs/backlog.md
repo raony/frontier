@@ -99,6 +99,18 @@ sitting still.
 - Water by effort and heat: ~2.5 L a day at rest, +0.5-1 L an hour of hard work, more in
   the heat (ties into sweating in "Body heat realism").
 
+## Two layers of tiredness: breath and sleep
+Today there is one tiredness, and `rest` takes it away at the same pace whatever the hour:
+eight hours lying down at noon are worth a night's sleep. And the label stays "tired" from
+7 to 30, so resting shows no progress.
+- Breath (the strain of effort): builds fast with walking uphill, carrying, hard work;
+  goes away with a short pause (sitting half an hour after a climb).
+- Sleep (the day's weariness): builds slowly all the time you are awake; only sleeping
+  clears it. Sleep is deep at night and shallow by day (you wake early, rest less).
+- Days get a natural rhythm: short pauses by day, and at night you must stop, make a fire
+  and sleep, which ties into the cold of the night and the campfire.
+- More bands for each, so a player sees rest working.
+
 ## Body heat realism
 - Rework the thermal model as a heat balance in watts instead of degrees beyond a band:
   - production: basal rate x activity (rest 1, standing ~1.3, walking 3-4) x metabolism,
