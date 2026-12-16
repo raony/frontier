@@ -22,7 +22,7 @@ from evennia import TICKER_HANDLER, create_object
 
 from world.geography import proximity
 from world.geography.lattice import region_of
-from world.geography.worldmap import region_biome, region_tile
+from world.geography.worldmap import forage_quality, region_tile
 
 SMALL = "small"
 BIG = "big"
@@ -36,16 +36,6 @@ MAX_WILD = 3
 WILDLIFE_GAME_MINUTES = 30
 TICKER_ID = "wildlife"
 CATEGORY = "wildlife"
-
-
-def forage_quality(region) -> float:
-    tile = region_tile(region)
-    if tile is None:
-        return 0.0
-    if tile.db.forage_quality is not None:
-        return float(tile.db.forage_quality)
-    biome = region_biome(region)
-    return biome.forage if biome else 0.0
 
 
 def compute_game(region) -> tuple[float, float]:

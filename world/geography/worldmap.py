@@ -43,6 +43,17 @@ def cell_biome(cell: Hex) -> Biome | None:
     return region_biome(region_of(cell))
 
 
+def forage_quality(region: Hex) -> float:
+    """How much the region's land yields (0 to 3): set on its tile, else its biome's."""
+    tile = region_tile(region)
+    if tile is None:
+        return 0.0
+    if tile.db.forage_quality is not None:
+        return float(tile.db.forage_quality)
+    biome = get_biome(tile.db.terrain)
+    return biome.forage if biome else 0.0
+
+
 def region_feature(region: Hex) -> str | None:
     tile = region_tile(region)
     return tile.db.feature if tile else None

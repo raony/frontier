@@ -34,6 +34,12 @@ class Area(ExternalRoom):
     def biome(self):
         return get_biome(self.biome_key)
 
+    @property
+    def land_forage(self):
+        from .forage import LandForage
+
+        return LandForage(self)
+
     uses_spots = True
 
     def at_object_receive(self, obj, source_location, move_type="move", **kwargs):

@@ -20,8 +20,7 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   seen for now).
 - Game depletion: hunting lowers a region's game, which recovers over time.
 - Predators, fed by the game of the regions around them.
-- Generated areas have no forage resources yet; tie them to the region's
-  `forage_quality`.
+- Seasons: forage (and what it yields) changing through the year.
 - Skills as numbers inside (like abilities), still shown to players only as bands.
 - Practice: using foraging, hunting and the like slowly raises perception.
 - Tame animals (dogs, horses) don't eat or drink on their own yet, so they eventually

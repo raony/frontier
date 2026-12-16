@@ -2,7 +2,8 @@
 
 `temperature` is the static air temperature of its outdoor areas (no climate
 yet). `forage` (0 to 3) is how much the land yields, which also feeds game;
-`small_game` and `big_game` name the wild animals that can turn up there. `pace` multiplies the time to cross a mile and `effort` is the
+`small_game` and `big_game` name the wild animals that can turn up there;
+`forage_yields` what foraging turns up. `pace` multiplies the time to cross a mile and `effort` is the
 tiredness it costs. `names`, `scenes` and `details` feed the template
 generator; `places` are smaller places that can hide inside an area.
 """
@@ -41,6 +42,7 @@ class Biome:
     forage: float = 0.0
     small_game: tuple[str, ...] = ()
     big_game: tuple[str, ...] = ()
+    forage_yields: tuple[str, ...] = ()
 
 
 BIOMES: dict[str, Biome] = {}
@@ -62,6 +64,7 @@ def biome_named(word: str) -> Biome | None:
 
 register(Biome(
     key="plains",
+    forage_yields=("wild berries", "wild onions"),
     forage=2.0,
     small_game=("hare",),
     big_game=("deer",),
@@ -89,6 +92,7 @@ register(Biome(
 
 register(Biome(
     key="forest",
+    forage_yields=("hazelnuts", "mushrooms", "wild berries"),
     forage=3.0,
     small_game=("hare",),
     big_game=("deer",),
@@ -117,6 +121,7 @@ register(Biome(
 
 register(Biome(
     key="hills",
+    forage_yields=("wild berries", "sorrel leaves"),
     forage=2.0,
     small_game=("hare",),
     big_game=("deer",),
@@ -142,6 +147,7 @@ register(Biome(
 
 register(Biome(
     key="mountains",
+    forage_yields=("pine nuts",),
     forage=1.0,
     small_game=("hare",),
     big_game=(),
@@ -169,6 +175,7 @@ register(Biome(
 
 register(Biome(
     key="marsh",
+    forage_yields=("cattail roots",),
     forage=2.0,
     small_game=(),
     big_game=(),
@@ -189,6 +196,7 @@ register(Biome(
 
 register(Biome(
     key="beach",
+    forage_yields=("mussels",),
     forage=0.5,
     small_game=(),
     big_game=(),
@@ -210,6 +218,7 @@ register(Biome(
 
 register(Biome(
     key="sea",
+    forage_yields=(),
     forage=0.0,
     small_game=(),
     big_game=(),

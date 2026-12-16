@@ -1,4 +1,10 @@
-"""Foraging: search the area's resources for something to eat."""
+"""Foraging: search the area for something to eat.
+
+What is found comes from a builder-placed Resource if there is one, else from the
+land itself (`world.geography.forage.LandForage`, from the region's forage quality).
+"""
+
+import random
 
 from evennia import create_object
 
@@ -41,29 +47,53 @@ class Forage(Seek):
             raise ActionFailed("Your hands are full.")
 
     def candidates(self) -> list:
-        resource = find_resource(self.actor.location, "foraging")
-        if not resource:
+        location = self.actor.location
+        resource = find_resource(location, "foraging")
+        if resource:
+            return [resource]
+        land = getattr(location, "land_forage", None)
+        if land is None or not land.edible:
             raise ActionFailed("You find nothing edible here.")
-        return [resource]
+        if land.is_depleted:
+            raise ActionFailed("The area has been picked clean; give it time to grow back.")
+        return [land]
 
-    def chance(self, resource) -> float:
-        quality = max(1, min(int(resource.db.quality or 1), 3))
-        return success_chance(skill_value(self.actor, "foraging"), quality)
+    def chance(self, source) -> float:
+        return success_chance(skill_value(self.actor, "foraging"), quality_of(source))
 
-    def at_found(self, resource) -> None:
+    def at_found(self, source) -> None:
         actor = self.actor
         location = actor.location
         skill = skill_value(actor, "foraging")
-        quality = max(1, min(int(resource.db.quality or 1), 3))
-        food = create_object("typeclasses.objects.Food", key=resource.db.yields or "wild berries", location=location)
+        quality = quality_of(source)
+        food = create_object("typeclasses.objects.Food", key=yield_of(source), location=location)
         food.food.set_calories(5 * (1 + skill + quality))
         if food.key.endswith("s"):
             food.tags.add("plural", category="grammar")
         food.move_to(actor, quiet=True)
-        resource.db.abundance = max(int(resource.db.abundance or 1) - 1, 0)
+        use_up(source)
         location.msg_contents("$You() $conj(find) $obj(food).", from_obj=actor, mapping={"food": food})
-        if resource.is_depleted:
+        if source.is_depleted:
             location.msg_contents("The area looks picked clean.")
+
+
+def quality_of(source) -> int:
+    if hasattr(source, "db"):
+        return max(1, min(int(source.db.quality or 1), 3))
+    return source.quality
+
+
+def yield_of(source) -> str:
+    if hasattr(source, "db"):
+        return source.db.yields or "wild berries"
+    return random.choice(source.yields)
+
+
+def use_up(source) -> None:
+    if hasattr(source, "db"):
+        source.db.abundance = max(int(source.db.abundance or 1) - 1, 0)
+    else:
+        source.take()
 
 
 class CmdForage(Command):
@@ -73,8 +103,9 @@ class CmdForage(Command):
       forage
 
     Searching takes a while (about ten minutes of game time); `stop` gives up.
-    Success depends on your foraging skill and how rich the area is. What you
-    find ends up in your hand, so keep one free.
+    Success depends on your foraging skill and how rich the land is. What you
+    find ends up in your hand, so keep one free. An area picked clean grows
+    back over a couple of days.
     """
 
     key = "forage"

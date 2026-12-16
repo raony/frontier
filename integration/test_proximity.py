@@ -109,3 +109,15 @@ def test_coming_upon_game_that_is_gone_once_out_of_sight(player, admin, room, ou
         assert admin.eval(f"len([c for c in {admin.obj(outdoors)}.contents if c.tags.has('game', category='wildlife')])") == "0"
     finally:
         admin.py("import world.creatures.wildlife as w; w.SMALL_GAME_CHANCE = 0.08; w.BIG_GAME_CHANCE = 0.03")
+
+
+def test_foraging_off_the_land(player, admin, outdoors):
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    admin.py("import commands.forage as f; f.real_chance = f.success_chance; f.success_chance = lambda skill, quality: 1.0")
+    try:
+        assert "You start searching the area for something to eat." in player.send("forage")
+        found = player.read(expect="You find", timeout=15)
+        assert "wild berries" in found or "wild onions" in found
+        assert 0.9 < float(admin.eval(f"{admin.obj(outdoors)}.land_forage.used")) <= 1.0
+    finally:
+        admin.py("import commands.forage as f; f.success_chance = f.real_chance")

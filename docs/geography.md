@@ -106,6 +106,20 @@ kill...) needs a *spot* (`proximity.py`): a label shared by things that have met
   (wary ones are harder: x(1 - elusiveness/2)); perception multiplies the chance. Too
   dark, no search.
 
+## Foraging the land
+
+`world/geography/forage.py`. With no builder-placed forage Resource in it, an area is
+foraged off the land (`Area.land_forage`):
+
+- Its quality is the region's `forage_quality` (HexTile, else the biome's `forage`:
+  forest 3, plains and hills 2, marsh 2, mountains 1, beach 0.5, sea 0). It rounds to a
+  tier 1 to 3 for the chance and the calories; below 0.5 there is nothing edible.
+- What turns up is one of the biome's `forage_yields` (plains: wild berries, wild onions;
+  forest: hazelnuts, mushrooms, wild berries; ...).
+- An area gives 4 x quality finds (forest 12, plains 8, mountains 4) before it is picked
+  clean; what was taken grows back over 48 game hours (attributes `used` and `since`,
+  category "forage", on the area).
+
 ## Wild game
 
 `world/creatures/wildlife.py`. Wild animals (Hare, Deer) are not kept in the world: they
