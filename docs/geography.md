@@ -59,7 +59,9 @@ crossed at once.
   neighbouring area, making the way there if nobody has gone before (`CmdStep`; an
   existing exit takes precedence). Areas are six-sided with flat north and south sides,
   so there is no neighbour due east or west: the player is told the two slanting ways.
-  The progress bar shows at once, right after "You head off north."
+  The progress bar shows at once, right after "You head off north." and how long the
+  mile will take ("It will take about 25 minutes.").
+- `look` names where each way leads once you have walked it ("north (to Rocky Slope)").
 - `travel <direction>`: keep the compass bearing until the land changes biome.
 - `travel <land>` (`mountains`, `forest`, `coast`...): make for the nearest region of it.
 - `travel to <place>`: follow remembered ways to a known area (shortest known path).

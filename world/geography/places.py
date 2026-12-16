@@ -48,6 +48,19 @@ class Area(ExternalRoom):
 
     uses_spots = True
 
+    def get_display_exits(self, looker, **kwargs):
+        """The ways out, naming where each leads when the looker has walked it."""
+        exits = self.filter_visible(self.contents_get(content_type="exit"), looker, **kwargs)
+        known = known_routes(looker).get(self.id, [])
+        names = []
+        for exit_obj in exits:
+            name = exit_obj.get_display_name(looker, **kwargs)
+            destination = exit_obj.destination
+            if destination is not None and destination.id in known:
+                name = f"{name} (to {destination.get_display_name(looker, **kwargs)})"
+            names.append(name)
+        return f"|wExits:|n {iter_to_str(names, endsep=', and')}" if names else ""
+
     def at_object_receive(self, obj, source_location, move_type="move", **kwargs):
         super().at_object_receive(obj, source_location, move_type=move_type, **kwargs)
         if isinstance(source_location, Area) and source_location != self:

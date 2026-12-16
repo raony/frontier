@@ -10,6 +10,7 @@ for allowing Characters to traverse the exit to its destination.
 from evennia import AttributeProperty
 from evennia.objects.objects import DefaultExit, ExitCommand
 
+from world import gameclock
 from world.actions import ActionFailed, Walk
 
 from .objects import ObjectParent
@@ -28,6 +29,7 @@ def set_off(caller, exit_obj) -> bool:
         return False
     verb = "$conj(ride)" if getattr(caller, "mount", None) else "$conj(head)"
     caller.location.msg_contents(f"$You() {verb} off {exit_obj.key}.", from_obj=caller)
+    caller.msg(f"It will take {gameclock.describe_span(exit_obj.travel_seconds(caller))}.")
     return True
 
 

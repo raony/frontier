@@ -136,3 +136,16 @@ def describe_sun(at: GameDateTime | None = None) -> str:
     if hour < DUSK_START_HOUR:
         return "The sun drifts west in the afternoon."
     return "The sun is setting beyond the western horizon."
+
+
+def describe_span(seconds: float) -> str:
+    """A rough length of game time, as a person would put it: 'about 25 minutes',
+    'about an hour and a half'."""
+    minutes = seconds / 60
+    if minutes < 55:
+        return f"about {max(5, int(round(minutes / 5)) * 5)} minutes"
+    halves = max(2, int(round(minutes / 30)))
+    hours, half = divmod(halves, 2)
+    if hours == 1:
+        return "about an hour and a half" if half else "about an hour"
+    return f"about {hours} and a half hours" if half else f"about {hours} hours"

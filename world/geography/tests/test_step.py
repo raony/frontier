@@ -32,6 +32,22 @@ class TestStep(EvenniaCommandTest):
         self.assertEqual(self.char1.location, area_at(START + Hex(0, -1)))
         self.assertIsNone(self.char1.actions.current)
 
+    def test_says_how_long_the_step_will_take(self):
+        told = self.call(CmdStep(), "north")
+        self.assertIn("It will take about", told)
+
+    def test_look_names_where_walked_ways_lead(self):
+        self.step("north", "You head off north.")
+        self.char1.actions.current.finish_step()
+        north = self.char1.location
+        exits = north.get_display_exits(self.char1)
+        self.assertIn(f"south (to {self.start.key})", exits)
+        self.char1.move_to(self.start, quiet=True)
+        self.assertIn(f"north (to {north.key})", self.start.get_display_exits(self.char1))
+        stranger = self.char2
+        stranger.move_to(self.start, quiet=True)
+        self.assertNotIn("(to", self.start.get_display_exits(stranger))
+
     def test_abbreviations_and_slanting_ways(self):
         self.step("ne", "You head off northeast.")
         self.char1.actions.current.finish_step()

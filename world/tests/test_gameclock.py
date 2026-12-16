@@ -125,3 +125,18 @@ class TestSettingTheClock(EvenniaTest):
         with self.assertRaises(ValueError):
             gameclock.set_now(GameDateTime(1, 13, 1, 0, 0, 0))
         self.assertEqual(gameclock.now(), before)
+
+
+class TestDescribeSpan(EvenniaTestCase):
+    def test_rough_lengths_of_time(self):
+        cases = {
+            3 * 60: "about 5 minutes",
+            24 * 60: "about 25 minutes",
+            50 * 60: "about 50 minutes",
+            58 * 60: "about an hour",
+            95 * 60: "about an hour and a half",
+            2 * 3600: "about 2 hours",
+            2.6 * 3600: "about 2 and a half hours",
+        }
+        for seconds, words in cases.items():
+            self.assertEqual(gameclock.describe_span(seconds), words)
