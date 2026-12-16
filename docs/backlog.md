@@ -47,6 +47,16 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
   come back); to be revisited.
 
+## Wilderness memory (abilities and skills)
+- Remembering where you left your things: what you drop or pile up stays marked for you
+  while you are in the area ("In the distance: firewood (4)"), so you can `approach`
+  it again; lost only when you leave the area or someone takes it. Today a pile drops
+  out of sight as soon as you step away from it (found water, wandered off).
+- All of this depends on the person: a `wilderness` skill (with perception and other
+  abilities) decides how well they remember where they put things, the ways they have
+  walked (`travel to`) and landmarks. Someone poor at it doesn't even notice a region's
+  key feature, so can't use it to find the way back later.
+
 ## Fire
 - Embers: a campfire left unfed dies down to embers that burn several times longer on
   the same wood, with less light and heat, so a night by the fire needs far less wood
