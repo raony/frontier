@@ -11,6 +11,9 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Bigger world map and a way for builders to draw it; place the old Meadow/Creek rooms
   and new players' start on it.
 - Walking a single step into unexplored land without `travel`.
+- Night light from the moon: its phase (and cloud cover) sets how much can be seen out
+  in the open at night. A torch or campfire lights only what is close by; it should not
+  let you `look` over a neighbouring area, so looking afar at night depends on the moon.
 
 ## Proximity follow-ups
 - Stealth (part of hunting): actively keeping hidden lowers `concealment`, so wild
@@ -43,6 +46,13 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Paces later: slow (less tiring, notices more) and forced (faster, much more tiring).
 - Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
   come back); to be revisited.
+
+## Carrying
+- `store <item>`: picks it up if it lies by you, or takes it off/out of hand if it is on
+  you, then puts it in your main container (the backpack) in one go. Today `store` is
+  only an alias of `put`, which needs the item already in reach of your hands.
+- `get <item>` should also take something out of any container you carry (backpack,
+  belt pouch) without naming the container.
 
 ## Timed actions
 - Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
