@@ -83,6 +83,21 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   big meal, sleeping; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.
 
+## Food and water realism
+Today hunger grows 0.3 points a game hour and thirst 1.4, whatever you do: hungry only
+~23 h after eating, death after ~14 days; and a forest find (5 x (1 + skill + quality))
+is worth 20 hunger points, ~67 hours. A morning of hard work costs no more than a morning
+sitting still.
+- Energy in kcal: ~2000 kcal a day at rest, ~3500-4500 on a day of walking or gathering,
+  from the effort of each action (walking, searching, carrying, the burden).
+- Two layers of hunger: the stomach (feeling hungry again a few hours after a meal) and
+  reserves (an accumulated deficit: weakness after a day or two, death after weeks).
+- Real kcal for food: a handful of mushrooms, berries or onions is little (20-50 kcal);
+  nuts and hazelnuts much more (~200 kcal); meat and fat the most. Foraging becomes real
+  work and hunting pays.
+- Water by effort and heat: ~2.5 L a day at rest, +0.5-1 L an hour of hard work, more in
+  the heat (ties into sweating in "Body heat realism").
+
 ## Body heat realism
 - Rework the thermal model as a heat balance in watts instead of degrees beyond a band:
   - production: basal rate x activity (rest 1, standing ~1.3, walking 3-4) x metabolism,
