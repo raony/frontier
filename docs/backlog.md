@@ -47,6 +47,11 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
   come back); to be revisited.
 
+## Fire
+- Embers: a campfire left unfed dies down to embers that burn several times longer on
+  the same wood, with less light and heat, so a night by the fire needs far less wood
+  (today a piece burns 30 game minutes either way, about 20 pieces a night).
+
 ## Carrying
 - `store <item>`: picks it up if it lies by you, or takes it off/out of hand if it is on
   you, then puts it in your main container (the backpack) in one go. Today `store` is
