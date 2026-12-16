@@ -186,3 +186,26 @@ class TestCampfire(EvenniaTest):
             self.fire.at_burn_out()
             self.assertTrue(self.fire.is_embers)
             self.assertEqual(self.fire.light.fuel, 3600)
+
+
+class TestCampfireOutdoors(EvenniaCommandTest):
+    character_typeclass = "typeclasses.characters.Character"
+
+    def test_the_fire_is_built_where_you_stand(self):
+        from world.geography import proximity
+        from world.geography.lattice import Hex, region_center
+        from world.geography.places import ensure_area
+        from world.geography.tests.daylight import keep_daylight
+        from world.geography.worldmap import seed_starter_map
+        from world.light.commands import CmdBuildFire
+
+        keep_daylight(self)
+        seed_starter_map()
+        area = ensure_area(region_center(Hex(0, 0)))
+        self.char1.move_to(area, quiet=True)
+        wood = create_object("typeclasses.light.Firewood", key="log", location=area)
+        flint = create_object("typeclasses.light.Tinderbox", key="flint", location=area)
+        proximity.join([wood, flint], self.char1)
+        self.call(CmdBuildFire(), "", "You build a campfire and light it.")
+        fire = next(obj for obj in area.contents if obj.key == "campfire")
+        self.assertTrue(proximity.together(self.char1, fire))

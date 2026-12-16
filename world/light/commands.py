@@ -135,6 +135,7 @@ class CmdBuildFire(Command):
             return caller.msg("You have nothing to light it with.")
 
         fire = create_object("typeclasses.light.Campfire", key="campfire", location=caller.location)
+        proximity.join([fire], caller)
         fire.kindle(wood.fuel_value)
         wood.delete()
         self.send_room_message("$You() $conj(build) a campfire and $conj(light) it.")
