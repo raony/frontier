@@ -147,6 +147,21 @@ class TestActions(EvenniaTest):
         self.person.execute_cmd("out")
         self.assertFalse(self.person.actions.busy)
 
+    def test_any_action_stands_you_up_so_it_can_go_on(self):
+        self.person.start_resting()
+        with patch.object(self.room1, "msg_contents") as narrate:
+            action = self.person.actions.start(Count)
+        self.assertFalse(self.person.is_resting)
+        self.assertIn("$conj(stand) up", narrate.call_args_list[0].args[0])
+        action.finish_step()
+        self.assertEqual(action.reached, 1)
+
+    def test_out_cold_you_cannot_begin(self):
+        self.person.tags.add("unconscious", category="living_state")
+        with self.assertRaises(ActionFailed):
+            self.person.actions.start(Count)
+        self.assertFalse(self.person.actions.busy)
+
     def test_a_step_is_skipped_if_the_actor_was_moved_away(self):
         action = self.person.actions.start(Count)
         action.location_id = self.room2.id

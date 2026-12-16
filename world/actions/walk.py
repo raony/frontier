@@ -28,14 +28,9 @@ class Walk(Action):
 
     def at_begin(self) -> float:
         actor = self.actor
-        if getattr(actor, "is_unconscious", False):
-            raise ActionFailed("You are out cold.")
         exit_obj = self.exit
         if exit_obj is None or exit_obj.location != actor.location:
             raise ActionFailed("You can't go that way.")
-        if getattr(actor, "is_resting", False):
-            actor.stop_resting()
-            actor.location.msg_contents("$You() $conj(stand) up.", from_obj=actor)
         seconds = exit_obj.travel_seconds(actor)
         if seconds == float("inf"):
             raise ActionFailed("You can't move.")

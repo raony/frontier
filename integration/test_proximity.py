@@ -114,8 +114,10 @@ def test_coming_upon_game_that_is_gone_once_out_of_sight(player, admin, room, ou
 def test_foraging_off_the_land(player, admin, outdoors):
     admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
     admin.py("import commands.forage as f; f.real_chance = f.success_chance; f.success_chance = lambda skill, quality: 1.0")
+    player.send("rest")
     try:
         started = player.send("forage")
+        assert "You stand up." in started
         assert "You start searching the area for something to eat." in started
         found = player.read(expect="You find", timeout=15)
         assert started.index("You start searching") < (started + found).index("Foraging X...........")

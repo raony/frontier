@@ -23,7 +23,9 @@ def test_fill_waterskin_and_drink(player, admin, room):
     player.send("get waterskin")
     assert "You fill the waterskin from" in player.send("fill waterskin=creek")
     assert "full waterskin" in player.send("inventory")
-    assert "You drink waterskin dry." in player.send("drink waterskin")
+    drank = player.send("drink waterskin")
+    assert "You drink waterskin dry." in drank
+    assert "You are still thirsty." in drank
     assert float(admin.eval(f"{admin.obj(player.dbref)}.thirst.value")) == 20
     assert "You drink from creek until your thirst is quenched." in player.send("drink creek")
     assert float(admin.eval(f"{admin.obj(player.dbref)}.thirst.value")) == 0

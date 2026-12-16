@@ -168,8 +168,12 @@ class ActionHandler:
         return self.current is not None
 
     def start(self, action_class, **attributes) -> Action:
-        """Begin a new action, interrupting the current one. Raises ActionFailed."""
+        """Begin a new action, interrupting the current one. Raises ActionFailed.
+
+        Someone lying down to rest gets up first; someone out cold can't.
+        """
         self.interrupt()
+        self.get_up()
         action = self.obj.scripts.add(action_class, autostart=False)
         for name, value in attributes.items():
             setattr(action, name, value)
@@ -182,6 +186,16 @@ class ActionHandler:
         action.wait(seconds)
         delay(0, show_initial_progress, action)
         return action
+
+    def get_up(self) -> None:
+        obj = self.obj
+        if getattr(obj, "is_unconscious", False):
+            raise ActionFailed("You are out cold.")
+        if not getattr(obj, "is_resting", False):
+            return
+        obj.stop_resting()
+        if obj.location:
+            obj.location.msg_contents("$You() $conj(stand) up.", from_obj=obj)
 
     def interrupt(self, narrate: bool = True) -> bool:
         action = self.current

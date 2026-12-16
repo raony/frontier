@@ -42,6 +42,15 @@ class TestBelt(EvenniaCommandTest):
         self.char1.thirst.value = 5
         self.call(CmdDrink(), "waterskin", "You drink from waterskin until your thirst is quenched.")
 
+    def test_a_skin_too_small_leaves_you_thirsty(self):
+        water = create_object("world.physical.liquid.Water", key="water", location=self.skin)
+        water.weight.value = 1000
+        self.skin.move_to(self.belt, quiet=True)
+        self.char1.stop_metabolism()
+        self.char1.thirst.value = 50
+        self.call(CmdDrink(), "waterskin", "You drink waterskin dry.|You are still thirsty.")
+        self.assertEqual(self.char1.thirst.value, 30)
+
     def test_detach_needs_a_free_hand(self):
         self.skin.move_to(self.belt, quiet=True)
         for key in ("a", "b"):

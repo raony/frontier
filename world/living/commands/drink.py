@@ -58,3 +58,5 @@ class CmdDrink(Command):
             mapping={"container": obj, "own": Possessive(caller)},
             sound="You hear drinking sounds.",
         )
+        if caller.thirst.level > 0:
+            caller.msg("You are still thirsty.")
