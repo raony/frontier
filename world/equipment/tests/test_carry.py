@@ -123,5 +123,8 @@ class TestCarryingFromAnywhere(EvenniaCommandTest):
         self.assertEqual(hood.location, self.backpack)
         self.assertNotIn(hood, self.char1.equipment.all)
 
-    def test_store_does_not_choose_a_container(self):
-        self.call(CmdStore(), "firewood in sack", "Store puts things in your pack")
+    def test_store_in_a_named_container(self):
+        sack = create_object("typeclasses.objects.ContainerItem", key="sack", location=self.room1)
+        (piece,) = self.wood(self.room1)
+        self.call(CmdStore(), "firewood = sack", "You pick up a firewood ░.|You put a firewood in sack.")
+        self.assertEqual(piece.location, sack)

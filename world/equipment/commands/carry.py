@@ -423,21 +423,16 @@ class CmdStore(CmdPut):
     Usage:
       store <item>
       store all <item>
+      store <item> in <container>
 
     Picks it up if it lies by you, takes it out of your hand, or takes it off
     if you wear it, then puts it in the roomiest container you carry with
-    room for it (your backpack).
+    room for it (your backpack), or in the one you name.
     """
 
     key = "store"
     aliases = ["stow"]
     takes_off = True
-
-    def func(self):
-        if re.search(r"\s+(?:in|into)\s+|=", self.args):
-            self.caller.msg("Store puts things in your pack; to choose where, use put <item> in <container>.")
-            return
-        super().func()
 
 
 class CmdAttach(CmdPut):
