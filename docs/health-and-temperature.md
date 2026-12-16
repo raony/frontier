@@ -57,7 +57,10 @@ stomach holds; `sleep` needs some sleep owed (6), and by day you wake once below
 
 There is no climate yet: each room has a static air temperature in degrees Celsius
 (`room.temperature`, default 20, set with `@temperature <celsius>`). A burning campfire adds
-its `heat` (10 degrees) to the place it burns in. Players never see numbers: the room
+its `heat` (10 degrees) to the place it burns in. A piece of firewood burns in flames for
+half an hour; then the fire dies down to embers (6 degrees, light 20, barely enough to see
+by) for twice as long as the flames burnt, up to six hours. Feeding embers brings the
+flames back. Players never see numbers: the room
 mentions the air unless it is mild ("It is freezing here."), and `status` shows the air
 and how the body feels: chilly, comfortable or warm while it copes; cold or hot when it is
 losing or gaining heat (freezing or sweltering when 10+ degrees beyond what it copes with). `@temperature` shows builders the numbers.

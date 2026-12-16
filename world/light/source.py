@@ -50,6 +50,9 @@ class LightHandler:
         self.obj.stored_fuel = self.obj.stored_fuel + amount
         if self.is_lit:
             self._schedule_burn_out()
+        hook = getattr(self.obj, "at_fuel_added", None)
+        if hook:
+            hook(amount)
 
     def extinguish(self) -> bool:
         if not self.is_lit:

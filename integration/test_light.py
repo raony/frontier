@@ -106,3 +106,15 @@ def test_campfire(make_player, admin, cellar):
     assert "You'd burn your hands." in companion.send("get campfire")
     assert "You add branch to the fire." in builder.send("feed campfire with branch")
     assert "You have no firewood to add." in builder.send("feed campfire")
+
+
+def test_a_campfire_dies_down_to_embers_and_flares_up_when_fed(make_player, admin, cellar):
+    player = make_player(cellar)
+    fire = admin.create("typeclasses.light.Campfire", "campfire", cellar)
+    admin.create("typeclasses.light.Firewood", "log", cellar)
+    admin.py(f"{admin.obj(fire)}.kindle(12)")
+    assert "Campfire dies down to glowing embers." in player.read(expect="embers", timeout=10)
+    assert "campfire (glowing embers)" in player.send("look")
+    fed = player.send("feed campfire")
+    assert "The embers catch and the fire flares up again." in fed
+    assert "campfire (lit)" in player.send("look")

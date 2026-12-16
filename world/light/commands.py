@@ -135,9 +135,8 @@ class CmdBuildFire(Command):
             return caller.msg("You have nothing to light it with.")
 
         fire = create_object("typeclasses.light.Campfire", key="campfire", location=caller.location)
-        fire.stored_fuel = wood.fuel_value
+        fire.kindle(wood.fuel_value)
         wood.delete()
-        fire.light.light()
         self.send_room_message("$You() $conj(build) a campfire and $conj(light) it.")
 
 
@@ -147,6 +146,10 @@ class CmdFeed(Command):
     Usage:
       feed <fire>
       feed <fire> with <firewood>
+
+    A piece burns in flames for half an hour. Left alone, a fire dies down to
+    embers that glow and warm for twice as long as the flames burnt (up to six
+    hours); feeding the embers brings the flames back.
     """
 
     key = "feed"

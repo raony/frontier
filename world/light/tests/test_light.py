@@ -152,10 +152,37 @@ class TestCampfire(EvenniaTest):
         self.assertTrue(self.fire.light.light())
         self.assertEqual(light_level(self.room1), 70)
 
-    def test_dies_down_to_ashes(self):
-        self.fire.stored_fuel = 5
+    def test_dies_down_to_embers_then_ashes(self):
         with patch(CLOCK, return_value=0):
-            self.fire.light.light()
-        with patch(CLOCK, return_value=10):
+            self.fire.kindle(1800)
+            self.fire.light.add_fuel(1800)
+        with patch(CLOCK, return_value=3600):
+            self.fire.at_burn_out()
+            self.assertTrue(self.fire.is_embers)
+            self.assertEqual(light_level(self.room1), 20)
+            self.assertEqual(self.fire.heat, 6.0)
+            self.assertEqual(self.fire.light.fuel, 2 * 3600)
+        with patch(CLOCK, return_value=3600 + 2 * 3600):
             self.fire.at_burn_out()
         self.assertFalse(self.fire.pk)
+
+    def test_embers_last_six_hours_at_most(self):
+        with patch(CLOCK, return_value=0):
+            self.fire.kindle(5 * 3600)
+        with patch(CLOCK, return_value=5 * 3600):
+            self.fire.at_burn_out()
+            self.assertEqual(self.fire.light.fuel, 6 * 3600)
+
+    def test_feeding_embers_brings_the_flames_back(self):
+        with patch(CLOCK, return_value=0):
+            self.fire.kindle(1800)
+        with patch(CLOCK, return_value=1800):
+            self.fire.at_burn_out()
+            self.fire.light.add_fuel(1800)
+            self.assertFalse(self.fire.is_embers)
+            self.assertEqual(light_level(self.room1), 70)
+            self.assertEqual(self.fire.light.fuel, 1800)
+        with patch(CLOCK, return_value=3600):
+            self.fire.at_burn_out()
+            self.assertTrue(self.fire.is_embers)
+            self.assertEqual(self.fire.light.fuel, 3600)

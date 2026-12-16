@@ -58,11 +58,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   walked (`travel to`) and landmarks. Someone poor at it doesn't even notice a region's
   key feature, so can't use it to find the way back later.
 
-## Fire
-- Embers: a campfire left unfed dies down to embers that burn several times longer on
-  the same wood, with less light and heat, so a night by the fire needs far less wood
-  (today a piece burns 30 game minutes either way, about 20 pieces a night).
-
 ## Carrying
 - Bug: with several things of the same name, `put firewood in backpack` can pick the
   piece on the ground instead of the one in your hand, and then fails when your hands

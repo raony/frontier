@@ -77,26 +77,80 @@ class Firewood(Item):
         self.tags.add("firewood", category="light")
 
 
+EMBERS_PER_FLAME = 2
+MAX_EMBERS = 6 * 3600
+FLAME_BRIGHTNESS = 70
+FLAME_HEAT = 10.0
+EMBER_BRIGHTNESS = 20
+EMBER_HEAT = 6.0
+
+
 class Campfire(LightSourceMixin, Object):
-    """Lights the place it burns in; dies down to nothing when the wood is gone."""
+    """Lights and warms the place it burns in.
+
+    When the flames have eaten the wood the fire dies down to embers, which glow
+    (barely enough to see by) and warm less, but for EMBERS_PER_FLAME times as long
+    as the flames burnt, up to MAX_EMBERS: a fire built up at nightfall keeps a
+    sleeper warm for hours. Feeding embers brings the flames back; embers left
+    alone go out.
+    """
 
     default_fuel = 0
-    brightness = AttributeProperty(default=70, category="light")
-    heat = AttributeProperty(default=10.0, category="temperature")
+    brightness = AttributeProperty(default=FLAME_BRIGHTNESS, category="light")
+    heat = AttributeProperty(default=FLAME_HEAT, category="temperature")
+    flamed = AttributeProperty(default=0.0, category="light")
 
     def at_object_creation(self):
         super().at_object_creation()
         self.locks.add("get:false()")
         self.db.get_err_msg = "You'd burn your hands."
 
+    @property
+    def is_embers(self) -> bool:
+        return self.tags.has("embers", category="light")
+
+    def kindle(self, fuel: float) -> None:
+        """Light it with `fuel` game seconds of wood."""
+        self.stored_fuel = fuel
+        self.flamed = fuel
+        self.light.light()
+
+    def at_fuel_added(self, amount: float) -> None:
+        if not self.is_embers:
+            self.flamed = self.flamed + amount
+            return
+        self.tags.remove("embers", category="light")
+        self.brightness = FLAME_BRIGHTNESS
+        self.heat = FLAME_HEAT
+        self.light.extinguish()
+        self.kindle(amount)
+        if self.location:
+            self.location.msg_contents("The embers catch and the fire flares up again.")
+
+    def get_display_states(self, looker, **kwargs) -> list[str]:
+        states = super().get_display_states(looker, **kwargs)
+        if self.is_embers:
+            states = ["glowing embers" if state == "lit" else state for state in states]
+        return states
+
     def at_burn_out(self):
         if self.light.fuel > 1:
             self.light._schedule_burn_out()
             return
         location = self.location
+        name = DisplayNameWrapper(self, capitalize=True, command_narration=True)
+        if not self.is_embers and self.flamed > 0:
+            embers = min(MAX_EMBERS, EMBERS_PER_FLAME * self.flamed)
+            self.tags.add("embers", category="light")
+            self.brightness = EMBER_BRIGHTNESS
+            self.heat = EMBER_HEAT
+            self.flamed = 0.0
+            self.light.extinguish()
+            self.stored_fuel = embers
+            self.light.light()
+            if location:
+                location.msg_contents("$obj(fire) dies down to glowing embers.", mapping={"fire": name})
+            return
         if location:
-            location.msg_contents(
-                "$obj(fire) dies down to ashes.",
-                mapping={"fire": DisplayNameWrapper(self, capitalize=True, command_narration=True)},
-            )
+            location.msg_contents("$obj(fire) dies down to ashes.", mapping={"fire": name})
         self.delete()
