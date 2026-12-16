@@ -7,7 +7,8 @@ inside a carried container.
 import re
 
 from commands.command import Command
-from world.equipment.exceptions import HandsFullError, TooHeavyError
+from world.equipment.exceptions import CannotGrabError, HandsFullError, TooHeavyError
+from world.geography import proximity
 from world.physical.container import is_container
 from world.utils import DisplayNameWrapper
 
@@ -54,7 +55,49 @@ def with_weight(item):
     return DisplayNameWrapper(item, article=True, hide_states=True)
 
 
+ALL = re.compile(r"^all\s+(?:(?:of\s+)?the\s+)?(.+)$", re.IGNORECASE)
+
+
+def split_all(name: str) -> tuple[bool, str]:
+    """'all firewood' -> (True, 'firewood'); anything else -> (False, name)."""
+    match = ALL.match(name.strip())
+    return (True, match.group(1).strip()) if match else (False, name.strip())
+
+
 class CarryCommand(Command):
+    def matches(self, name, candidates) -> list:
+        if not candidates:
+            return []
+        return list(self.caller.search(name, candidates=candidates, quiet=True) or [])
+
+    def reachable(self) -> dict[str, list]:
+        """Everything the caller might mean, by where it is: in hand, worn, packed in
+        a carried container, on the ground within reach, or further off."""
+        caller = self.caller
+        held = list(caller.held_items.all)
+        ground = [obj for obj in caller.location.contents if obj != caller] if caller.location else []
+        near = [obj for obj in ground if proximity.together(caller, obj)]
+        return {
+            "held": held,
+            "worn": [obj for obj in caller.contents if obj not in held],
+            "packed": [obj for container in carried_containers(caller) for obj in container.contents],
+            "near": near,
+            "far": [obj for obj in ground if obj not in near],
+        }
+
+    def find_items(self, name: str, order: tuple[str, ...], every: bool = False, exclude=()) -> list:
+        """The first match for `name` looking in `order` (see `reachable`), or with
+        `every` all of them in that order."""
+        places = self.reachable()
+        found = []
+        for place in order:
+            for obj in self.matches(name, places[place]):
+                if obj not in found and obj not in exclude:
+                    found.append(obj)
+            if found and not every:
+                return found[:1]
+        return found
+
     def grab_slots(self, item):
         """Slots to take `item` with, or None after telling the caller why not."""
         caller = self.caller
@@ -79,6 +122,33 @@ class CarryCommand(Command):
         """Something the caller holds, wears or has packed in a carried container."""
         return self.caller.search_item(name, search_location=False)
 
+    def pick_up(self, item, container=None) -> bool:
+        """Take `item` off the ground (or out of `container`, which need not be the
+        caller's) into a free hand. Tells the caller why not and returns False."""
+        caller = self.caller
+        if item == caller:
+            caller.msg("You can't get yourself.")
+            return False
+        if not self.within_reach(container or item):
+            return False
+        if not item.access(caller, "get") or not caller.held_items.is_holdable(item):
+            caller.msg(item.db.get_err_msg or f"You can't pick up {self.get_display_name(item)}.")
+            return False
+        if not item.at_pre_get(caller):
+            return False
+        slots = self.grab_slots(item)
+        if not slots or not self.take_in_hand(item, slots):
+            return False
+        item.at_get(caller)
+        if container:
+            self.send_room_message(
+                "$You() $conj(take) $obj(item) out of $obj(container).",
+                mapping={"item": with_weight(item), "container": container},
+            )
+        else:
+            self.send_room_message("$You() $conj(pick) up $obj(item).", mapping={"item": with_weight(item)})
+        return True
+
     def ready_in_hand(self, item, allow_floor=False) -> bool:
         """Get `item` into the caller's hands, taking it out of a container (or off the
         floor, if allowed) first. Tells the caller why not and returns False on failure."""
@@ -97,22 +167,34 @@ class CarryCommand(Command):
         if on_floor and not allow_floor:
             caller.msg(f"You aren't carrying {self.get_display_name(item)}.")
             return False
-        if on_floor and not self.within_reach(item):
-            return False
-        if on_floor and not item.access(caller, "get"):
-            caller.msg(item.db.get_err_msg or f"You can't pick up {self.get_display_name(item)}.")
-            return False
+        if on_floor:
+            return self.pick_up(item)
 
         slots = self.grab_slots(item)
         if not slots or not self.take_in_hand(item, slots):
             return False
-        if on_floor:
-            self.send_room_message("$You() $conj(pick) up $obj(item).", mapping={"item": with_weight(item)})
-        elif source != caller:
+        if source != caller:
             self.send_room_message(
                 "$You() $conj(take) $obj(item) out of $obj(container).",
                 mapping={"item": with_weight(item), "container": source},
             )
+        return True
+
+    def take_off(self, item) -> bool:
+        """Take off something the caller wears, into a free hand."""
+        caller = self.caller
+        over = caller.equipment.covering(item)
+        if over:
+            caller.msg(f"{self.get_display_name(over)} is over {self.get_display_name(item)}. Take that off first.")
+            return False
+        try:
+            slots = caller.held_items.choose_slots(item)
+        except CannotGrabError:
+            caller.msg(f"You need a free hand to take off {self.get_display_name(item)}.")
+            return False
+        caller.equipment.remove(item)
+        caller.held_items.add(item, slots)
+        self.send_room_message("$You() $conj(take) off $obj(item).", mapping={"item": item})
         return True
 
     def explain_full(self, container, item):
@@ -135,8 +217,12 @@ class CmdGet(CarryCommand):
     Usage:
       get <item>
       get <item> from <container>
+      get all <item>
 
-    You need free hands: put things away or drop them first.
+    Without a container, takes it off the ground by you, or out of whatever
+    you carry it in (backpack, pouch). With all, takes every one in reach, one
+    at a time, until your hands are full. You need free hands: put things
+    away or drop them first.
     """
 
     key = "get"
@@ -147,7 +233,7 @@ class CmdGet(CarryCommand):
     def func(self):
         caller = self.caller
         parts = re.split(r"\s+from\s+", self.args.strip(), maxsplit=1)
-        item_name = parts[0]
+        every, item_name = split_all(parts[0])
         container_name = parts[1] if len(parts) > 1 else ""
 
         if not item_name:
@@ -162,44 +248,34 @@ class CmdGet(CarryCommand):
                 return caller.msg(f"{self.get_display_name(container)} is not a container.")
             if not self.within_reach(container):
                 return
-            item = caller.quiet_search(item_name, candidates=container.contents)
-            if not item:
+            items = self.matches(item_name, container.contents)
+            if not items:
                 return caller.msg(f"There is no {item_name} in {self.get_display_name(container)}.")
         else:
-            item = caller.quiet_search(item_name, candidates=caller.location.contents)
-            if not item:
-                if caller.quiet_search(item_name, candidates=caller.contents):
+            items = self.find_items(item_name, ("near", "packed", "far"), every=every)
+            if not items:
+                if self.find_items(item_name, ("held", "worn")):
                     return caller.msg(f"You already have {item_name}.")
                 return caller.msg(f"You don't see {item_name}.")
 
-        if item == caller:
-            return caller.msg("You can't get yourself.")
-        if not self.within_reach(item):
-            return
-        if not item.access(caller, "get") or not caller.held_items.is_holdable(item):
-            return caller.msg(item.db.get_err_msg or f"You can't pick up {self.get_display_name(item)}.")
-        if not item.at_pre_get(caller):
-            return
-
-        slots = self.grab_slots(item)
-        if not slots or not self.take_in_hand(item, slots):
-            return
-        item.at_get(caller)
-
-        if container:
-            self.send_room_message(
-                "$You() $conj(take) $obj(item) out of $obj(container).",
-                mapping={"item": with_weight(item), "container": container},
-            )
-        else:
-            self.send_room_message("$You() $conj(pick) up $obj(item).", mapping={"item": with_weight(item)})
+        for item in items if every else items[:1]:
+            if container or item.location == caller.location:
+                done = self.pick_up(item, container)
+            else:
+                done = self.ready_in_hand(item)
+            if not done:
+                return
 
 
 class CmdDrop(CarryCommand):
-    """Drop something you are holding.
+    """Drop something you are holding or carrying.
 
     Usage:
       drop <item>
+      drop all <item>
+
+    Something packed away is taken out first. With all, drops every one you
+    carry, one at a time.
     """
 
     key = "drop"
@@ -208,22 +284,40 @@ class CmdDrop(CarryCommand):
 
     def func(self):
         caller = self.caller
-        item_name = self.args.strip()
+        every, item_name = split_all(self.args)
 
         if not item_name:
             return caller.msg("Drop what?")
 
-        item = self.find_carried(item_name)
-        if not item:
+        items = self.find_items(item_name, ("held", "packed", "worn"), every=every)
+        if every:
+            items = [item for item in items if not is_worn(item)]
+        if not items:
             return caller.msg(f"You aren't carrying {item_name}.")
+        for item in items:
+            if not self.drop(item):
+                return
+
+    def drop(self, item) -> bool:
+        caller = self.caller
         if not self.ready_in_hand(item):
-            return
+            return False
         if not item.at_pre_drop(caller):
-            return
+            return False
         if not item.move_to(caller.location, quiet=True, move_type="drop"):
-            return caller.msg(f"You can't drop {self.get_display_name(item)}.")
+            caller.msg(f"You can't drop {self.get_display_name(item)}.")
+            return False
         item.at_drop(caller)
-        self.send_room_message("$You() $conj(drop) $obj(item).", mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True)})
+        self.send_room_message(
+            "$You() $conj(drop) $obj(item).",
+            mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True)},
+        )
+        return True
+
+
+def main_containers(caller) -> list:
+    """Carried containers, the roomiest first (the backpack before a pouch)."""
+    return sorted(carried_containers(caller), key=lambda container: -container.container_volume)
 
 
 class CmdPut(CarryCommand):
@@ -232,35 +326,30 @@ class CmdPut(CarryCommand):
     Usage:
       put <item> in <container>
       put <item>
-      store <item>
+      put all <item> in <container>
 
-    Without a container, the item goes into the first carried container
-    with room for it.
+    The item can be in your hand, packed in something you carry, or on the
+    ground by you (you pick it up first, so you need a free hand). Without a
+    container it goes into the roomiest container you carry that has room.
+    With all, puts every one in reach, one at a time, until one doesn't fit.
     """
 
     key = "put"
-    aliases = ["store"]
     locks = "cmd:all()"
     arg_regex = r"\s|$"
     put_message = "$You() $conj(put) $obj(item) in $obj(container)."
+    takes_off = False
 
     def func(self):
         caller = self.caller
         parts = re.split(r"\s+(?:in|into)\s+|\s*=\s*", self.args.strip(), maxsplit=1)
-        item_name = parts[0]
+        every, item_name = split_all(parts[0])
         container_name = parts[1] if len(parts) > 1 else ""
 
         if not item_name:
-            return caller.msg("Put what?")
+            return caller.msg(f"{self.key.capitalize()} what?")
 
-        item = caller.search_item(item_name)
-        if not item:
-            return caller.msg(f"You don't see {item_name}.")
-        if not self.within_reach(item):
-            return
-        if is_worn(item):
-            return caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
-
+        container = None
         if container_name:
             container = find_container(caller, container_name)
             if not container:
@@ -269,37 +358,86 @@ class CmdPut(CarryCommand):
                 return caller.msg(f"{self.get_display_name(container)} is not a container.")
             if not self.within_reach(container):
                 return
+
+        order = ("held", "packed", "near", "worn", "far")
+        exclude = [container] if container and every else []
+        items = self.find_items(item_name, order, every=every, exclude=exclude)
+        if every:
+            items = [
+                item for item in items if not (is_worn(item) and not self.takes_off) and item.location != container
+            ]
+        if not items:
+            return caller.msg(f"You don't see {item_name}.")
+        for item in items:
+            if not self.put(item, container):
+                return
+
+    def put(self, item, container=None) -> bool:
+        caller = self.caller
+        if container is not None:
             if contains(item, container):
-                return caller.msg(f"You can't put {self.get_display_name(item)} inside itself.")
+                caller.msg(f"You can't put {self.get_display_name(item)} inside itself.")
+                return False
             if item.location == container:
-                return caller.msg(f"{self.get_display_name(item)} is already in {self.get_display_name(container)}.")
+                caller.msg(f"{self.get_display_name(item)} is already in {self.get_display_name(container)}.")
+                return False
             if not container.can_hold_item(item):
-                return caller.msg(self.explain_full(container, item))
+                caller.msg(self.explain_full(container, item))
+                return False
         else:
             container = next(
                 (
                     candidate
-                    for candidate in carried_containers(caller)
+                    for candidate in main_containers(caller)
                     if not contains(item, candidate) and item.location != candidate and candidate.can_hold_item(item)
                 ),
                 None,
             )
             if not container:
-                return caller.msg(f"You have nowhere to put {self.get_display_name(item)}.")
+                caller.msg(f"You have nowhere to put {self.get_display_name(item)}.")
+                return False
 
-        if item.location != caller:
-            if not item.access(caller, "get"):
-                return caller.msg(f"You can't pick up {self.get_display_name(item)}.")
-            if not self.grab_slots(item):
-                return
+        if is_worn(item) and item.location == caller:
+            if not self.takes_off:
+                caller.msg(f"You are wearing {self.get_display_name(item)}. Take it off first.")
+                return False
+            if not self.take_off(item):
+                return False
+        elif not self.ready_in_hand(item, allow_floor=True):
+            return False
 
         if not item.move_to(container, quiet=True, move_type="put"):
-            return caller.msg(self.explain_full(container, item))
+            caller.msg(self.explain_full(container, item))
+            return False
         self.send_room_message(
             self.put_message,
             mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "container": container},
             sound="You hear something move.",
         )
+        return True
+
+
+class CmdStore(CmdPut):
+    """Put something away in your pack in one go.
+
+    Usage:
+      store <item>
+      store all <item>
+
+    Picks it up if it lies by you, takes it out of your hand, or takes it off
+    if you wear it, then puts it in the roomiest container you carry with
+    room for it (your backpack).
+    """
+
+    key = "store"
+    aliases = ["stow"]
+    takes_off = True
+
+    def func(self):
+        if re.search(r"\s+(?:in|into)\s+|=", self.args):
+            self.caller.msg("Store puts things in your pack; to choose where, use put <item> in <container>.")
+            return
+        super().func()
 
 
 class CmdAttach(CmdPut):

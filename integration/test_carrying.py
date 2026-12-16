@@ -164,3 +164,18 @@ def test_give_and_throw_reach_into_containers(make_player, admin, room):
     assert "You take a coin ░ out of trousers." in given
     assert f"You give a coin to {receiver.name}." in given
     assert "You aren't carrying ghost." in giver.send("drop ghost")
+
+
+def test_all_store_and_get_from_anywhere(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    for _ in range(3):
+        admin.create("typeclasses.light.Firewood", "firewood", room)
+    player.send("wear backpack")
+    stored = player.send("put all firewood in backpack")
+    assert stored.count("You put a firewood in backpack.") == 3
+    assert "You take a firewood" in player.send("get firewood")
+    assert "You put a firewood in backpack." in player.send("store firewood")
+    dropped = player.send("drop all firewood")
+    assert dropped.count("You drop a firewood.") == 3
+    assert "You pick up a firewood" in player.send("get firewood")
+    assert "You put a firewood in backpack." in player.send("store firewood")

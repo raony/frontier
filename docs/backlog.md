@@ -58,22 +58,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   walked (`travel to`) and landmarks. Someone poor at it doesn't even notice a region's
   key feature, so can't use it to find the way back later.
 
-## Carrying
-- Bug: with several things of the same name, `put firewood in backpack` can pick the
-  piece on the ground instead of the one in your hand, and then fails when your hands
-  are full. Item lookup for carrying commands should prefer what is in hand, then what
-  is on you, then the ground; from the ground it is a `get` first, then the `put`, so
-  every way of storing works the same.
-- `store <item>`: picks it up if it lies by you, or takes it off/out of hand if it is on
-  you, then puts it in your main container (the backpack) in one go. Today `store` is
-  only an alias of `put`, which needs the item already in reach of your hands.
-- `all` in item names: `put all firewood in backpack`, `get all firewood`, `drop all
-  stick`... take every matching thing in reach (on the ground by you, in hand, in your
-  containers) and handle them one at a time, stopping with a message at the first that
-  doesn't fit or can't be held.
-- `get <item>` takes it into your hand from wherever it is within reach: the ground by
-  you or any container you carry (backpack, belt pouch), without naming the container.
-
 ## Timed actions
 - Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
   big meal, sleeping; give each its own duration.

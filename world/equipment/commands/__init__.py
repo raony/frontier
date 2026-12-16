@@ -1,6 +1,6 @@
 from evennia import CmdSet
 
-from .carry import CmdAttach, CmdDetach, CmdDrop, CmdGet, CmdGive, CmdPut, CmdThrow
+from .carry import CmdAttach, CmdDetach, CmdDrop, CmdGet, CmdGive, CmdPut, CmdStore, CmdThrow
 from .equip import CmdEquip, CmdUnequip
 from .hold import CmdHold
 from .inventory import CmdInventory
@@ -13,6 +13,7 @@ class EquipmentCmdSet(CmdSet):
         self.add(CmdGet())
         self.add(CmdDrop())
         self.add(CmdPut())
+        self.add(CmdStore())
         self.add(CmdAttach())
         self.add(CmdDetach())
         self.add(CmdGive())
@@ -23,4 +24,4 @@ class EquipmentCmdSet(CmdSet):
         self.add(CmdUnequip())
 
 
-__all__ = ["CmdDrop", "CmdEquip", "CmdGet", "CmdGive", "CmdHold", "CmdInventory", "CmdPut", "CmdThrow", "CmdUnequip", "EquipmentCmdSet"]
+__all__ = ["CmdDrop", "CmdEquip", "CmdGet", "CmdGive", "CmdHold", "CmdInventory", "CmdPut", "CmdStore", "CmdThrow", "CmdUnequip", "EquipmentCmdSet"]
