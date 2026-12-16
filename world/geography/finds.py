@@ -1,0 +1,134 @@
+"""Things a search turns up out of the land itself, rather than something lost.
+
+`search for firewood` gathers deadwood (the area's `land_wood`); `search for water`
+finds a fresh water source, which then stays in the area for everyone. Both can be
+tried by feel in the dark, at DARK_FACTOR of the chance.
+"""
+
+from __future__ import annotations
+
+import random
+
+from evennia import create_object
+
+from world.actions.seek import skill_value
+
+from . import proximity
+from .lattice import region_of
+from .worldmap import water_quality
+
+DARK_FACTOR = 0.5
+SKILL_BONUS = 0.1
+MIN_QUALITY = 0.5
+
+
+class LandFind:
+    """Something an area may give a searcher: set `words` (what you search for) and
+    implement `available`, `base_chance` and `found`."""
+
+    words: tuple[str, ...] = ()
+    nothing_here = "There's none of that to be found here."
+
+    def __init__(self, area):
+        self.area = area
+
+    @classmethod
+    def wanted(cls, looking_for: str) -> bool:
+        return looking_for.lower().strip() in cls.words
+
+    def available(self) -> bool:
+        return False
+
+    def base_chance(self) -> float:
+        return 0.0
+
+    def chance(self, actor, dark: bool = False) -> float:
+        chance = self.base_chance() + SKILL_BONUS * skill_value(actor, "searching")
+        return min(1.0, chance * (DARK_FACTOR if dark else 1.0))
+
+    def found(self, actor) -> None:
+        raise NotImplementedError
+
+
+class FirewoodFind(LandFind):
+    """Deadwood lying about: an armful of one to three pieces, as rich as the land."""
+
+    words = ("firewood", "wood", "deadwood", "sticks", "branches", "kindling")
+    nothing_here = "There's no deadwood left lying about here; give it time."
+
+    @property
+    def land(self):
+        return self.area.land_wood
+
+    def available(self) -> bool:
+        land = self.land
+        return land.available and not land.is_depleted
+
+    def base_chance(self) -> float:
+        return 0.3 + 0.2 * (self.land.quality - 1)
+
+    def found(self, actor) -> None:
+        land = self.land
+        pieces = min(random.randint(1, land.quality), int(land.left))
+        location = actor.location
+        dropped = 0
+        for _ in range(pieces):
+            wood = create_object("typeclasses.light.Firewood", key="firewood", location=None)
+            holding = getattr(actor, "held_items", None)
+            if holding is not None and holding.available_slots:
+                wood.move_to(actor, quiet=True)
+            else:
+                wood.move_to(location, quiet=True)
+                proximity.join([wood], actor)
+                dropped += 1
+        land.take(pieces)
+        amount = "a piece" if pieces == 1 else f"{pieces} pieces"
+        location.msg_contents(f"$You() $conj(gather) {amount} of firewood.", from_obj=actor)
+        if dropped:
+            actor.msg("Your hands are full, so you pile the rest at your feet.")
+
+
+class WaterFind(LandFind):
+    """Fresh water: a creek, a spring, a pool. Once found it stays, seen by all."""
+
+    words = ("water", "fresh water", "stream", "creek", "spring", "brook")
+    nothing_here = "There's no fresh water to be found here."
+
+    @property
+    def quality(self) -> float:
+        cell = getattr(self.area, "cell", None)
+        return water_quality(region_of(cell)) if cell is not None else 0.0
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        biome = getattr(self.area, "biome", None)
+        return biome.water_sources if biome else ()
+
+    def available(self) -> bool:
+        return self.quality >= MIN_QUALITY and bool(self.names) and not water_sources_in(self.area)
+
+    def base_chance(self) -> float:
+        return 0.15 + 0.2 * (max(1, min(round(self.quality), 3)) - 1)
+
+    def found(self, actor) -> None:
+        name = random.choice(self.names)
+        key = name.split(" ", 1)[1] if name.startswith(("a ", "an ")) else name
+        source = create_object(
+            "world.physical.liquid.WaterSource", key=key, aliases=["water", *key.split()[-1:]], location=self.area
+        )
+        proximity.approach(actor, source)
+        self.area.msg_contents("$You() $conj(find) $obj(source).", from_obj=actor, mapping={"source": source})
+
+
+LAND_FINDS = (FirewoodFind, WaterFind)
+
+
+def water_sources_in(area) -> list:
+    return [obj for obj in area.contents if obj.is_typeclass("world.physical.liquid.WaterSource", exact=False)]
+
+
+def land_find_for(area, looking_for: str):
+    """The land find `looking_for` asks for in `area`, if any."""
+    if not looking_for or not hasattr(area, "land_wood"):
+        return None
+    return next((find(area) for find in LAND_FINDS if find.wanted(looking_for)), None)

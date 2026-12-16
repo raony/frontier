@@ -18,6 +18,7 @@ def test_fill_waterskin_and_drink(player, admin, room):
     creek = admin.create("world.physical.liquid.Water", "creek", room)
     admin.py(f"{admin.obj(creek)}.weight.value = 100000")
     admin.create("world.physical.liquid.LiquidContainer", "waterskin", room)
+    admin.py(f"{admin.obj(player.dbref)}.stop_metabolism()")
     admin.py(f"{admin.obj(player.dbref)}.thirst.value = 40")
     player.send("get waterskin")
     assert "You fill the waterskin from" in player.send("fill waterskin=creek")

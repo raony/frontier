@@ -385,11 +385,37 @@ class Saddlebags(ContainerMixin, WearableItem):
     container_weight_limit = AttributeProperty(default=40000)
 
 
+class Belt(ContainerMixin, WearableItem):
+    """Worn at the waist; things made to hang from it (a waterskin, a pouch, a sheath)
+    are attached to it and stay at hand."""
+
+    default_weight = 300
+    default_volume = 300
+    attaches_only = True
+    wear_location = AttributeProperty(default="waist", category="equipment")
+    wear_layer = AttributeProperty(default="outer", category="equipment")
+    container_volume = AttributeProperty(default=6000)
+    container_weight_limit = AttributeProperty(default=5000)
+
+    def can_hold_item(self, item) -> bool:
+        return is_attachable(item) and super().can_hold_item(item)
+
+
+def is_attachable(item) -> bool:
+    return item.tags.has("attachable", category="equipment")
+
+
 class BeltPouch(ContainerMixin, WearableItem):
+    """Worn at the waist on its own, or attached to a belt."""
+
     default_volume = 100
     wear_location = AttributeProperty(default="waist", category="equipment")
     container_volume = AttributeProperty(default=1000)
     container_weight_limit = AttributeProperty(default=1000)
+
+    def at_object_creation(self):
+        super().at_object_creation()
+        self.tags.add("attachable", category="equipment")
 
 
 class Trousers(ContainerMixin, WearableItem):

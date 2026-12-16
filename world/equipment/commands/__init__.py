@@ -1,6 +1,6 @@
 from evennia import CmdSet
 
-from .carry import CmdDrop, CmdGet, CmdGive, CmdPut, CmdThrow
+from .carry import CmdAttach, CmdDetach, CmdDrop, CmdGet, CmdGive, CmdPut, CmdThrow
 from .equip import CmdEquip, CmdUnequip
 from .hold import CmdHold
 from .inventory import CmdInventory
@@ -13,6 +13,8 @@ class EquipmentCmdSet(CmdSet):
         self.add(CmdGet())
         self.add(CmdDrop())
         self.add(CmdPut())
+        self.add(CmdAttach())
+        self.add(CmdDetach())
         self.add(CmdGive())
         self.add(CmdThrow())
         self.add(CmdInventory())

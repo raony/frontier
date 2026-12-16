@@ -17,6 +17,9 @@ Holding and wearing, both derived from the creature's body (`world/body`).
 - Containers carry the rest: `put <item> in <container>` (alias `store`, no container =
   first carried container with room), `get <item> from <container>`. Wearable containers:
   `Backpack` (back), `BeltPouch` (waist), `Trousers` (legs, pockets).
+- A `Belt` (waist) only takes things made to hang from it (tag `attachable`, category
+  equipment: a `Waterskin`): `attach <item> [to <belt>]` (alias `hang`), `detach <item>`
+  into a free hand. Things on it stay at hand: `drink waterskin` works without detaching.
 - `drop`, `give`, `throw` and `light` work on anything carried: they take the item out of
   its container first (`CarryCommand.ready_in_hand`), which needs a free hand. Worn items
   must be taken off first; `unequip` needs a free hand.

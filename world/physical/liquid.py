@@ -64,6 +64,26 @@ class Water(Liquid):
     potable = AttributeProperty(default=True, category="physical")
 
 
+class WaterSource(Water):
+    """Running or standing fresh water out in the land: drinking from it or filling
+    from it never runs it dry."""
+
+    def at_object_creation(self):
+        super().at_object_creation()
+        self.weight.value = 1000000
+        self.locks.add("get:false()")
+
+    def get_display_name(self, looker, **kwargs):
+        return Object.get_display_name(self, looker, **kwargs)
+
+    def drain(self, amount):
+        from evennia import create_object
+
+        drawn = create_object(Water, key=self.type, location=None)
+        drawn.weight.value = amount
+        return drawn
+
+
 class Oil(Liquid):
     """Lamp oil: burns in lanterns, not fit to drink."""
 
@@ -145,3 +165,14 @@ class LiquidContainer(LiquidContainerMixin, Item):
         if self.liquid_amount < self.liquid_capacity:
             return "almost full"
         return "full"
+
+
+class Waterskin(LiquidContainer):
+    """A leather water bottle; it can hang from a belt."""
+
+    default_weight = 200
+    default_volume = 300
+
+    def at_object_creation(self):
+        super().at_object_creation()
+        self.tags.add("attachable", category="equipment")

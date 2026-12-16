@@ -5,7 +5,7 @@ import re
 from evennia import CmdSet, create_object
 
 from commands.command import Command
-from world.equipment.commands.carry import CarryCommand
+from world.equipment.commands.carry import CarryCommand, carried_containers
 from world.geography import proximity
 from world.light.levels import emitted
 
@@ -98,8 +98,11 @@ def is_firewood(obj) -> bool:
 
 
 def find_firewood(caller, name=""):
-    """Firewood in hand first, then on the ground."""
-    candidates = list(caller.contents) + [obj for obj in caller.location.contents if proximity.together(caller, obj)]
+    """Firewood in hand first, then in what you carry (a backpack), then on the ground."""
+    packed = [obj for container in carried_containers(caller) for obj in container.contents]
+    candidates = (
+        list(caller.contents) + packed + [obj for obj in caller.location.contents if proximity.together(caller, obj)]
+    )
     if name:
         found = caller.quiet_search(name, candidates=candidates)
         return found if found and is_firewood(found) else None

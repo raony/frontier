@@ -21,6 +21,8 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Game depletion: hunting lowers a region's game, which recovers over time.
 - Predators, fed by the game of the regions around them.
 - Seasons: forage (and what it yields) changing through the year.
+- Water quality: stagnant water (marsh pools) that makes you sick unless boiled.
+- Cutting trees for wood (needs an axe), beyond deadwood.
 - Skills as numbers inside (like abilities), still shown to players only as bands.
 - Practice: using foraging, hunting and the like slowly raises perception.
 - Tame animals (dogs, horses) don't eat or drink on their own yet, so they eventually

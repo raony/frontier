@@ -120,6 +120,25 @@ foraged off the land (`Area.land_forage`):
   clean; what was taken grows back over 48 game hours (attributes `used` and `since`,
   category "forage", on the area).
 
+## Finding firewood and water
+
+`world/geography/finds.py`. `search for firewood` (or wood, sticks, deadwood...) and
+`search for water` (or stream, creek, spring...) look to the land itself rather than for
+something lost; both can be felt for in the dark at half the chance (lost things need
+light). Chances add +10% per level of `searching`.
+
+- Firewood comes from the area's `land_wood` (same model as forage): the region's
+  `wood_quality` (tile, else the biome's `wood`: forest 3, hills 1.5, plains, mountains
+  and beach (driftwood) 1, marsh 0.5), 4 x quality finds, back over 96 game hours. A
+  find is 1 to quality pieces; chance 30% + 20% per tier above 1. Pieces go to free
+  hands, the rest at your feet.
+- Water: the region's `water_quality` (tile, else the biome's `water`: marsh 3, forest
+  and mountains 2, hills 1.5, plains 1, beach 0.3), or 3 where the region's feature is
+  water (creek, spring, pool, river, waterfall, ford, stream). Below 0.5 there is none.
+  Chance 15% + 20% per tier above 1. Finding it makes a `WaterSource` (named from the
+  biome's `water_sources`: a creek, a brook, a spring...) that stays in the area, seen by
+  everyone, and never runs dry. One per area.
+
 ## Wild game
 
 `world/creatures/wildlife.py`. Wild animals (Hare, Deer) are not kept in the world: they

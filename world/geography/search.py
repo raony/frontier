@@ -1,4 +1,5 @@
-"""Searching an area for things lost to sight."""
+"""Searching an area: for things lost to sight, and for what the land itself gives
+(firewood, water: see `finds`)."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from world.actions import ActionFailed
 from world.actions.seek import Seek, skill_value
 
 from . import proximity
+from .finds import LandFind, land_find_for
 
 SEARCH_MINUTES = 10
 OPEN_LAND_CHANCE = 0.5
@@ -26,9 +28,14 @@ class Search(Seek):
     effort = 1.0
     looking_for = AttributeProperty(default="")
 
-    def ensure_possible(self) -> None:
+    @property
+    def in_the_dark(self) -> bool:
         vision = getattr(self.actor, "vision", None)
-        if vision is not None and not vision.can_see:
+        return vision is not None and not vision.can_see
+
+    def ensure_possible(self) -> None:
+        """Lost things need light; firewood and water can be felt for in the dark."""
+        if self.in_the_dark and land_find_for(self.actor.location, self.looking_for) is None:
             raise ActionFailed("It's too dark to search.")
 
     def candidates(self) -> list:
@@ -37,17 +44,27 @@ class Search(Seek):
         if not proximity.uses_spots(location):
             return []
         wanted = self.looking_for.lower()
-        hidden = [
-            obj
-            for obj in location.contents
-            if obj != actor
-            and not proximity.can_see(actor, obj)
-            and (not wanted or wanted in obj.key.lower() or any(wanted in alias for alias in obj.aliases.all()))
-        ]
-        random.shuffle(hidden)
+        hidden = []
+        if not self.in_the_dark:
+            hidden = [
+                obj
+                for obj in location.contents
+                if obj != actor
+                and not proximity.can_see(actor, obj)
+                and (not wanted or wanted in obj.key.lower() or any(wanted in alias for alias in obj.aliases.all()))
+            ]
+            random.shuffle(hidden)
+        land = land_find_for(location, wanted)
+        if land is not None:
+            if land.available():
+                hidden.append(land)
+            elif not hidden:
+                raise ActionFailed(land.nothing_here)
         return hidden
 
     def chance(self, candidate) -> float:
+        if isinstance(candidate, LandFind):
+            return candidate.chance(self.actor, dark=self.in_the_dark)
         biome = getattr(self.actor.location, "biome", None)
         base = CLOSED_LAND_CHANCE if biome is not None and not biome.open_sight else OPEN_LAND_CHANCE
         elusive = 1 - getattr(candidate, "elusiveness", 0.0) / 2
@@ -58,6 +75,8 @@ class Search(Seek):
         """A lost thing is searched out and you end up by it; a creature is only spotted
         again, still some way off."""
         actor = self.actor
+        if isinstance(found, LandFind):
+            return found.found(actor)
         if found.tags.has("living_being", category="living_state"):
             proximity.catch_sight_of(actor, found)
             name = found.get_display_name(actor, command_narration=True)

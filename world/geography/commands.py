@@ -13,6 +13,7 @@ from world.actions import ActionFailed
 
 from . import proximity
 from .approach import Approach
+from .finds import land_find_for
 from .search import Search
 from .view import view_toward
 from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
@@ -208,15 +209,20 @@ class CmdStepAway(Command):
 
 
 class CmdSearch(Command):
-    """Search the area for something you have lost sight of.
+    """Search the area for something you have lost sight of, or for what the
+    land gives.
 
     Usage:
       search
       search [for] <thing>
+      search for firewood
+      search for water
 
     Out in the open, small things left lying apart are soon lost to sight. A
     search takes about ten minutes; open land makes it easier than forest. If
-    you find something you end up right by it.
+    you find something you end up right by it. Firewood and fresh water come
+    from the land itself, more of them where it is rich; you can feel about for
+    them even in the dark, though it is harder.
     """
 
     key = "search"
@@ -227,10 +233,15 @@ class CmdSearch(Command):
         wanted = self.args.strip()
         if wanted.lower().startswith("for "):
             wanted = wanted[4:].strip()
-        if wanted:
+        if wanted and land_find_for(caller.location, wanted) is None:
             in_sight = caller.search(wanted, quiet=True)
             if in_sight and in_sight[0] != caller:
                 return caller.msg(f"You can see {self.get_display_name(in_sight[0])} from here.")
+        if wanted and land_find_for(caller.location, wanted) is not None:
+            visible = caller.search(wanted, candidates=caller.location.contents, quiet=True)
+            source = next((obj for obj in visible if obj.is_typeclass("world.physical.liquid.WaterSource", exact=False)), None)
+            if source:
+                return caller.msg(f"You can see {self.get_display_name(source)} from here.")
         try:
             caller.actions.start(Search, looking_for=wanted)
         except ActionFailed as failed:

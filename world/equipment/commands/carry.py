@@ -116,6 +116,8 @@ class CarryCommand(Command):
         return True
 
     def explain_full(self, container, item):
+        if getattr(container, "attaches_only", False) and not item.tags.has("attachable", category="equipment"):
+            return f"You can't attach {self.get_display_name(item)} to {self.get_display_name(container)}."
         if container.is_locked():
             return f"{self.get_display_name(container)} is locked."
         if container.is_too_big(item):
@@ -240,6 +242,7 @@ class CmdPut(CarryCommand):
     aliases = ["store"]
     locks = "cmd:all()"
     arg_regex = r"\s|$"
+    put_message = "$You() $conj(put) $obj(item) in $obj(container)."
 
     def func(self):
         caller = self.caller
@@ -293,9 +296,60 @@ class CmdPut(CarryCommand):
         if not item.move_to(container, quiet=True, move_type="put"):
             return caller.msg(self.explain_full(container, item))
         self.send_room_message(
-            "$You() $conj(put) $obj(item) in $obj(container).",
+            self.put_message,
             mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "container": container},
             sound="You hear something move.",
+        )
+
+
+class CmdAttach(CmdPut):
+    """Hang something from your belt (a waterskin, a pouch).
+
+    Usage:
+      attach <item> to <belt>
+      attach <item>
+    """
+
+    key = "attach"
+    aliases = ["hang"]
+    put_message = "$You() $conj(attach) $obj(item) to $obj(container)."
+
+    def func(self):
+        self.args = re.sub(r"\s+(?:to|on|from)\s+", " in ", self.args.strip(), count=1)
+        if " in " not in self.args:
+            belt = next((obj for obj in carried_containers(self.caller) if getattr(obj, "attaches_only", False)), None)
+            if not belt:
+                return self.caller.msg("You have nothing to attach it to.")
+            self.args = f"{self.args} in {belt.key}"
+        super().func()
+
+
+class CmdDetach(CarryCommand):
+    """Take something off your belt, into your hand.
+
+    Usage:
+      detach <item>
+    """
+
+    key = "detach"
+    aliases = ["unhook"]
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        name = self.args.strip()
+        if not name:
+            return caller.msg("Detach what?")
+        item = caller.search_item(name, search_location=False)
+        belt = item.location if item else None
+        if not item or not getattr(belt, "attaches_only", False) or belt.location != caller:
+            return caller.msg(f"You have no {name} on your belt.")
+        if not caller.held_items.available_slots:
+            return caller.msg("Your hands are full.")
+        item.move_to(caller, quiet=True)
+        self.send_room_message(
+            "$You() $conj(detach) $obj(item) from $obj(belt).",
+            mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "belt": belt},
         )
 
 

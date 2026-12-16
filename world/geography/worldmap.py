@@ -43,15 +43,41 @@ def cell_biome(cell: Hex) -> Biome | None:
     return region_biome(region_of(cell))
 
 
-def forage_quality(region: Hex) -> float:
-    """How much the region's land yields (0 to 3): set on its tile, else its biome's."""
+def land_quality(region: Hex, attribute: str, biome_field: str) -> float:
+    """How much the region's land has of something (0 to 3): the tile's `attribute` if
+    set, else its biome's `biome_field`."""
     tile = region_tile(region)
     if tile is None:
         return 0.0
-    if tile.db.forage_quality is not None:
-        return float(tile.db.forage_quality)
+    value = tile.attributes.get(attribute)
+    if value is not None:
+        return float(value)
     biome = get_biome(tile.db.terrain)
-    return biome.forage if biome else 0.0
+    return float(getattr(biome, biome_field, 0.0)) if biome else 0.0
+
+
+def forage_quality(region: Hex) -> float:
+    """How much food the region's land yields (0 to 3)."""
+    return land_quality(region, "forage_quality", "forage")
+
+
+WATER_FEATURES = ("creek", "spring", "pool", "river", "waterfall", "ford", "stream")
+WATER_FEATURE_QUALITY = 3.0
+
+
+def water_quality(region: Hex) -> float:
+    """How readily fresh water is found in the region (0 to 3); a region whose feature is
+    water (a creek, a spring...) has plenty."""
+    quality = land_quality(region, "water_quality", "water")
+    feature = (region_feature(region) or "").lower()
+    if any(word in feature for word in WATER_FEATURES):
+        return max(quality, WATER_FEATURE_QUALITY)
+    return quality
+
+
+def wood_quality(region: Hex) -> float:
+    """How much deadwood lies about in the region (0 to 3)."""
+    return land_quality(region, "wood_quality", "wood")
 
 
 def region_feature(region: Hex) -> str | None:

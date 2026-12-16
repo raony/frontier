@@ -40,6 +40,12 @@ class Area(ExternalRoom):
 
         return LandForage(self)
 
+    @property
+    def land_wood(self):
+        from .forage import LandWood
+
+        return LandWood(self)
+
     uses_spots = True
 
     def at_object_receive(self, obj, source_location, move_type="move", **kwargs):

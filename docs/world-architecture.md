@@ -34,7 +34,8 @@ world/
 │   ├── proximity.py  # Spots: who and what is close enough to touch in an area
 │   ├── approach.py   # Approach action
 │   ├── search.py     # Search: a Seek for things lost to sight
-│   ├── forage.py     # LandForage: what an area yields, picked clean and growing back
+│   ├── forage.py     # LandYield: food and deadwood an area yields, picked clean and growing back
+│   ├── finds.py      # What a search turns up from the land: firewood, water
 │   └── commands.py   # travel, @worldmap
 ├── health/        # Conditions instead of hit points (see docs/health-and-temperature.md)
 │   ├── conditions.py # ConditionType and Stage: staged conditions as data, registry

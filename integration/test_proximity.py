@@ -121,3 +121,37 @@ def test_foraging_off_the_land(player, admin, outdoors):
         assert 0.9 < float(admin.eval(f"{admin.obj(outdoors)}.land_forage.used")) <= 1.0
     finally:
         admin.py("import commands.forage as f; f.success_chance = f.real_chance")
+
+
+SURE_FINDS = (
+    "import world.geography.finds as f; f.LandFind.real_chance = f.LandFind.chance; "
+    "f.LandFind.chance = lambda self, actor, dark=False: 1.0"
+)
+REAL_FINDS = "import world.geography.finds as f; f.LandFind.chance = f.LandFind.real_chance"
+
+
+def test_water_and_firewood_from_the_land(player, admin, outdoors):
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.move_to({admin.obj(outdoors)}, quiet=True)")
+    belt = admin.create("typeclasses.objects.Belt", "belt", player.dbref)
+    admin.py(f"{me}.equipment.add({admin.obj(belt)})")
+    pack = admin.create("typeclasses.objects.Backpack", "backpack", player.dbref)
+    admin.py(f"b = {admin.obj(pack)}; b.move_to({me}, quiet=True, move_type='wear'); {me}.equipment.add(b)")
+    admin.create("world.physical.liquid.Waterskin", "waterskin", player.dbref)
+    admin.create("typeclasses.light.Tinderbox", "flint and steel", player.dbref)
+    admin.py(f"{me}.thirst.value = 10")
+    admin.py(SURE_FINDS)
+    try:
+        assert "You attach a waterskin to belt." in player.send("attach waterskin")
+        assert "You put a flint and steel in backpack." in player.send("put flint in backpack")
+        player.send("search for water")
+        found = player.read(expect="You find", timeout=15)
+        assert "creek" in found
+        assert "You fill the waterskin" in player.send("fill waterskin=creek")
+        assert "until your thirst is quenched" in player.send("drink waterskin")
+        player.send("search for firewood")
+        assert "of firewood." in player.read(expect="of firewood", timeout=15)
+        assert "You put a firewood in backpack." in player.send("put firewood in backpack")
+        assert "You build a campfire and light it." in player.send("build fire")
+    finally:
+        admin.py(REAL_FINDS)
