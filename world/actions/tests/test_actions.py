@@ -26,6 +26,16 @@ class Count(Action):
         return 60 if self.reached < self.goal else None
 
 
+class Chop(Count):
+    """Tiring work: each number costs 10 tiredness."""
+
+    noun = "chopping"
+
+    def at_step(self):
+        self.actor.tiredness.increase(10)
+        return super().at_step()
+
+
 class TestActions(EvenniaTest):
     """The command merge cache matches exits by database id, which tests reuse, so
     each test starts with it empty."""
@@ -167,3 +177,51 @@ class TestActions(EvenniaTest):
         action.location_id = self.room2.id
         action.at_repeat()
         self.assertFalse(self.person.actions.busy)
+
+
+class TestBreaks(EvenniaTest):
+    """Tired from strenuous work, a creature rests a while and then goes on."""
+
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="worker", location=self.room1)
+        self.person.stop_metabolism()
+
+    def test_tired_you_rest_and_then_go_back_to_work(self):
+        self.person.tiredness.value = 20
+        action = self.person.actions.start(Chop, goal=3)
+        with patch.object(self.person.location, "msg_contents") as told:
+            action.finish_step()
+        self.assertTrue(action.on_break)
+        self.assertTrue(self.person.is_resting)
+        self.assertFalse(self.person.is_active)
+        self.assertIn("$You() $conj(stop) chopping to rest a while.", told.call_args[0][0])
+        self.assertIn("Resting", action.prompt_label())
+        self.person.tiredness.tick(1)
+        action.finish_step()
+        self.assertTrue(action.on_break)
+        self.person.tiredness.value = 5
+        with patch.object(self.person.location, "msg_contents") as told:
+            action.finish_step()
+        self.assertFalse(action.on_break)
+        self.assertFalse(self.person.is_resting)
+        self.assertIn("$conj(go) back to chopping", told.call_args[0][0])
+        action.finish_step()
+        self.assertEqual(action.reached, 2)
+
+    def test_standing_up_yourself_ends_the_break(self):
+        self.person.tiredness.value = 20
+        action = self.person.actions.start(Chop, goal=3)
+        action.finish_step()
+        self.person.stop_resting()
+        action.finish_step()
+        self.assertFalse(action.on_break)
+        self.assertEqual(self.person.actions.current, action)
+
+    def test_falling_asleep_ends_the_work(self):
+        self.person.tiredness.value = 20
+        action = self.person.actions.start(Chop, goal=3)
+        action.finish_step()
+        self.person.sleep.value = 20
+        self.person.fall_asleep()
+        self.assertIsNone(self.person.actions.current)

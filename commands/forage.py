@@ -8,6 +8,7 @@ import random
 
 from evennia import create_object
 
+from world import gameclock
 from world.actions import ActionFailed
 from world.actions.seek import Seek, skill_value
 
@@ -15,6 +16,7 @@ from .command import Command
 
 FORAGE_MINUTES = 10
 EFFORT = 2
+LONGEST_STINT_HOURS = 24
 HANDFUL_KCAL = {
     "wild berries": 30,
     "wild onions": 20,
@@ -89,6 +91,10 @@ class Forage(Seek):
         food.move_to(actor, quiet=True)
         use_up(source)
         location.msg_contents("$You() $conj(find) $obj(food).", from_obj=actor, mapping={"food": food})
+        if self.on_stint:
+            from world.equipment.commands.carry import stow
+
+            stow(actor, food)
         if source.is_depleted:
             location.msg_contents("The area looks picked clean.")
 
@@ -117,11 +123,14 @@ class CmdForage(Command):
 
     Usage:
       forage
+      forage <time>        keep at it for a while: forage 4h, forage 90m
 
-    Searching takes a while (about ten minutes of game time); `stop` gives up.
-    Success depends on your foraging skill and how rich the land is. What you
-    find ends up in your hand, so keep one free. An area picked clean grows
-    back over a couple of days.
+    One search takes about ten minutes of game time; `stop` gives up. Success
+    depends on your foraging skill and how rich the land is. What you find
+    ends up in your hand, so keep one free. Foraging for a while, you search
+    again and again until the time is up, putting what you find away in your
+    pack, resting when you grow tired and drinking and eating from what you
+    carry. An area picked clean grows back over a couple of days.
     """
 
     key = "forage"
@@ -131,8 +140,21 @@ class CmdForage(Command):
         caller = self.caller
         if not hasattr(caller, "actions"):
             return caller.msg("You can't forage.")
+        args = self.args.strip()
+        attributes = {}
+        if args:
+            seconds = gameclock.parse_span(args)
+            if seconds is None:
+                return caller.msg("Forage for how long? For example: forage 4h, forage 90m.")
+            if seconds < FORAGE_MINUTES * 60:
+                return caller.msg(f"One search alone takes about {FORAGE_MINUTES} minutes.")
+            if seconds > LONGEST_STINT_HOURS * 3600:
+                return caller.msg("You can't plan that far ahead; a day at most.")
+            attributes["until"] = gameclock.now_seconds() + seconds
         try:
-            caller.actions.start(Forage)
+            caller.actions.start(Forage, **attributes)
         except ActionFailed as failed:
             return caller.msg(str(failed))
         self.send_room_message("$You() $conj(start) searching the area for something to eat.")
+        if args:
+            caller.msg(f"You mean to keep at it for {gameclock.describe_span_and_real(seconds)}.")

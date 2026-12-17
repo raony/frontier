@@ -59,6 +59,27 @@ def test_a_small_drink_leaves_you_thirsty(player, admin, room):
     assert "You are still thirsty." in drank
 
 
+def test_drinks_and_eats_from_what_is_carried(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    player.send("wear backpack")
+    skin = admin.create("world.physical.liquid.Waterskin", "waterskin", room)
+    water = admin.create("world.physical.liquid.Water", "water", room)
+    admin.py(f"{admin.obj(water)}.weight.value = 900; {admin.obj(water)}.move_to({admin.obj(skin)}, quiet=True)")
+    nuts = admin.create("typeclasses.objects.Food", "hazelnuts", room)
+    admin.py(f"{admin.obj(nuts)}.food.set_calories(1500)")
+    player.send("store waterskin")
+    player.send("store hazelnuts")
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.stop_metabolism(); {me}.thirst.value = 1000; {me}.hunger.value = 2000")
+    admin.py(f"{me}.metabolism_tick(0.01)")
+    cared = player.read(quiet=0.5)
+    assert "You take a drink from waterskin" in cared
+    assert "You eat some hazelnuts" in cared
+    status = player.send("status")
+    assert "Hunger: sated" in status
+    assert "Thirst: quenched" in status
+
+
 def test_drinking_from_empty_container(player, admin, room):
     admin.create("world.physical.liquid.LiquidContainer", "waterskin", room)
     player.send("get waterskin")
@@ -160,6 +181,32 @@ def test_foraging_takes_time(player, admin, room, berry_bush):
         assert "You aren't doing anything." in player.send("stop")
     finally:
         admin.py("import world.actions.action as a; a.TIME_SCALE = 1.0")
+
+
+def test_foraging_for_a_while(player, admin, room, berry_bush):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    player.send("wear backpack")
+    me = admin.obj(player.dbref)
+    admin.py(f"{admin.obj(berry_bush)}.db.abundance = 50")
+    admin.py(
+        "import world.actions.action as a; a.TIME_SCALE = 0.01; "
+        "import commands.forage as f; f.real_chance = f.success_chance; f.success_chance = lambda skill, quality: 1.0"
+    )
+    try:
+        started = player.send("forage 2h")
+        assert "You mean to keep at it for about 2 hours (20 min real time)." in started
+        first = player.read(expect="You put blackberries", timeout=15)
+        assert "You find blackberries" in first
+        second = player.read(expect="You put blackberries", timeout=15)
+        assert "You find blackberries" in second
+        admin.py(f"from world import gameclock; {me}.actions.current.until = gameclock.now_seconds()")
+        assert "You finish foraging." in player.read(expect="You finish foraging", timeout=15)
+        assert "You aren't doing anything." in player.send("stop")
+    finally:
+        admin.py(
+            "import world.actions.action as a; a.TIME_SCALE = 1.0; "
+            "import commands.forage as f; f.success_chance = f.real_chance"
+        )
 
 
 def test_stop_or_walk_off_gives_up_foraging(player, admin, room, berry_bush):

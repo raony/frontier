@@ -14,6 +14,10 @@ follow the game clock (TIME_FACTOR); TIME_SCALE speeds everything up in tests.
 While a step is under way the script ticks up to BAR_WIDTH times and sends the
 actor a progress bar as their prompt (`....X.......`), so clients that keep the
 prompt in place show it moving.
+
+Between steps of strenuous work a creature that has grown tired (BREAK_TIRED)
+sits down for a break, BREAK_MINUTES at a time, until it is rested (RESTED_BELOW)
+or stands up on its own, then goes on with the work.
 """
 
 from __future__ import annotations
@@ -28,6 +32,9 @@ from world.utils import null_func
 ACTION_KEY = "action"
 TIME_SCALE = 1.0
 BAR_WIDTH = 12
+BREAK_TIRED = 25
+RESTED_BELOW = 10
+BREAK_MINUTES = 10
 
 
 class ActionFailed(Exception):
@@ -47,6 +54,8 @@ class Action(DefaultScript):
     location_id = AttributeProperty(default=None)
     step_ticks = AttributeProperty(default=1)
     tick = AttributeProperty(default=0)
+    on_break = AttributeProperty(default=False)
+    resume_seconds = AttributeProperty(default=0.0)
 
     def at_script_creation(self):
         self.key = ACTION_KEY
@@ -78,12 +87,15 @@ class Action(DefaultScript):
         """What the progress prompt says the actor is doing."""
         return self.noun.capitalize()
 
+    def prompt_label(self) -> str:
+        return "Resting" if self.on_break else self.progress_label()
+
     def progress_bar(self) -> str:
         position = round(self.tick / self.step_ticks * (BAR_WIDTH - 1)) if self.step_ticks else 0
         return "." * position + "X" + "." * (BAR_WIDTH - 1 - position)
 
     def show_progress(self) -> None:
-        self.actor.msg(prompt=f"{self.progress_label()} {self.progress_bar()}")
+        self.actor.msg(prompt=f"{self.prompt_label()} {self.progress_bar()}")
 
     def wait(self, game_seconds: float) -> None:
         """Take `game_seconds` until the next step, ticking the progress bar on the way."""
@@ -101,7 +113,8 @@ class Action(DefaultScript):
         location = actor.location
         if location is None or location.id != self.location_id:
             return False
-        return not any(getattr(actor, state, False) for state in ("is_dead", "is_unconscious", "is_resting"))
+        states = ("is_dead", "is_unconscious", "is_asleep") if self.on_break else ("is_dead", "is_unconscious", "is_resting")
+        return not any(getattr(actor, state, False) for state in states)
 
     def finish_step(self) -> None:
         """Run the remaining ticks of the current step at once (tests, builders)."""
@@ -116,6 +129,8 @@ class Action(DefaultScript):
         self.tick += 1
         if self.tick < self.step_ticks:
             return self.show_progress()
+        if self.on_break:
+            return self.after_break_spell()
         try:
             seconds = self.at_step()
         except ActionFailed as failed:
@@ -125,7 +140,40 @@ class Action(DefaultScript):
             return
         if seconds is None:
             return self.delete()
+        if self.needs_break():
+            return self.take_break(seconds)
         self.wait(seconds)
+
+    def needs_break(self) -> bool:
+        tiredness = getattr(self.actor, "tiredness", None)
+        return self.strenuous and tiredness is not None and tiredness.value >= BREAK_TIRED
+
+    def take_break(self, resume_seconds: float) -> None:
+        """Sit down for a while; the work goes on once rested."""
+        actor = self.actor
+        self.on_break = True
+        self.resume_seconds = resume_seconds
+        actor.ndb.resting_for_action = True
+        try:
+            actor.start_resting()
+        finally:
+            actor.ndb.resting_for_action = False
+        if actor.location:
+            actor.location.msg_contents(f"$You() $conj(stop) {self.noun} to rest a while.", from_obj=actor)
+        self.wait(BREAK_MINUTES * 60)
+
+    def after_break_spell(self) -> None:
+        actor = self.actor
+        tiredness = getattr(actor, "tiredness", None)
+        rested = tiredness is None or tiredness.value < RESTED_BELOW
+        if not rested and getattr(actor, "is_resting", False):
+            return self.wait(BREAK_MINUTES * 60)
+        self.on_break = False
+        if getattr(actor, "is_resting", False):
+            actor.stop_resting()
+        if actor.location:
+            actor.location.msg_contents(f"$You() $conj(get) up and $conj(go) back to {self.noun}.", from_obj=actor)
+        self.wait(self.resume_seconds)
 
     def interrupt(self, narrate: bool = True) -> None:
         self.at_interrupt()
@@ -216,12 +264,13 @@ class ActorMixin:
     def is_active(self) -> bool:
         """Walked somewhere since the last metabolism tick, or busy with strenuous work."""
         action = self.actions.current
-        if action is not None and action.strenuous:
+        if action is not None and action.strenuous and not action.on_break:
             return True
         return getattr(super(), "is_active", False)
 
     def start_resting(self):
-        self.actions.interrupt()
+        if not self.ndb.resting_for_action:
+            self.actions.interrupt()
         getattr(super(), "start_resting", null_func)()
 
     def die(self):

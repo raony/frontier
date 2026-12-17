@@ -153,3 +153,13 @@ class TestDescribeSpan(EvenniaTestCase):
         for seconds, words in cases.items():
             self.assertEqual(gameclock.describe_real(seconds), words)
         self.assertEqual(gameclock.describe_span_and_real(4 * 3600), "about 4 hours (40 min real time)")
+
+
+class TestParseSpan(EvenniaTestCase):
+    def test_hours_and_minutes(self):
+        self.assertEqual(gameclock.parse_span("4h"), 4 * 3600)
+        self.assertEqual(gameclock.parse_span("for 1.5 hours"), 1.5 * 3600)
+        self.assertEqual(gameclock.parse_span("90m"), 90 * 60)
+        self.assertEqual(gameclock.parse_span("30 minutes"), 30 * 60)
+        self.assertIsNone(gameclock.parse_span("berries"))
+        self.assertIsNone(gameclock.parse_span(""))

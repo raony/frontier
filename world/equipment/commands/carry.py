@@ -320,6 +320,22 @@ def main_containers(caller) -> list:
     return sorted(carried_containers(caller), key=lambda container: -container.container_volume)
 
 
+def stow(carrier, item):
+    """Put `item` away in the roomiest carried container with room for it, saying so;
+    return the container, or None if nothing has room."""
+    for container in main_containers(carrier):
+        if container != item and not contains(item, container) and container.can_hold_item(item):
+            if item.move_to(container, quiet=True, move_type="put"):
+                if carrier.location:
+                    carrier.location.msg_contents(
+                        "$You() $conj(put) $obj(item) in $obj(container).",
+                        from_obj=carrier,
+                        mapping={"item": item, "container": container},
+                    )
+                return container
+    return None
+
+
 class CmdPut(CarryCommand):
     """Put something into a container.
 

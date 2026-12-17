@@ -15,6 +15,7 @@ editing settings, so the change applies immediately and survives reloads.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -167,3 +168,20 @@ def describe_span_and_real(game_seconds: float) -> str:
     """A rough game-time length followed by the real time in brackets:
     'about 4 hours (40 min real time)'."""
     return f"{describe_span(game_seconds)} ({describe_real(game_seconds)} real time)"
+
+
+SPAN = re.compile(r"^(?:for\s+)?(\d+(?:[.,]\d+)?)\s*(h|hrs?|hours?|m|mins?|minutes?)$", re.IGNORECASE)
+
+
+def parse_span(text: str) -> float | None:
+    """Game seconds in '4h', '90m', '2 hours', 'for 1.5 hours'; None if it isn't a span."""
+    match = SPAN.match(text.strip())
+    if not match:
+        return None
+    amount = float(match.group(1).replace(",", "."))
+    return amount * (3600 if match.group(2).lower().startswith("h") else 60)
+
+
+def now_seconds() -> float:
+    """The current game time as absolute game seconds."""
+    return gametime.gametime(absolute=True)

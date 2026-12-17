@@ -55,6 +55,21 @@ finish (hands full, too dark).
 - An exit that takes time: "You head off north." then the progress prompt, then the
   move.
 
+## Rest breaks, stints and looking after yourself
+
+- **Rest breaks.** After a step of strenuous work, a creature at `BREAK_TIRED` (25,
+  "tired") or more sits down (`on_break`), rests `BREAK_MINUTES` at a time until below
+  `RESTED_BELOW` (10, "fresh") or until it stands up on its own, then goes back to the
+  work. Journeys rest the same way between legs. A break isn't strenuous, and the prompt
+  shows "Resting".
+- **Stints.** A `Seek` given `until` (absolute game seconds) searches again and again
+  until that time: finding nothing doesn't end it; running out of things to find, full
+  hands or the dark do. `forage 4h` starts one and puts what it finds in the pack.
+- **Looking after yourself** (`world/living/selfcare.py`), on every metabolism tick of a
+  person who is awake: thirsty, they drink from water carried anywhere; hungry, they eat
+  from carried food until the hunger passes; tired with nothing to do and nobody at the
+  keyboard for `IDLE_SECONDS`, they sit down to rest.
+
 ## Adding an action
 
 ```python

@@ -69,6 +69,60 @@ class TestForage(EvenniaCommandTest):
         self.call(CmdStop(), "", "You aren't doing anything.")
 
 
+class TestForageForAWhile(EvenniaCommandTest):
+    """`forage 1h`: search after search until the time is up."""
+
+    character_typeclass = "typeclasses.characters.Character"
+
+    def setUp(self):
+        super().setUp()
+        self.char1.stop_metabolism()
+        self.bush = create_object("typeclasses.resources.Resource", key="bush", location=self.room1)
+        self.bush.db.abundance = 10
+        self.bush.db.yields = "blackberries"
+        self.backpack = create_object("typeclasses.objects.Backpack", key="backpack", location=self.char1)
+        self.char1.equipment.add(self.backpack)
+        self.clock = patch("world.gameclock.now_seconds", return_value=1000.0)
+        self.now = self.clock.start()
+        self.addCleanup(self.clock.stop)
+
+    def search(self, roll):
+        action = self.char1.actions.current
+        self.now.return_value += FORAGE_MINUTES * 60
+        with patch("world.actions.seek.random", return_value=roll):
+            action.finish_step()
+
+    def test_keeps_searching_puts_finds_away_and_stops_when_the_time_is_up(self):
+        self.call(
+            CmdForage(),
+            "30m",
+            "You start searching the area for something to eat.|You mean to keep at it for about 30 minutes (5 min real time).",
+        )
+        self.search(0.99)
+        self.assertIsNotNone(self.char1.actions.current)
+        self.search(0.0)
+        self.assertEqual([obj.key for obj in self.backpack.contents], ["blackberries"])
+        self.assertEqual(self.char1.held_items.all, [])
+        with patch.object(self.room1, "msg_contents") as told:
+            self.search(0.0)
+        self.assertIsNone(self.char1.actions.current)
+        self.assertIn("$You() $conj(finish) foraging.", [call.args[0] for call in told.call_args_list])
+        self.assertEqual(len(self.backpack.contents), 2)
+
+    def test_picked_clean_ends_it(self):
+        self.bush.db.abundance = 1
+        self.call(CmdForage(), "2h")
+        self.search(0.0)
+        self.search(0.0)
+        self.assertIsNone(self.char1.actions.current)
+
+    def test_how_long(self):
+        self.call(CmdForage(), "a while", "Forage for how long? For example: forage 4h, forage 90m.")
+        self.call(CmdForage(), "5m", "One search alone takes about 10 minutes.")
+        self.call(CmdForage(), "30h", "You can't plan that far ahead; a day at most.")
+        self.assertIsNone(self.char1.actions.current)
+
+
 class TestSetPhysical(EvenniaCommandTest):
     def setUp(self):
         super().setUp()
