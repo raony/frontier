@@ -103,8 +103,12 @@ class HealthMixin:
     def at_knocked_out(self, condition: ConditionType) -> None:
         if hasattr(self, "start_resting"):
             self.start_resting()
+        if hasattr(self, "update_awareness"):
+            self.update_awareness()
         if self.location:
             self.location.msg_contents("$You() $conj(collapse) and $conj(lie) still.", from_obj=self, exclude=(self,))
 
     def at_come_to(self) -> None:
+        if hasattr(self, "update_awareness"):
+            self.update_awareness()
         self.msg("You come to.")

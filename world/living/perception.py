@@ -89,7 +89,14 @@ class PerceptionMixin:
         getattr(super(), "revive", null_func)()
         self.vision.enable()
 
+    @property
+    def is_aware(self) -> bool:
+        """Awake and conscious: asleep or out cold you notice nothing around you."""
+        return not (getattr(self, "is_asleep", False) or getattr(self, "is_unconscious", False))
+
     def msg(self, text=None, from_obj=None, **kwargs):
+        if from_obj is not None and from_obj is not self and not self.is_aware:
+            return None
         raw_msg_obj = kwargs.pop("msg_obj", None)
         if raw_msg_obj:
             msg_obj = MsgObj.from_dict(raw_msg_obj)
@@ -100,6 +107,8 @@ class PerceptionMixin:
         return super().msg(text, from_obj, **kwargs)
 
     def at_look(self, target, **kwargs):
+        if not self.is_aware:
+            return "You see nothing; you are not awake."
         if self.vision.blind:
             return "You can't see anything."
         if not self.vision.can_see:

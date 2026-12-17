@@ -1,5 +1,6 @@
 from world.physical.weight import WeightHandler
 from world.living.commands import AliveCmdSet
+from world.living.commands.unaware import UnawareCmdSet
 from world.living.metabolism import MetabolismMixin
 from world.living.perception import PerceptionMixin
 from world.utils import null_func
@@ -34,6 +35,15 @@ class LivingMixin(MetabolismMixin, PerceptionMixin):
         getattr(super(), "clear_cmdset", null_func)()
 
         self.cmdset.remove(AliveCmdSet)
+        self.cmdset.remove(UnawareCmdSet)
+
+    def update_awareness(self) -> None:
+        """Asleep or out cold, the only command left is to wake (see UnawareCmdSet)."""
+        unaware = not self.is_aware and not self.is_dead
+        if unaware and not self.cmdset.has(UnawareCmdSet):
+            self.cmdset.add(UnawareCmdSet, persistent=True)
+        elif not unaware and self.cmdset.has(UnawareCmdSet):
+            self.cmdset.remove(UnawareCmdSet)
 
     def die(self):
         getattr(super(), "die", null_func)()
@@ -52,3 +62,4 @@ class LivingMixin(MetabolismMixin, PerceptionMixin):
 
         if self.is_dead:
             self.revive()
+        self.update_awareness()

@@ -91,7 +91,8 @@ def test_exhaustion_knocks_out_instead_of_killing(make_player, admin, two_rooms)
     walker.send("east")
     assert "You are out cold." in walker.send("west")
     assert "You are out cold." in walker.send("stand")
-    assert "Tiredness: about to collapse" in walker.send("status")
+    assert "You are out cold." in walker.send("status")
+    assert admin.eval(f"{admin.obj(walker.dbref)}.is_dead") == "False"
 
 
 def test_resting_players_stand_up_to_walk(player, two_rooms):

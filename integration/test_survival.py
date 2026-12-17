@@ -120,6 +120,24 @@ def test_sleep_and_wake(player, admin):
     assert woke.index("You wake up.") < woke.index("You stand up.")
 
 
+def test_asleep_you_notice_nothing_and_can_only_wake(player, admin, room, make_player):
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.stop_metabolism(); {me}.sleep.value = 20")
+    other = make_player(room)
+    player.send("sleep")
+    player.read(quiet=0.3)
+    other.send("say hello there")
+    other.send("drop all")
+    assert "hello there" not in player.read(quiet=0.5)
+    assert "You are asleep. (Type 'wake' to wake up.)" in player.send("look")
+    assert "You are asleep." in player.send("north")
+    assert "You are asleep." in player.send("inventory")
+    assert "You wake up." in player.send("wake")
+    assert "You are asleep" not in player.send("look")
+    other.send("say awake now?")
+    assert "awake now?" in player.read(quiet=0.5)
+
+
 def test_dying_of_thirst(player, admin):
     admin.py(f"{admin.obj(player.dbref)}.thirst.value = 9000")
     assert "collapse lifelessly" in player.read(quiet=0.5)

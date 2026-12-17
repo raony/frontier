@@ -395,6 +395,7 @@ class MetabolismMixin:
             return
         self.start_resting()
         self.tags.add("asleep", category="living_state")
+        self.update_awareness()
         if not self.location:
             return
         if overcome:
@@ -408,6 +409,7 @@ class MetabolismMixin:
         if not self.is_asleep:
             return
         self.tags.remove("asleep", category="living_state")
+        self.update_awareness()
         if self.location:
             self.location.msg_contents("$You() $conj(wake) up.", from_obj=self)
 
@@ -429,11 +431,13 @@ class MetabolismMixin:
             return
         self.tags.add("unconscious", category="living_state")
         self.start_resting()
+        self.update_awareness()
         if self.location:
             self.location.msg_contents("$You() $conj(collapse) from exhaustion and $conj(fall) asleep.", from_obj=self)
 
     def wake_up(self):
         self.tags.remove("unconscious", category="living_state")
+        self.update_awareness()
         self.msg("You wake up, still tired.")
 
     def at_post_move(self, source_location, move_type="move", **kwargs):
@@ -457,6 +461,9 @@ class MetabolismMixin:
         if health is not None:
             health.tick(hours)
         self.attributes.add("moved_since_tick", False, category="metabolism")
+
+    def update_awareness(self) -> None:
+        """Overridden by living beings that carry commands (LivingMixin)."""
 
     def stop_resting(self):
         self.wake()

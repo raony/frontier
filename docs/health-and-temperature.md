@@ -55,6 +55,8 @@ stomach empties. How far the body has really gone shows only through the conditi
 signs (a dry mouth, a pounding head, weakness), never as a name. A full stomach takes no
 more. `drink` drinks up to the whole deficit or as much as the
 stomach holds; `sleep` needs some sleep owed (6), and by day you wake once below 8.
+Asleep or out cold you notice nothing around you (no sights, no sounds, no `look`) and
+the only command left is `wake` (`UnawareCmdSet`; out of character commands still work).
 
 ## Temperature
 
