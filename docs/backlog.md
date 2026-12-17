@@ -78,6 +78,9 @@ docs/health-and-temperature.md). Still to do:
 - Noticing it coming: skills to read the early signs (dark urine, headache).
 - Sleep: where you sleep matters (shelter, bedding, cold ground); waking on danger or
   noise.
+- Waking takes rest: `wake` only works once sleepiness has dropped below a set level.
+  Someone who fell asleep worn out can't wake at will until they have slept some of it
+  off ("You are too tired to wake."); noise or danger may still rouse them.
 - Meat and fat with their kcal once hunting brings them.
 
 ## Body heat realism
