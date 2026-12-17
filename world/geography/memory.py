@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections import deque
+import heapq
+from collections.abc import Callable
 
 ROUTES = "known_routes"
 MEMORY = "geography"
@@ -29,22 +30,41 @@ def knows(traveller, area) -> bool:
     return area.id in known_routes(traveller)
 
 
-def known_path(traveller, origin, destination) -> list[int] | None:
+def known_path(traveller, origin, destination, cost: Callable[[int, int], float] | None = None) -> list[int] | None:
     """Ids of the areas to walk through, from origin (excluded) to destination, along
-    remembered ways only. None if the traveller doesn't know a way."""
+    remembered ways only: the cheapest by `cost(from_id, to_id)` (by default the fewest
+    legs). None if the traveller doesn't know a way."""
     routes = known_routes(traveller)
+    cost = cost or (lambda a, b: 1.0)
+    best = {origin.id: 0.0}
     previous = {origin.id: None}
-    queue = deque([origin.id])
+    queue = [(0.0, origin.id)]
     while queue:
-        current = queue.popleft()
+        spent, current = heapq.heappop(queue)
         if current == destination.id:
             path = []
             while current != origin.id:
                 path.append(current)
                 current = previous[current]
             return path[::-1]
+        if spent > best.get(current, float("inf")):
+            continue
         for neighbour in routes.get(current, []):
-            if neighbour not in previous:
+            total = spent + cost(current, neighbour)
+            if total < best.get(neighbour, float("inf")):
+                best[neighbour] = total
                 previous[neighbour] = current
-                queue.append(neighbour)
+                heapq.heappush(queue, (total, neighbour))
     return None
+
+
+def leg_minutes(from_id: int, to_id: int) -> float:
+    """Minutes at a walk from one area to its neighbour, by the exit between them."""
+    from evennia import search_object
+
+    from .places import WALKING_MINUTES, way_to
+
+    origin = search_object(f"#{from_id}")
+    destination = search_object(f"#{to_id}")
+    exit_obj = way_to(origin[0], destination[0]) if origin and destination else None
+    return getattr(exit_obj, "travel_minutes", None) or WALKING_MINUTES

@@ -8,7 +8,8 @@ usual.
 Three kinds of journey:
 - heading: keep a compass bearing until the land changes (plains to mountains);
 - toward a biome: make for the nearest region of that kind;
-- along a remembered path to a known place.
+- along a remembered path to a known place, or to a mark of your own (see
+  `marks`), walking up to what was marked once there.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from world.actions import ActionFailed, Walk
 
 from .lattice import ABBREVIATIONS, COMPASS, Hex, bearing, cell_position, next_cell_along, region_center, region_position
 from .biomes import get_biome
+from . import proximity
 from .places import Area, connect, ensure_area, way_to
 from .worldmap import cell_biome, region_biome
 
@@ -110,12 +112,16 @@ class Travel(Walk):
     target_region = AttributeProperty(default=None)
     target_name = AttributeProperty(default="")
     path = AttributeProperty(default=list)
+    approach_id = AttributeProperty(default=None)
+    approaching = AttributeProperty(default=False)
 
     def progress_label(self) -> str:
         if self.mode == "heading":
             return f"Travelling {self.direction}"
         if self.mode == "biome":
             return f"Travelling toward {get_biome(self.target_biome).plural}"
+        if self.approaching:
+            return f"Approaching {self.target_name}"
         return f"Travelling to {self.target_name}" if self.target_name else "Travelling"
 
     def plan_leg(self) -> float:
@@ -130,6 +136,11 @@ class Travel(Walk):
             raise Blocked("You need to be out in the open to travel.")
         return self.plan_leg()
 
+    def at_step(self) -> float | None:
+        if self.approaching:
+            return self.walk_up_to_mark()
+        return super().at_step()
+
     def at_arrival(self) -> float | None:
         area = self.actor.location
         if self.mode == "path":
@@ -137,8 +148,27 @@ class Travel(Walk):
         message = Journey(self).arrived(area)
         if message:
             self.actor.msg(message)
-            return None
+            return self.head_for_mark()
         return self.plan_leg()
+
+    def head_for_mark(self) -> float | None:
+        """Once in the marked area, walk up to what was marked."""
+        target = search_object(f"#{self.approach_id}") if self.approach_id else []
+        if not target or not proximity.uses_spots(self.actor.location):
+            return None
+        if target[0].location != self.actor.location or proximity.together(self.actor, target[0]):
+            return None
+        self.approaching = True
+        return proximity.APPROACH_MINUTES * 60
+
+    def walk_up_to_mark(self) -> None:
+        actor = self.actor
+        found = search_object(f"#{self.approach_id}")
+        if not found or found[0].location != actor.location:
+            raise Blocked(f"You can't find {self.target_name} any more.")
+        proximity.approach(actor, found[0])
+        actor.location.msg_contents("$You() $conj(come) up to $you(target).", from_obj=actor, mapping={"target": found[0]})
+        return None
 
 
 def current_journey(traveller) -> Travel | None:

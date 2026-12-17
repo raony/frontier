@@ -173,3 +173,27 @@ def test_a_single_step_into_the_next_area(player, admin, outdoors):
     assert admin.eval(f"{admin.obj(player.dbref)}.location.cell.key()") != admin.eval(f"{admin.obj(outdoors)}.cell.key()")
     start_name = admin.eval(f"{admin.obj(outdoors)}.key")
     assert f"northwest (to {start_name})" in player.send("look")
+
+
+def test_mark_a_spot_and_travel_back_to_it(player, admin, outdoors):
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    spring = admin.create("world.physical.liquid.WaterSource", "spring", outdoors)
+    assert "You mark spring as base." in player.send("mark spring as base")
+    assert "You mark the spot where you stand as camp." in player.send("mark here as camp")
+    assert "camp (your mark)" in player.send("look")
+    listed = player.send("mark")
+    assert "base: spring," in listed
+    assert "camp:" in listed
+    player.send("se")
+    player.read(expect="Exits:", timeout=20)
+    started = player.send("travel base")
+    assert "You set off toward base." in started
+    assert "at a walk." in started
+    came = player.read(expect="You come up to spring", timeout=30)
+    assert "You arrive at" in came
+    assert admin.eval(f"{admin.obj(player.dbref)}.location.id") == admin.eval(f"{admin.obj(outdoors)}.id")
+    assert admin.eval(
+        f"__import__('world.geography.proximity', fromlist=['x']).together({admin.obj(player.dbref)}, {admin.obj(spring)})"
+    ) == "True"
+    assert "You forget the mark camp." in player.send("unmark camp")
+    assert "camp (your mark)" not in player.send("look")

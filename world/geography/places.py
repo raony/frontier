@@ -63,7 +63,7 @@ class Area(ExternalRoom):
 
     def at_object_receive(self, obj, source_location, move_type="move", **kwargs):
         super().at_object_receive(obj, source_location, move_type=move_type, **kwargs)
-        if isinstance(source_location, Area) and source_location != self:
+        if move_type == "traverse" and isinstance(source_location, Area) and source_location != self:
             remember_route(obj, source_location, self)
         proximity.arrive(obj)
         proximity.look_about(obj, quiet=True)

@@ -60,12 +60,20 @@ crossed at once.
   existing exit takes precedence). Areas are six-sided with flat north and south sides,
   so there is no neighbour due east or west: the player is told the two slanting ways.
   The progress bar shows at once, right after "You head off north." and how long the
-  mile will take ("It will take about 25 minutes.").
+  mile will take ("It will take about 25 minutes (4 min real time).").
 - `look` names where each way leads once you have walked it ("north (to Rocky Slope)").
 - `travel <direction>`: keep the compass bearing until the land changes biome.
 - `travel <land>` (`mountains`, `forest`, `coast`...): make for the nearest region of it.
-- `travel to <place>`: follow remembered ways to a known area (shortest known path).
-- `travel`: current journey and known places. `stop` halts (it stops any action).
+- `travel to <place>`: follow remembered ways to a known area, the quickest known way
+  (`known_path` weighed by `leg_minutes`). Only walking a way remembers it; being moved
+  (teleported) doesn't.
+- Marks (`world/geography/marks.py`): `mark spring as base` names something in the area
+  for you alone; `mark here as base` (or `mark base`) marks what lies by you, or leaves a
+  `Marker` at your feet that only you can see. `mark` lists them, `unmark` forgets one.
+  `travel base` (or `travel to base`) takes the quickest known way to the mark's area and
+  walks up to what was marked; marks are checked before directions, lands and places.
+- `travel`: current journey, known places and your marks. `stop` halts (it stops any
+  action). Long journeys stop for rest breaks when the traveller tires.
 
 ## Close by and far off
 

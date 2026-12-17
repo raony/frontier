@@ -46,18 +46,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
   come back); to be revisited.
 
-## Travel targets and marks
-- One way to name where to go: `travel <target>`, where the target is a direction, a
-  kind of land, a place you know, a key feature you have seen (the spring, the lone
-  oak) or a mark of your own. Today `travel to <place>` is separate and only knows areas.
-- Marks: `mark <spot> as <name>` (e.g. `mark spring as base`) names a spot in the area
-  for you alone; with no spot nearby it makes one where you stand. `marks` lists them,
-  `unmark <name>` forgets one. Kept per person, like known ways.
-- `travel base` follows the cheapest way you know (by travel time and effort, not by
-  number of steps) to the mark's area, then walks up to the marked spot.
-- Later, tied to wilderness memory: how well you remember a mark and the way to it
-  depends on the person.
-
 ## Wilderness memory (abilities and skills)
 - Remembering where you left your things: what you drop or pile up stays marked for you
   while you are in the area ("In the distance: firewood (4)"), so you can `approach`
@@ -65,18 +53,14 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   out of sight as soon as you step away from it (found water, wandered off).
 - All of this depends on the person: a `wilderness` skill (with perception and other
   abilities) decides how well they remember where they put things, the ways they have
-  walked (`travel to`) and landmarks. Someone poor at it doesn't even notice a region's
-  key feature, so can't use it to find the way back later.
+  walked (`travel to`), their marks and landmarks. Someone poor at it doesn't even
+  notice a region's key feature, so can't use it to find the way back later.
 
 ## Timed actions
-- Work for a while: `forage 4h` (and other repeatable work) keeps at it for 4 game hours
-  and then stops, so a player can set an afternoon's work and come back later.
-- Every game time the game prints also shows the real time in brackets, e.g.
-  "It will take about 2 hours (20 min)".
-- Looking after yourself while busy or away: thirsty with water carried anywhere on the
-  body, the character drinks; hungry with food on them, eats a little until the hunger
-  passes; tired, rests until it passes, then goes back to the work. With enough supplies
-  a character can be left at a task for hours.
+- Work for a while with other repeatable work too (`search for firewood 2h`), and
+  `rest 2h` / `sleep until dawn`.
+- Looking after yourself: sleep at night during long stints when sleepy, and go to
+  known water (a marked spring) when the skin runs dry.
 - Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
   big meal, sleeping; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.

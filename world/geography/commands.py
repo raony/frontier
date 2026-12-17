@@ -9,9 +9,11 @@ from commands.command import Command
 
 from .biomes import biome_named
 from .lattice import COMPASS, Hex, angle_between, bearing, cell_position, region_center, step_name
-from .memory import known_path, known_routes
+from .memory import known_path, known_routes, leg_minutes
+from . import marks as marking
 from .places import Area, area_at, connect, ensure_area
 from typeclasses.exits import set_off
+from world import gameclock
 from world.actions import ActionFailed
 
 from . import proximity
@@ -27,10 +29,13 @@ class CmdTravel(Command):
     """Travel across the land, mile after mile, until you get there.
 
     Usage:
+      travel <mark>           go back to a spot you marked (see `mark`)
       travel <direction>      keep going until the land changes
       travel <land>           make for the nearest mountains, forest, coast...
       travel to <place>       follow a way you know to a place you have been
       travel                  where you are heading, and the places you know
+
+    Going to a mark or a place you know takes the quickest way you remember.
 
     To walk just one mile, type the direction (north, ne, sw...).
 
@@ -53,8 +58,12 @@ class CmdTravel(Command):
         if not isinstance(here, Area):
             return caller.msg("You need to be out in the open to travel.")
 
+        named = args[3:].strip() if args.startswith("to ") else args
+        mark = marking.find(caller, named)
+        if mark:
+            return self.travel_to_mark(*mark)
         if args.startswith("to "):
-            return self.travel_to(args[3:].strip())
+            return self.travel_to(named)
 
         direction = parse_direction(args)
         if direction:
@@ -94,11 +103,44 @@ class CmdTravel(Command):
             return caller.msg(f"You don't know any place called '{name}'.")
         if any(area == here for area in matches):
             return caller.msg("You are already there.")
-        paths = [(path, area) for area in matches if (path := known_path(caller, here, area))]
+        paths = [(path, area) for area in matches if (path := self.quickest_path(area))]
         if not paths:
             return caller.msg("You don't remember a way there from here.")
-        path, area = min(paths, key=lambda item: len(item[0]))
+        path, area = min(paths, key=lambda item: self.path_minutes(item[0]))
         self.start(f"$You() $conj(set) off toward {area.key}.", mode="path", path=path, target_name=area.key)
+
+    def quickest_path(self, area):
+        return known_path(self.caller, self.caller.location, area, cost=leg_minutes)
+
+    def path_minutes(self, path) -> float:
+        stops = [self.caller.location.id, *path]
+        return sum(leg_minutes(a, b) for a, b in zip(stops, stops[1:]))
+
+    def travel_to_mark(self, name, mark):
+        caller = self.caller
+        area = marking.area_of(mark)
+        target = marking.target_of(mark)
+        if area is None:
+            return caller.msg(f"The place you marked as {name} is gone.")
+        if area == caller.location:
+            if target is None or target.location != area or proximity.together(caller, target):
+                return caller.msg("You are already there.")
+            try:
+                caller.actions.start(Approach, target_id=target.id)
+            except ActionFailed as failed:
+                return caller.msg(str(failed))
+            return self.send_room_message("$You() $conj(head) toward $you(target).", mapping={"target": target})
+        path = self.quickest_path(area)
+        if not path:
+            return caller.msg("You don't remember a way there from here.")
+        self.start(
+            f"$You() $conj(set) off toward {name}.",
+            mode="path",
+            path=path,
+            target_name=name,
+            approach_id=target.id if target else None,
+        )
+        caller.msg(f"It will take {gameclock.describe_span_and_real(self.path_minutes(path) * 60)} at a walk.")
 
     def start(self, announcement, **plan):
         caller = self.caller
@@ -134,6 +176,9 @@ class CmdTravel(Command):
         names = sorted({area.key for area in self.known_places()})
         if names:
             lines.append("Places you know: " + ", ".join(names) + ".")
+        marked = sorted(marking.marks(caller))
+        if marked:
+            lines.append("Your marks: " + ", ".join(marked) + ".")
         caller.msg("\n".join(lines))
 
 
@@ -331,11 +376,92 @@ class CmdWorldMap(Command):
             caller.move_to(start, move_type="teleport")
 
 
+class CmdMark(Command):
+    """Mark a spot to find your way back to it.
+
+    Usage:
+      mark <thing> as <name>     mark something here: mark spring as base
+      mark here as <name>        mark where you stand (or mark <name>)
+      mark                       list your marks
+      unmark <name>              forget a mark
+
+    Marking where you stand marks what lies by you; with nothing there you
+    leave a mark at your feet that only you can see. `travel <name>` takes
+    you back by the quickest way you remember. Marks are your own.
+    """
+
+    key = "mark"
+    aliases = ["marks"]
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        args = self.args.strip()
+        if not args:
+            return self.list_marks()
+        here = caller.location
+        if not isinstance(here, Area):
+            return caller.msg("You can only mark places out in the open.")
+        thing_name, _, name = args.rpartition(" as ") if " as " in args else ("here", "", args)
+        if "=" in args:
+            thing_name, name = (part.strip() for part in args.split("=", 1))
+        name = name.strip().lower()
+        if not name:
+            return caller.msg("Mark it as what?")
+        if parse_direction(name) or biome_named(name):
+            return caller.msg(f"'{name}' already means a direction or a kind of land; pick another name.")
+        target = None
+        if thing_name.strip().lower() not in ("here", "this spot", "spot"):
+            target = caller.search(thing_name.strip())
+            if not target:
+                return
+            if target.location != here or target.tags.has("living_being", category="living_state"):
+                return caller.msg("You can only mark something that stays put here.")
+        marked = marking.put_mark(caller, name, target)
+        if isinstance(marked, marking.Marker):
+            return caller.msg(f"You mark the spot where you stand as {name}.")
+        caller.msg(f"You mark {self.get_display_name(marked)} as {name}.")
+
+    def list_marks(self):
+        caller = self.caller
+        found = marking.marks(caller)
+        if not found:
+            return caller.msg("You haven't marked anywhere. Try: mark here as base.")
+        lines = ["Your marks:"]
+        for name in sorted(found):
+            area = marking.area_of(found[name])
+            target = marking.target_of(found[name])
+            what = "" if target is None or isinstance(target, marking.Marker) else f"{target.key}, "
+            lines.append(f"  {name}: {what}{area.key if area else 'somewhere lost'}")
+        caller.msg("\n".join(lines))
+
+
+class CmdUnmark(Command):
+    """Forget a mark.
+
+    Usage:
+      unmark <name>
+    """
+
+    key = "unmark"
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        found = marking.find(caller, self.args)
+        if not self.args.strip() or not found:
+            return caller.msg("You have no mark by that name.")
+        marking.forget(caller, found[0])
+        caller.msg(f"You forget the mark {found[0]}.")
+
+
 class GeographyCmdSet(CmdSet):
     key = "geography"
 
     def at_cmdset_creation(self):
         self.add(CmdTravel())
+        self.add(CmdMark())
+        self.add(CmdUnmark())
         self.add(CmdStep())
         self.add(CmdLook())
         self.add(CmdApproach())
