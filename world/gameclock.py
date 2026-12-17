@@ -149,3 +149,21 @@ def describe_span(seconds: float) -> str:
     if hours == 1:
         return "about an hour and a half" if half else "about an hour"
     return f"about {hours} and a half hours" if half else f"about {hours} hours"
+
+
+def describe_real(game_seconds: float) -> str:
+    """How long `game_seconds` of game time last in real time: '30 s', '4 min', '1 h 40 min'."""
+    real = game_seconds / settings.TIME_FACTOR
+    if real < 60:
+        return f"{max(5, int(round(real / 5)) * 5)} s"
+    minutes = int(round(real / 60))
+    hours, minutes = divmod(minutes, 60)
+    if not hours:
+        return f"{minutes} min"
+    return f"{hours} h {minutes} min" if minutes else f"{hours} h"
+
+
+def describe_span_and_real(game_seconds: float) -> str:
+    """A rough game-time length followed by the real time in brackets:
+    'about 4 hours (40 min real time)'."""
+    return f"{describe_span(game_seconds)} ({describe_real(game_seconds)} real time)"

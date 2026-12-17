@@ -140,3 +140,16 @@ class TestDescribeSpan(EvenniaTestCase):
         }
         for seconds, words in cases.items():
             self.assertEqual(gameclock.describe_span(seconds), words)
+
+    @override_settings(TIME_FACTOR=6)
+    def test_real_time_in_brackets(self):
+        cases = {
+            3 * 60: "30 s",
+            25 * 60: "4 min",
+            4 * 3600: "40 min",
+            10 * 3600: "1 h 40 min",
+            12 * 3600: "2 h",
+        }
+        for seconds, words in cases.items():
+            self.assertEqual(gameclock.describe_real(seconds), words)
+        self.assertEqual(gameclock.describe_span_and_real(4 * 3600), "about 4 hours (40 min real time)")

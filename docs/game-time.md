@@ -57,3 +57,9 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
 - Integration tests use the `clock` fixture to change the time; it restores noon,
   which every session starts at so `ExternalRoom`s are lit. A 6-game-second wait is
   one real second, so events can be triggered by setting the time just before them.
+
+## Showing lengths of time
+
+Whenever the game tells a player how long something takes in game time it adds the real
+time in brackets, using `gameclock.describe_span_and_real(game_seconds)`: "It will take
+about 25 minutes (4 min real time)."

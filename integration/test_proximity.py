@@ -167,6 +167,7 @@ def test_a_single_step_into_the_next_area(player, admin, outdoors):
     started = player.send("se")
     assert "You head off southeast." in started
     assert "It will take about" in started
+    assert "real time)." in started
     arrived = player.read(expect="Exits:", timeout=20)
     assert "Walking southeast X" in started + arrived
     assert admin.eval(f"{admin.obj(player.dbref)}.location.cell.key()") != admin.eval(f"{admin.obj(outdoors)}.cell.key()")
