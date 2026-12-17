@@ -81,6 +81,11 @@ docs/health-and-temperature.md). Still to do:
 - Waking takes rest: `wake` only works once sleepiness has dropped below a set level.
   Someone who fell asleep worn out can't wake at will until they have slept some of it
   off ("You are too tired to wake."); noise or danger may still rouse them.
+  Thirst, hunger and cold cut both ways, as in life: while the body still copes they
+  are discomforts that wake you (you wake thirsty); once they turn severe (heavy
+  dehydration, starvation, hypothermia, like blood loss) they dull the mind and make
+  waking harder, sliding into stupor and unconsciousness. Falling asleep that far gone
+  can be fatal.
 - Meat and fat with their kcal once hunting brings them.
 
 ## Body heat realism
