@@ -57,8 +57,11 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   notice a region's key feature, so can't use it to find the way back later.
 
 ## Timed actions
-- Work for a while with other repeatable work too (`search for firewood 2h`), and
-  `rest 2h` / `sleep until dawn`.
+- Work for a while with any repeatable work (`search for firewood 2h`, `chop 1h`), and
+  `rest 2h` / `sleep until dawn`. Make it generic rather than per action: move the
+  stint (`until`, `time_left`, keep going while time is left) from `Seek` into `Action`
+  and the span parsing (`<command> 4h`) into a shared command helper, so any action
+  becomes timed by saying how one round repeats.
 - Looking after yourself: sleep at night during long stints when sleepy, and go to
   known water (a marked spring) when the skin runs dry.
 - Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
