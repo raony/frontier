@@ -179,3 +179,16 @@ def test_all_store_and_get_from_anywhere(player, admin, room):
     assert dropped.count("You drop a firewood.") == 3
     assert "You pick up a firewood" in player.send("get firewood")
     assert "You put a firewood in backpack." in player.send("store firewood")
+
+
+def test_put_leaves_what_is_already_packed(player, admin, room):
+    admin.create("typeclasses.objects.Backpack", "backpack", room)
+    admin.create("typeclasses.light.Firewood", "firewood", room)
+    player.send("wear backpack")
+    assert "You put a firewood in backpack." in player.send("put firewood")
+    assert "You have already put away firewood." in player.send("put firewood")
+    assert "firewood is already in backpack." in player.send("put firewood in backpack")
+    admin.create("typeclasses.light.Firewood", "firewood", room)
+    moved = player.send("put firewood in backpack")
+    assert "You pick up a firewood" in moved
+    assert "You put a firewood in backpack." in moved

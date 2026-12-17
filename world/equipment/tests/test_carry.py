@@ -70,6 +70,32 @@ class TestCarryingFromAnywhere(EvenniaCommandTest):
         self.assertEqual(in_hand.location, self.backpack)
         self.assertEqual(on_ground.location, self.room1)
 
+    def test_put_in_a_container_skips_what_is_already_there(self):
+        (packed,) = self.wood(self.backpack)
+        (lying,) = self.wood(self.room1)
+        self.call(CmdPut(), "firewood in backpack", "You pick up a firewood ░.|You put a firewood in backpack.")
+        self.assertEqual(lying.location, self.backpack)
+
+    def test_put_in_a_container_that_already_has_it(self):
+        self.wood(self.backpack)
+        self.call(CmdPut(), "firewood in backpack", "firewood is already in backpack.")
+
+    def test_put_without_a_container_leaves_packed_things_alone(self):
+        pouch = create_object("typeclasses.objects.BeltPouch", key="pouch", location=self.backpack)
+        (packed,) = self.wood(self.backpack)
+        (lying,) = self.wood(self.room1)
+        self.call(CmdPut(), "firewood", "You pick up a firewood ░.|You put a firewood in backpack.")
+        self.assertEqual(packed.location, self.backpack)
+        self.assertEqual(lying.location, self.backpack)
+        self.call(CmdPut(), "firewood", "You have already put away firewood.")
+        self.assertEqual(pouch.contents, [])
+
+    def test_put_can_move_it_from_one_container_to_another(self):
+        pouch = create_object("typeclasses.objects.BeltPouch", key="pouch", location=self.char1)
+        stone = create_object("typeclasses.objects.Item", key="stone", location=self.backpack)
+        self.call(CmdPut(), "stone in pouch", "You take a stone")
+        self.assertEqual(stone.location, pouch)
+
     def test_put_picks_up_from_the_ground_first(self):
         (piece,) = self.wood(self.room1)
         self.call(CmdPut(), "firewood", "You pick up a firewood ░.|You put a firewood in backpack.")

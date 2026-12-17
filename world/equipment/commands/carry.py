@@ -328,10 +328,12 @@ class CmdPut(CarryCommand):
       put <item>
       put all <item> in <container>
 
-    The item can be in your hand, packed in something you carry, or on the
-    ground by you (you pick it up first, so you need a free hand). Without a
-    container it goes into the roomiest container you carry that has room.
-    With all, puts every one in reach, one at a time, until one doesn't fit.
+    The item can be in your hand, on the ground by you (you pick it up
+    first, so you need a free hand) or, when you name the container, packed
+    in another container you carry. Without a container it goes into the
+    roomiest container you carry (worn or held) that has room; things
+    already packed stay where they are. With all, puts every item of that
+    name in reach, one at a time, until one doesn't fit.
     """
 
     key = "put"
@@ -359,14 +361,20 @@ class CmdPut(CarryCommand):
             if not self.within_reach(container):
                 return
 
-        order = ("held", "packed", "near", "worn", "far")
-        exclude = [container] if container and every else []
+        if container:
+            order = ("held", "packed", "near", "worn", "far")
+            exclude = [*container.contents, *([container] if every else [])]
+        else:
+            order = ("held", "near", "worn", "far")
+            exclude = []
         items = self.find_items(item_name, order, every=every, exclude=exclude)
         if every:
-            items = [
-                item for item in items if not (is_worn(item) and not self.takes_off) and item.location != container
-            ]
+            items = [item for item in items if not (is_worn(item) and not self.takes_off)]
         if not items:
+            if container and self.matches(item_name, container.contents):
+                return caller.msg(f"{item_name} is already in {self.get_display_name(container)}.")
+            if not container and self.find_items(item_name, ("packed",)):
+                return caller.msg(f"You have already put away {item_name}.")
             return caller.msg(f"You don't see {item_name}.")
         for item in items:
             if not self.put(item, container):
