@@ -17,7 +17,7 @@ DEHYDRATION = register(
                 "mild",
                 "Your mouth is dry and you feel sluggish.",
                 onset="Your mouth is dry and you feel sluggish.",
-                easing="The headache fades; you feel less sluggish.",
+                easing="Your mouth is less dry; you feel less sluggish.",
                 effects={"abilities": {"endurance": 0.9, "strength": 0.95}},
             ),
             Stage(

@@ -9,10 +9,9 @@ class CmdDrink(Command):
     Usage:
       drink <source>
 
-    You drink until your thirst is quenched or your stomach can take no
-    more (about a litre). The body takes in under a litre an hour, so after
-    a long time without water you feel better at once but recover over
-    hours: drink a little and often.
+    You drink until your thirst is quenched or you can't drink any more.
+    After a long time without water you feel better at once, but it takes
+    hours to get your strength back: drink a little and often.
     """
 
     key = "drink"
@@ -52,7 +51,7 @@ class CmdDrink(Command):
         if thirst.wanted <= 0:
             return caller.msg("You aren't thirsty.")
         if thirst.room <= 0:
-            return caller.msg("Your stomach is full of water; you can't drink any more just now.")
+            return caller.msg("You can't drink any more just now.")
         if liquid.weight.value <= 0:
             return caller.msg(f"There's no {liquid.type} left to drink.")
 
@@ -63,7 +62,7 @@ class CmdDrink(Command):
         if ran_out and obj != liquid:
             message = "$You() $conj(drink) $obj(container) dry."
         elif thirst.wanted > 0:
-            message = "$You() $conj(drink) from $obj(container) until $obj(own) stomach can take no more."
+            message = "$You() $conj(drink) deeply from $obj(container)."
         else:
             message = "$You() $conj(drink) from $obj(container) until $obj(own) thirst is quenched."
         self.send_room_message(

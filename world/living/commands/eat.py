@@ -14,9 +14,9 @@ class CmdEat(Command):
       eat bread
       eat roasted chicken
 
-    Takes one bite of food you hold. The stomach takes a few hours to digest
-    a meal, so hunger eases at once but strength comes back slowly; a full
-    stomach takes no more. Big foods take several bites.
+    Takes one bite of food you hold. Hunger eases at once, but strength
+    comes back slowly over a few hours; when you are full you can't eat
+    any more. Big foods take several bites.
     """
 
     key = "eat"

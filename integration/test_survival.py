@@ -41,8 +41,8 @@ def test_fill_waterskin_and_drink(player, admin, room):
     assert "You drink waterskin dry." in drank
     assert "You are still thirsty." in drank
     assert float(admin.eval(f"{me}.thirst.gut")) == 1000
-    assert "You drink from creek until your stomach can take no more." in player.send("drink creek")
-    assert "Your stomach is full of water" in player.send("drink creek")
+    assert "You drink deeply from creek." in player.send("drink creek")
+    assert "You can't drink any more just now." in player.send("drink creek")
     admin.py(f"{me}.thirst.reset(); {me}.thirst.value = 500")
     assert "You drink from creek until your thirst is quenched." in player.send("drink creek")
     assert "You aren't thirsty." in player.send("drink creek")
