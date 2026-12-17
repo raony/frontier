@@ -107,11 +107,19 @@ class TestHungerManager(EvenniaTest):
         self.hunger.value = 800
         self.hunger.take_in(500)
         self.assertEqual(self.hunger.value, 800)
-        self.assertEqual(self.hunger.felt, 0)
         self.assertEqual(self.hunger.label, "sated")
         self.hunger.digest(0.5)
         self.assertEqual(self.hunger.gut, 250)
         self.assertEqual(self.hunger.value, 550)
+
+    def test_a_proper_meal_stills_hunger_however_starved(self):
+        self.hunger.value = 7000
+        self.hunger.take_in(190)
+        self.assertEqual(self.hunger.label, "starving")
+        self.hunger.take_in(1000)
+        self.assertEqual(self.hunger.felt, 0)
+        self.assertEqual(self.hunger.label, "sated")
+        self.assertEqual(self.person.health.stage_of("starvation"), 0)
 
     def test_a_full_stomach_takes_no_more(self):
         self.hunger.value = 5000
@@ -163,11 +171,22 @@ class TestThirstManager(EvenniaTest):
     def test_a_drink_eases_thirst_before_the_body_catches_up(self):
         self.thirst.value = 3000
         self.thirst.take_in(1000)
-        self.assertEqual(self.thirst.label, "thirsty")
+        self.assertEqual(self.thirst.label, "quenched")
         self.assertEqual(self.thirst.wanted, 2000)
         self.thirst.digest(1)
         self.assertEqual(self.thirst.value, 2200)
         self.assertEqual(self.thirst.gut, 200)
+        self.assertEqual(self.thirst.label, "thirsty")
+
+    def test_thirst_is_a_feeling_the_body_can_be_dry_while_quenched(self):
+        self.thirst.value = 6600
+        self.thirst.take_in(1200)
+        self.assertEqual(self.thirst.label, "quenched")
+        self.assertEqual(self.person.health.stage_of("dehydration"), 2)
+        self.thirst.digest(0.5)
+        self.assertEqual(self.thirst.label, "quenched")
+        self.thirst.digest(0.5)
+        self.assertNotEqual(self.thirst.label, "quenched")
 
     def test_dehydration_weakens_knocks_out_and_kills(self):
         self.thirst.value = 1300

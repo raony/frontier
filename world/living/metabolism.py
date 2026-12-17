@@ -145,13 +145,14 @@ class IntakeNeed(MetabolicNeed):
 
     The body's deficit is the need's value. What is swallowed waits in the gut
     (up to `capacity`) and is absorbed at `absorb_per_hour`, making up the deficit
-    little by little. The feeling eases at once: a full gut counts `satiation`
-    times against it, so you stop feeling thirsty before the body has caught up.
+    little by little. The label is only the feeling: `sated_by` in the gut stills
+    it however short the body is, and it comes back as the gut empties. How far the
+    body has gone shows in the condition the need drives, not in the label.
     """
 
     capacity = 1000.0
     absorb_per_hour = 500.0
-    satiation = 1.5
+    sated_by = 500.0
 
     @property
     def db_gut(self) -> str:
@@ -176,7 +177,7 @@ class IntakeNeed(MetabolicNeed):
 
     @property
     def felt(self) -> float:
-        return max(0.0, (self.value or 0) - self.satiation * self.gut)
+        return self.wanted * max(0.0, 1.0 - self.gut / self.sated_by)
 
     def take_in(self, amount: float) -> float:
         """Swallow `amount`; return how much fitted in the gut."""
@@ -214,7 +215,7 @@ class HungerManager(IntakeNeed):
     active_per_kg = 4.5
     capacity = 2500
     absorb_per_hour = 500
-    satiation = 2.0
+    sated_by = 1000
     thresholds = (300, 1500, 4000)
     messages = ("", "You feel hungry.", "Your stomach growls; you are very hungry.", "You are starving.")
     labels = ("sated", "hungry", "very hungry", "starving")
@@ -243,7 +244,7 @@ class ThirstManager(IntakeNeed):
     active_per_kg = 5
     capacity = 1200
     absorb_per_hour = 800
-    satiation = 1.5
+    sated_by = 600
     messages = ("", "You feel thirsty.", "Your mouth is dry and sticky; you need water.", "You are desperate for water.")
     labels = ("quenched", "thirsty", "very thirsty", "desperately thirsty")
     condition = "dehydration"

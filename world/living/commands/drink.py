@@ -61,8 +61,6 @@ class CmdDrink(Command):
 
         if ran_out and obj != liquid:
             message = "$You() $conj(drink) $obj(container) dry."
-        elif thirst.wanted > 0:
-            message = "$You() $conj(drink) deeply from $obj(container)."
         else:
             message = "$You() $conj(drink) from $obj(container) until $obj(own) thirst is quenched."
         self.send_room_message(

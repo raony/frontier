@@ -37,15 +37,26 @@ def test_fill_waterskin_and_drink(player, admin, room):
     player.send("get waterskin")
     assert "You fill the waterskin from" in player.send("fill waterskin=creek")
     assert "full waterskin" in player.send("inventory")
-    drank = player.send("drink waterskin")
-    assert "You drink waterskin dry." in drank
-    assert "You are still thirsty." in drank
+    assert "You drink waterskin dry." in player.send("drink waterskin")
     assert float(admin.eval(f"{me}.thirst.gut")) == 1000
-    assert "You drink deeply from creek." in player.send("drink creek")
+    assert "You drink from creek until your thirst is quenched." in player.send("drink creek")
     assert "You can't drink any more just now." in player.send("drink creek")
+    status = player.send("status")
+    assert "Thirst: quenched" in status
+    assert "Your head pounds" in status
+    assert "dehydrat" not in status
     admin.py(f"{me}.thirst.reset(); {me}.thirst.value = 500")
     assert "You drink from creek until your thirst is quenched." in player.send("drink creek")
     assert "You aren't thirsty." in player.send("drink creek")
+
+
+def test_a_small_drink_leaves_you_thirsty(player, admin, room):
+    puddle = admin.create("world.physical.liquid.Water", "puddle", room)
+    admin.py(f"{admin.obj(puddle)}.weight.value = 200")
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.stop_metabolism(); {me}.thirst.value = 3000")
+    drank = player.send("drink puddle")
+    assert "You are still thirsty." in drank
 
 
 def test_drinking_from_empty_container(player, admin, room):

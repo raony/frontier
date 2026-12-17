@@ -48,9 +48,12 @@ Needs (`world/living/metabolism.py`) are kept in real units and each drives a co
 | tiredness | strain of effort | effort of moving and work | 3/h standing, 8 + value/5 an hour resting or asleep | a bit tired 10, tired 25, very tired 45, exhausted 70, about to collapse 90 | exhaustion: worn 45, spent 70; collapses unconscious at 100 |
 | sleep | hours owed | 1/h awake, 1.5/h at work | only sleeping: 2.5/h at night (20:00-6:00), 2/h by day | drowsy 16, sleepy 24, very sleepy 36, barely awake 48 | lack of sleep: 24, 36, 48; falls asleep where it is at 72 |
 
-Food and water go into the stomach first: the feeling eases at once (the stomach counts
-twice against hunger, 1.5 times against thirst) while the body catches up over hours. A
-full stomach takes no more. `drink` drinks up to the whole deficit or as much as the
+Food and water go into the stomach first and the body takes them in over hours. The
+hunger and thirst labels are only the feeling: a stomach holding a meal (1000 kcal) or
+600 ml of water stills it however short the body is, and it comes back as the
+stomach empties. How far the body has really gone shows only through the condition's
+signs (a dry mouth, a pounding head, weakness), never as a name. A full stomach takes no
+more. `drink` drinks up to the whole deficit or as much as the
 stomach holds; `sleep` needs some sleep owed (6), and by day you wake once below 8.
 
 ## Temperature
