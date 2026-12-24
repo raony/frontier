@@ -16,8 +16,14 @@ class LiquidVolumeHandler(VolumeHandler):
         pass
 
 
+CLEAN, MURKY = 0.0, 0.15
+
+
 class Liquid(Object):
-    """Some amount of a liquid; its weight is its amount. Subclasses set `type`."""
+    """Some amount of a liquid; its weight is its amount. Subclasses set `type`. `taint` is
+    the chance that drinking a litre of it makes you sick; boiling takes it away."""
+
+    taint = AttributeProperty(default=CLEAN, category="physical")
 
     type = AttributeProperty(default="liquid", category="physical")
     potable = AttributeProperty(default=False, category="physical")
@@ -54,8 +60,19 @@ class Liquid(Object):
             self.weight.value -= amount
             return drained
 
+    @property
+    def is_murky(self) -> bool:
+        return self.taint >= MURKY
+
+    def get_display_desc(self, looker, **kwargs):
+        desc = super().get_display_desc(looker, **kwargs)
+        return f"{desc} It is murky and smells of mud; better boil it before drinking." if self.is_murky else desc
+
     def mix(self, liquid):
-        self.weight.value += liquid.weight.value
+        mine, other = self.weight.value, liquid.weight.value
+        if mine + other > 0:
+            self.taint = (self.taint * mine + liquid.taint * other) / (mine + other)
+        self.weight.value += other
         liquid.delete()
 
 
@@ -66,7 +83,20 @@ class Water(Liquid):
 
 class WaterSource(Water):
     """Running or standing fresh water out in the land: drinking from it or filling
-    from it never runs it dry."""
+    from it never runs it dry. How clean it is goes by what it is called unless set."""
+
+    TAINTS = {"pool": 0.25, "creek": 0.006, "brook": 0.005, "stream": 0.003, "ford": 0.01, "river": 0.01}
+
+    @property
+    def taint(self) -> float:
+        stored = self.attributes.get("taint", category="physical")
+        if stored is not None:
+            return stored
+        return next((taint for word, taint in self.TAINTS.items() if word in self.key.lower()), CLEAN)
+
+    @taint.setter
+    def taint(self, value: float) -> None:
+        self.attributes.add("taint", value, category="physical")
 
     def at_object_creation(self):
         super().at_object_creation()
@@ -81,6 +111,7 @@ class WaterSource(Water):
 
         drawn = create_object(Water, key=self.type, location=None)
         drawn.weight.value = amount
+        drawn.taint = self.taint
         return drawn
 
 
@@ -140,6 +171,9 @@ class LiquidContainerMixin:
         return None
 
 class LiquidContainer(LiquidContainerMixin, Item):
+    """A vessel. A `heatproof` one can stand on a fire."""
+
+    heatproof = False
     liquid_capacity = AttributeProperty(default=1000, category="physical")
 
     def get_display_name(self, looker, **kwargs):
@@ -149,6 +183,12 @@ class LiquidContainer(LiquidContainerMixin, Item):
         if self.location == looker:
             return f"{self.fill_state} {name}"
         return name
+
+    def get_display_desc(self, looker, **kwargs):
+        desc = super().get_display_desc(looker, **kwargs)
+        if self.liquid and self.liquid.is_murky:
+            return f"{desc} The {self.liquid.type} in it is murky."
+        return desc
 
     @property
     def fill_state(self):
@@ -176,3 +216,12 @@ class Waterskin(LiquidContainer):
     def at_object_creation(self):
         super().at_object_creation()
         self.tags.add("attachable", category="equipment")
+
+
+class ClayPot(LiquidContainer):
+    """A fired clay pot: holds two litres and stands the fire."""
+
+    heatproof = True
+    default_weight = 900
+    default_volume = 2500
+    liquid_capacity = AttributeProperty(default=2000, category="physical")

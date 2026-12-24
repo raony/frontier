@@ -19,7 +19,7 @@ def test_a_snare_is_set_remembered_and_checked(make_player, admin):
         cord = admin.create("typeclasses.tools.Cord", "cord", here)
         admin.py(f"{admin.obj(cord)}.move_to({me}, quiet=True)")
         player.send("make snare")
-        assert "You make snare." in player.read(expect="You make snare", timeout=30)
+        assert "You make a snare." in player.read(expect="You make a snare", timeout=30)
         player.send("set snare")
         assert "You set snare." in player.read(expect="You set snare", timeout=30)
         admin.teleport(player.dbref, north)

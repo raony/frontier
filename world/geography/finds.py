@@ -23,6 +23,7 @@ DARK_FACTOR = 0.5
 SKILL_BONUS = 0.1
 MIN_QUALITY = 0.5
 FIBRE_QUALITY = 1.0
+CLAY_WATER = 2.0
 
 
 class LandFind:
@@ -184,7 +185,20 @@ class BeddingFind(LooseFind):
         return forage_quality(region_of(self.area.cell)) >= FIBRE_QUALITY
 
 
-LAND_FINDS = (FirewoodFind, WaterFind, StoneFind, FibreFind, BeddingFind)
+class ClayFind(LooseFind):
+    """Clay from a bank, where there is water about."""
+
+    words = ("clay", "mud")
+    key = "lump of clay"
+    typeclass = "typeclasses.tools.Clay"
+    odds = 0.4
+    nothing_here = "It is too dry here for clay."
+
+    def available(self) -> bool:
+        return water_quality(region_of(self.area.cell)) >= CLAY_WATER or bool(water_sources_in(self.area))
+
+
+LAND_FINDS = (FirewoodFind, WaterFind, StoneFind, FibreFind, BeddingFind, ClayFind)
 
 
 def water_sources_in(area) -> list:

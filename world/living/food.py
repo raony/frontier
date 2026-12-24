@@ -1,11 +1,19 @@
+"""Food: what is left of it, whether it is raw, cooked or dried, and how far gone it is."""
+
 from evennia.utils.utils import lazy_property
+
+from world import gameclock
+
+from . import foods
 
 BITE_CALORIES = 150
 CATEGORY = "food"
 
 
 class FoodHandler:
-    """Kilocalories left in a piece of food and how much of its weight is waste."""
+    """Kilocalories left in a piece of food, how much of its weight is waste, how it was
+    prepared (`state`) and how far it has spoiled. What kind of food it is goes by its name
+    (`foods.KINDS`)."""
 
     def __init__(self, obj):
         self.obj = obj
@@ -46,6 +54,76 @@ class FoodHandler:
         self.calories = calories
 
     @property
+    def kind(self) -> foods.FoodKind:
+        return foods.kind_named(self._get("kind", self.obj.key))
+
+    @property
+    def state(self) -> str:
+        return self._get("state", foods.RAW)
+
+    @property
+    def keeps_days(self) -> float | None:
+        kept = self.kind.keeps_days
+        if kept is None or self.state == foods.RAW:
+            return kept
+        return foods.DRIED_KEEPS_DAYS if self.state == foods.DRIED else max(kept, foods.COOKED_KEEPS_DAYS)
+
+    @property
+    def spoiled(self) -> float:
+        """0 when fresh, 1 when rotten: a day here takes it further the warmer it is."""
+        from world.temperature.ambient import base_temperature
+
+        days = self.keeps_days
+        if days is None:
+            return 0.0
+        since = self._get("as_of", None)
+        if since is None:
+            return 0.0
+        hours = max(0.0, gameclock.now_seconds() - since) / 3600
+        speed = foods.spoiling_speed(base_temperature(self.obj.location))
+        return self._get("spoiled", 0.0) + hours * speed / (24 * days)
+
+    def settle(self) -> None:
+        """Note how far it has spoiled by now, before the air around it changes."""
+        self._set("spoiled", self.spoiled)
+        self._set("as_of", gameclock.now_seconds())
+
+    def spoil_to(self, share: float) -> None:
+        self._set("spoiled", share)
+        self._set("as_of", gameclock.now_seconds())
+
+    @property
+    def is_rotten(self) -> bool:
+        return self.spoiled >= 1
+
+    @property
+    def is_going_bad(self) -> bool:
+        return foods.GOING_BAD <= self.spoiled < 1
+
+    @property
+    def risk(self) -> float:
+        """The chance that a portion of it makes whoever eats it sick."""
+        risk = self.kind.raw_risk if self.state == foods.RAW else 0.0
+        if self.is_rotten:
+            return risk + foods.ROTTEN_RISK
+        return risk + (foods.BAD_RISK if self.is_going_bad else 0.0)
+
+    def prepare(self, state: str) -> None:
+        """Roast, burn or dry it: renames it and changes what it is worth and how it keeps."""
+        kind, name, before, spoiled = self.kind, self._get("kind", self.obj.key), self.state, self.spoiled
+        self._set("kind", name)
+        self._set("state", state)
+        factor = foods.BURNT_KEEPS if state == foods.BURNT else (kind.cooked or 1.0) if before == foods.RAW else 1.0
+        self.calories = round(self.calories * factor)
+        self.total_calories = round(self.total_calories * factor)
+        if state == foods.DRIED:
+            self.obj.weight.value = self.obj.weight.value * foods.DRIED_WEIGHT
+            self.obj.volume.value = self.obj.volume.value * foods.DRIED_WEIGHT
+        self._set("spoiled", spoiled if spoiled >= foods.GOING_BAD else 0.0)
+        self._set("as_of", gameclock.now_seconds())
+        self.obj.key = foods.prepared_name(name, state)
+
+    @property
     def eaten_percentage(self):
         return 1 - (self.calories / self.total_calories)
 
@@ -68,6 +146,8 @@ class FoodHandler:
             bite_size = calories / self.calories
             weight_eaten = (1 - self.waste_proportion) * bite_size
             eater.eat(self, calories=calories)
+            if hasattr(eater, "illness"):
+                eater.illness.risk("stomach sickness", self.risk * calories / foods.PORTION_KCAL * eater.weak_stomach)
             self.calories -= calories
             if hasattr(self.obj, "weight"):
                 self.obj.weight.decrease(weight_eaten)
@@ -90,6 +170,19 @@ class FoodMixin:
     def at_object_creation(self):
         super().at_object_creation()
         self.tags.add("food", category=CATEGORY)
+        self.food.settle()
+
+    def at_pre_move(self, destination, move_type="move", **kwargs):
+        self.food.settle()
+        return super().at_pre_move(destination, move_type=move_type, **kwargs)
+
+    def get_display_states(self, looker, **kwargs) -> list[str]:
+        states = super().get_display_states(looker, **kwargs)
+        if self.food.is_rotten:
+            states.append("rotten")
+        elif self.food.is_going_bad:
+            states.append("going bad")
+        return states
 
     def at_give(self, giver, getter, **kwargs):
         super().at_give(giver, getter, **kwargs)

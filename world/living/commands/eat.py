@@ -1,13 +1,16 @@
 """Eat command for consuming Food objects."""
 
 from commands.command import Command
+from commands.spans import start_for
+from world.living.cooking import Meal
 
 
 class CmdEat(Command):
     """Eat an edible item to reduce hunger.
 
     Usage:
-      eat <item>
+      eat <item>           a bite
+      eat all <item>       a meal, until you have had enough
 
     Examples:
       eat apple
@@ -16,7 +19,10 @@ class CmdEat(Command):
 
     Takes one bite of food you hold. Hunger eases at once, but strength
     comes back slowly over a few hours; when you are full you can't eat
-    any more. Big foods take several bites.
+    any more. Big foods take several bites; a meal takes a while.
+
+    Raw meat, and food that is going bad or rotten, can make you sick. Cook it
+    (see `cook`), or dry it to keep.
     """
 
     key = "eat"
@@ -25,6 +31,10 @@ class CmdEat(Command):
     def func(self):
         caller = self.caller
         target = self.args.strip()
+
+        whole_meal = target.lower().startswith("all ")
+        if whole_meal:
+            target = target[4:].strip()
 
         if not target:
             return caller.msg("What do you want to eat?")
@@ -47,6 +57,9 @@ class CmdEat(Command):
         hunger = getattr(caller, "hunger", None)
         if hunger is not None and hunger.room <= 0:
             return caller.msg("You are full; you can't eat any more just now.")
+
+        if whole_meal:
+            return start_for(self, Meal, "$You() $conj(sit) down to eat.", None, food_key=obj.key)
 
         message = "$You() $conj(finish) the $obj(food)." if obj.food.is_last_bite else "$You() $conj(take) a bite of the $obj(food)."
         self.send_room_message(message, mapping={"food": obj}, sound="You hear eating sounds.")

@@ -27,9 +27,9 @@ def test_makes_a_spear_kills_a_deer_and_butchers_it(make_player, admin, plains):
         thing = admin.create(f"typeclasses.{typeclass}", key, plains)
         admin.py(f"{admin.obj(thing)}.move_to({me}, quiet=True)")
     assert "You start making a stone knife." in player.send("make knife")
-    assert "You make stone knife." in player.read(expect="You make stone knife", timeout=30)
+    assert "You make a stone knife." in player.read(expect="You make a stone knife", timeout=30)
     assert "You start making a spear." in player.send("make spear")
-    assert "You make spear." in player.read(expect="You make spear", timeout=60)
+    assert "You make a spear." in player.read(expect="You make a spear", timeout=60)
 
     admin.py(
         f"import world.creatures.wildlife as w; me.ndb.d = w.spawn({me}.location, 'deer', {me}, wary=False);"

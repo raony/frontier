@@ -14,11 +14,10 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 ## Proximity follow-ups
 - Better weapons (bow, sling, fire-hardened and stone-tipped spears); throwing at a chosen
   animal with `throw`.
-- Raw meat spoiling, and drying or smoking it; tanning hides into clothing.
+- Tanning hides into clothing.
 - Players hiding from each other with the same sighting mechanism (people are always
   seen for now).
 - Predators, fed by the game of the regions around them.
-- Water quality: stagnant water (marsh pools) that makes you sick unless boiled.
 - Cutting trees for wood (needs an axe), beyond deadwood.
 - Fleeing animals could run into a neighbouring area.
 - Large things that are not fixtures (carts) and how far off things can be seen.
@@ -35,8 +34,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   to find the way back later.
 
 ## Timed actions
-- Move other slow work onto `world.actions`: cooking, eating a big
-  meal; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.
 
 ## Needs follow-ups
@@ -55,7 +52,6 @@ docs/health-and-temperature.md). Still to do:
 - Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,
   rests, keeps warm) until the player returns. Until then they keep ticking unattended.
 - Frostbite on exposed extremities (per-part condition) and burns from fire.
-- Cooking on a campfire.
-- More health conditions on the same framework: wounds, bleeding, fractures, illness,
-  each with its own treatment.
+- More health conditions on the same framework: wounds, bleeding, fractures, each with its
+  own treatment.
 

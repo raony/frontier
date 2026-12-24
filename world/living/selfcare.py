@@ -18,6 +18,8 @@ from world.physical.liquid import LiquidContainer, LiquidContainerMixin, WaterSo
 from world.utils import narrate
 
 IDLE_SECONDS = 300
+DESPERATE_LEVEL = 2
+SAFE_ENOUGH = 0.03
 
 
 def carried(person) -> list:
@@ -55,11 +57,15 @@ def water_by(person):
 
 
 def fill_skins(person, source) -> list:
-    """Top up everything carried that holds water. Returns what was filled."""
+    """Top up everything carried that holds water, but no clean water with murky. Returns
+    what was filled."""
     filled = [
         vessel
         for vessel in carried(person)
-        if isinstance(vessel, LiquidContainer) and not vessel.is_full and vessel.fill(source)
+        if isinstance(vessel, LiquidContainer)
+        and not vessel.is_full
+        and not (source.is_murky and vessel.liquid and not vessel.liquid.is_murky)
+        and vessel.fill(source)
     ]
     for vessel in filled:
         narrate(person, "$You() $conj(fill) $obj(vessel) from $obj(source).", vessel=vessel, source=source)
@@ -72,7 +78,8 @@ def drink_from_what_is_at_hand(person) -> bool:
     if person.thirst.level < 1:
         return False
     source = water_by(person)
-    if source is not None:
+    desperate = person.thirst.level >= DESPERATE_LEVEL
+    if source is not None and (desperate or not source.is_murky):
         drank = drink_from(person, source, source)
         fill_skins(person, source)
         return drank
@@ -83,7 +90,7 @@ def drink_from_what_is_at_hand(person) -> bool:
         if not isinstance(container, LiquidContainerMixin):
             continue
         liquid = container.liquid
-        if liquid and getattr(liquid, "potable", False):
+        if liquid and getattr(liquid, "potable", False) and (desperate or not liquid.is_murky):
             drank = drink_from(person, liquid, container) or drank
     return drank
 
@@ -98,14 +105,18 @@ def go_for_water(person) -> bool:
 
 
 def eat_from_what_you_carry(person) -> bool:
-    """Hungry, eat from food carried anywhere until the hunger passes. True if anything was eaten."""
+    """Hungry, eat from food carried anywhere until the hunger passes, the safest first; raw
+    meat and what has gone bad only when very hungry. True if anything was eaten."""
     hunger = person.hunger
     ate = False
-    for food in carried(person):
+    edible = [obj for obj in carried(person) if hasattr(getattr(obj, "food", None), "risk")]
+    for food in sorted(edible, key=lambda obj: obj.food.risk):
         if hunger.level < 1 or hunger.room <= 0:
             break
-        handler = getattr(food, "food", None)
-        if handler is None or not hasattr(handler, "eat") or handler.calories <= 0 or not handler.can_eat(person):
+        handler = food.food
+        if handler.risk > SAFE_ENOUGH and hunger.level < DESPERATE_LEVEL:
+            break
+        if handler.calories <= 0 or not handler.can_eat(person):
             continue
         narrate(person, "$You() $conj(eat) some $obj(food).", food=food)
         while hunger.level >= 1 and handler.calories > 0 and handler.eat(person):

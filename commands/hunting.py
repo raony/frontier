@@ -161,7 +161,7 @@ class CmdMake(Command):
         caller = self.caller
         if not self.args.strip():
             lines = [
-                f"  {recipe.key}: {recipe.uses}{', something sharp' if recipe.needs_sharp else ''}"
+                f"  {recipe.key}: {recipe.uses}{', something sharp' if recipe.needs_sharp else ''}{', a fire' if recipe.needs_fire else ''}"
                 f" ({gameclock.describe_span_and_real(recipe.minutes * 60)})"
                 for recipe in RECIPES.values()
             ]

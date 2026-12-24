@@ -247,6 +247,7 @@ class Butcher(Action):
         for piece in pieces:
             piece.weight.value = piece.volume.value = game.piece_grams
             piece.food.set_calories(round(game.piece_grams * MEAT_KCAL_PER_GRAM))
+            piece.food.spoil_to(carcass.spoiled)
         hide = create_object("typeclasses.objects.Item", key=game.hide, location=None)
         hide.weight.value = hide.volume.value = game.hide_grams
         narrate(actor, "$You() $conj(butcher) $you(carcass).", carcass=carcass)

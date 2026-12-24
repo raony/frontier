@@ -20,6 +20,7 @@ readily it notices things; agility how surely it strikes when hunting.
   perception too, up to 1.5 times the natural value.
 - Skills in use: `foraging`, `searching` (firewood, water, stones, lost things),
   `time_keeping`, `hunting` (hunt, stalk, butcher), `crafting` (`make`),
+  `cooking` (burning less),
   `wilderness` (how long you remember the land; grows with walking).
 - Player command: `skills` shows text-only levels (no numbers).
 - Builder commands: `createskill`, `setskill`.

@@ -1,6 +1,6 @@
 """Making simple things by hand out of what is within reach.
 
-A `Recipe` says what it uses up, whether it needs something sharp, how long it takes and
+A `Recipe` says what it uses up, whether it needs something sharp or a fire, how long it takes and
 what comes out. The `crafting` skill makes the work go faster and grows with it.
 """
 
@@ -14,6 +14,7 @@ from world.actions import Action, ActionFailed
 from world.actions.seek import skill_value
 from world.creatures.hunting import sharp_tool
 from world.geography import proximity
+from world.living.cooking import fire_by
 from world.living.selfcare import carried
 from world.utils import a, narrate
 
@@ -28,6 +29,7 @@ class Recipe:
     uses_typeclass: str
     minutes: int
     needs_sharp: bool = False
+    needs_fire: bool = False
 
 
 RECIPES = {
@@ -36,6 +38,7 @@ RECIPES = {
         Recipe("stone knife", "typeclasses.tools.StoneKnife", "a stone", "typeclasses.tools.Stone", 30),
         Recipe("cord", "typeclasses.tools.Cord", "a bundle of fibres", "typeclasses.tools.Fibres", 30),
         Recipe("snare", "world.creatures.snares.Snare", "a cord", "typeclasses.tools.Cord", 10),
+        Recipe("clay pot", "world.physical.liquid.ClayPot", "a lump of clay", "typeclasses.tools.Clay", 120, needs_fire=True),
         Recipe("spear", "typeclasses.tools.Spear", "a piece of firewood", "typeclasses.light.Firewood", 90, True),
     )
 }
@@ -74,6 +77,8 @@ class Make(Action):
             raise ActionFailed(f"You need {recipe.uses} to make a {recipe.key}.")
         if recipe.needs_sharp and sharp_tool(actor) is None:
             raise ActionFailed(f"You need something sharp to make a {recipe.key}.")
+        if recipe.needs_fire and fire_by(actor) is None:
+            raise ActionFailed(f"You need a fire burning right by you to make a {recipe.key}.")
         return material
 
     def at_begin(self) -> float:

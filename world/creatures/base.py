@@ -9,7 +9,7 @@ from world.body import BodyMixin
 from world.equipment import BurdenMixin, HolderMixin, WearerMixin
 from world.geography import proximity
 from world.geography.pace import pace_of
-from world.health import HealthMixin
+from world.health import HealthMixin, IllnessMixin
 from world.living.abilities import AbilitiesMixin
 from world.living.base import LivingMixin
 from world.temperature import ThermalMixin
@@ -27,6 +27,7 @@ class Creature(
     AbilitiesMixin,
     LivingMixin,
     HealthMixin,
+    IllnessMixin,
     ThermalMixin,
     BodyMixin,
     ObjectParent,
@@ -164,6 +165,7 @@ class Creature(
     def reset_survival_stats(self):
         super().reset_survival_stats()
         self.health.clear()
+        self.illness.reset()
         self.thermal.reset()
 
     def die(self):

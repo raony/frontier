@@ -4,6 +4,7 @@ from evennia.utils.utils import lazy_property
 
 from world import gameclock
 from world.climate.shelter import sleep_quality
+from world.health.illness import feel_the_cold
 from world.living import waking
 from world.living import conditions  # noqa: F401  (registers the needs' conditions)
 from world.utils import null_func
@@ -369,9 +370,11 @@ class SleepManager(MetabolismHandler):
 
 
 class MetabolismMixin:
-    """Mixin for managing metabolism of a living object."""
+    """Mixin for managing metabolism of a living object. `weak_stomach` multiplies the
+    risk of getting sick from what it eats and drinks."""
 
     metabolism = AttributeProperty(default=1.0, category="metabolism")
+    weak_stomach = 1.0
 
     @lazy_property
     def hunger(self):
@@ -477,6 +480,10 @@ class MetabolismMixin:
         thermal = getattr(self, "thermal", None)
         if thermal is not None:
             thermal.tick(hours)
+        illness = getattr(self, "illness", None)
+        if illness is not None:
+            feel_the_cold(self, hours)
+            illness.tick(hours)
         health = getattr(self, "health", None)
         if health is not None:
             health.tick(hours)
@@ -571,5 +578,8 @@ class MetabolismMixin:
     def drink(self, liquid):
         """Swallow all of `liquid` (grams of water) into the stomach."""
         grams = liquid.weight.value
+        taint = getattr(liquid, "taint", 0.0) or 0.0
         liquid.delete()
+        if hasattr(self, "illness"):
+            self.illness.risk("stomach sickness", taint * grams / 1000 * self.weak_stomach)
         self.thirst.take_in(grams)

@@ -78,6 +78,38 @@ the only command left is `wake` (`UnawareCmdSet`; out of character commands stil
   never wake.
 - Needs and conditions say nothing while you sleep; on waking you feel what ails you.
 
+### Food (`world/living/food.py`, `foods.py`, `cooking.py`)
+
+What a food is like goes by its name (`foods.KINDS`): how many days it keeps at 15 C (twice
+as short every ten degrees warmer, almost for good in frost), how risky it is raw, and what
+cooking makes of it. It goes from good to "going bad" (at 60% of its time) to "rotten".
+Eating 300 kcal carries a risk of stomach sickness: raw game 5-15%, mussels 12%, going bad
++12%, rotten +60%.
+
+- `cook` (20 minutes, four pieces at once, over flames or embers): safe, 20% more kcal, keeps
+  at least four days. The unskilled burn a fifth of it (`cooking` skill).
+- `dry` (six hours, twelve pieces of meat): a third of the weight, keeps 120 days.
+- `eat all <food>`: a meal, three minutes a bite, until full.
+
+### Water
+
+A liquid's `taint` is the risk of getting sick from a litre of it. Springs are clean, creeks
+and brooks nearly so (0.5%), marsh pools foul (25%, "murky"). `boil` clears it: a quarter of
+an hour in a clay pot (`search for clay`, `make pot`), half an hour in a skin with a hot
+stone. Left to themselves people leave murky water, raw and bad food alone until very
+thirsty or hungry.
+
+### Illness (`world/health/illness.py`)
+
+Catching something starts a course: hours unnoticed, then a rise to its peak and a fall, over
+one to five days. The peak is luck times frailty (starved, parched or worn out bodies fare
+worse); lying down makes it pass 1.5 times as fast, hunger and thirst slow it down.
+
+- **stomach sickness** (bad food, foul water): thirst up to 220 g/h more, weakness, vomiting
+  that empties the stomach. Dangerous mostly for the water it costs.
+- **fever** (long chills, above all when wet; infected wounds): weakness, thirst, tiredness,
+  and sleep that is hard to wake from.
+
 ## Temperature
 
 The air of a place (`location.air`) follows the season and the weather out in the land

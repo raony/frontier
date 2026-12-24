@@ -2,10 +2,15 @@
 
 from evennia import AttributeProperty
 
+from world import gameclock
+from world.living.foods import spoiling_speed
+from world.temperature.ambient import base_temperature
+
 from .objects import Item
 
 CATEGORY = "tool"
 SHARP = "sharp"
+CARCASS_KEEPS_DAYS = 2.0
 
 
 class Tool(Item):
@@ -50,6 +55,13 @@ class Fibres(Item):
     default_volume = 300
 
 
+class Clay(Item):
+    """A lump of river clay, to be shaped and fired."""
+
+    default_weight = 1500
+    default_volume = 900
+
+
 class Cord(Item):
     """A few arm's lengths of twisted cord."""
 
@@ -61,6 +73,23 @@ class Carcass(Item):
     """A dead animal, before it is butchered."""
 
     species = AttributeProperty(default="hare", category="carcass")
+    killed_at = AttributeProperty(default=None, category="carcass")
+
+    def at_object_creation(self):
+        super().at_object_creation()
+        self.killed_at = gameclock.now_seconds()
+
+    @property
+    def spoiled(self) -> float:
+        """How far its meat has gone off, 0 to 1 (rotten)."""
+        if self.killed_at is None:
+            return 0.0
+        days = max(0.0, gameclock.now_seconds() - self.killed_at) / 86400
+        return days * spoiling_speed(base_temperature(self.location)) / CARCASS_KEEPS_DAYS
+
+    def get_display_states(self, looker, **kwargs) -> list[str]:
+        states = super().get_display_states(looker, **kwargs)
+        return [*states, "rotten"] if self.spoiled >= 1 else states
 
 
 def is_sharp(obj) -> bool:

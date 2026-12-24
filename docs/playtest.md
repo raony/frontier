@@ -105,8 +105,7 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
 - With a spear or a stone in hand, `hunt` looks for game, stalks it and strikes. `hunt 4h` or
   `hunt until dusk` keeps at it, packing small game and stopping at the first deer.
   `hunt deer` goes after one you see; `stalk deer` only creeps up to it.
-- `butcher dead hare` gives raw meat (a deer feeds you for two weeks) and a hide. Meat can be
-  eaten raw for now and doesn't spoil yet.
+- `butcher dead hare` gives raw meat (a deer feeds you for two weeks) and a hide. See 21 for cooking it.
 - Untrained you will mostly fail; a stone is good only for hares. Hunting the same region
   over and over thins out its game for weeks.
 
@@ -156,3 +155,23 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   It keeps the rain and most of the wind off you and off a fire built by it.
 - `search for bedding` gives a heap of dry grass; drop it by you and sleep on it: warmer and
   better sleep than on the bare ground ("The bare ground is hard and cold.").
+
+## 21. Cooking, and food that goes bad
+- Raw meat spoils in a day or two, berries in five, nuts keep; you see "(going bad)" and
+  "(rotten)". Raw, bad or rotten food can make you sick hours later.
+- By a burning fire: `cook venison` roasts every piece you have there, four at a time.
+  `dry venison` (six game hours) makes it light and lasting. Keep firewood by you and you feed
+  the fire yourself. Unskilled cooks burn some.
+- `eat venison` is a bite, `eat all venison` a meal until you are full.
+
+## 22. Water you should boil
+- Water from a marsh pool is "murky" and makes you sick about one time in four a litre;
+  springs are clean and creeks nearly so.
+- `boil waterskin` by a fire, with a stone by you (`search for stones`); or `search for clay`,
+  `make pot`, `fill pot = pool`, `boil pot`.
+
+## 23. Getting ill
+- Stomach sickness from food or water, a fever from staying cold and wet. They come on slowly,
+  peak and pass in days; rest, eat and drink to get over them sooner.
+- Try as owner: `py self.search("alice").illness.catch("stomach sickness", 0.7)`; it sets in after
+  some hours (up to two or three real hours), `reset alice` clears it.
