@@ -12,12 +12,8 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   and new players' start on it.
 
 ## Proximity follow-ups
-- Better weapons (bow, sling, fire-hardened and stone-tipped spears); throwing at a chosen
-  animal with `throw`.
-- Tanning hides into clothing.
 - Players hiding from each other with the same sighting mechanism (people are always
   seen for now).
-- Cutting trees for wood (needs an axe), beyond deadwood.
 - Fleeing animals could run into a neighbouring area.
 - Large things that are not fixtures (carts) and how far off things can be seen.
 

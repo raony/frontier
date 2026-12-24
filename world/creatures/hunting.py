@@ -34,6 +34,8 @@ HIT_PER_SKILL = 0.15
 STALKING_CONCEALMENT = 0.6
 CONCEALED_PER_SKILL = 0.2
 MEAT_KCAL_PER_GRAM = 1.2
+SHOT_IS_LOST = 0.35
+FROM_AFAR = 0.5
 
 
 @dataclass(frozen=True)
@@ -48,13 +50,14 @@ class Game:
     hide_grams: int
     minutes: int
     target: float
+    hide_units: int = 1
 
 
 GAME = {
     "hare": Game(wildlife.SMALL, "raw hare meat", 3, 500, "hare skin", 200, 15, 0.8),
-    "deer": Game(wildlife.BIG, "raw venison", 14, 2000, "deer hide", 4000, 90, 1.0),
-    "wolf": Game(wildlife.BIG, "raw wolf meat", 6, 2000, "wolf pelt", 3000, 60, 0.6),
-    "bear": Game(wildlife.BIG, "raw bear meat", 30, 2000, "bear hide", 12000, 150, 0.35),
+    "deer": Game(wildlife.BIG, "raw venison", 14, 2000, "deer hide", 4000, 90, 1.0, 5),
+    "wolf": Game(wildlife.BIG, "raw wolf meat", 6, 2000, "wolf pelt", 3000, 60, 0.6, 3),
+    "bear": Game(wildlife.BIG, "raw bear meat", 30, 2000, "bear hide", 12000, 150, 0.35, 10),
 }
 
 
@@ -65,7 +68,7 @@ def stalking_concealment(creature) -> float:
 
 def weapon_in_hand(creature):
     held = getattr(creature, "held_items", None)
-    armed = [item for item in (held.all if held else []) if getattr(item, "hunting_power", 0) > 0]
+    armed = [item for item in (held.all if held else []) if hasattr(item, "is_ready") and item.is_ready(creature)]
     return max(armed, key=lambda item: (item.fells_big_game, item.hunting_power), default=None)
 
 
@@ -167,13 +170,14 @@ class Hunt(Seek):
             raise RoundFailed("Your quarry has slipped away.")
         practise(actor, SKILL, STALK_MINUTES)
         name = quarry.get_display_name(actor, command_narration=True)
-        if quarry.notices_close(actor):
+        weapon = weapon_in_hand(actor)
+        if quarry.notices(actor, close=weapon.ammunition is None):
             quarry.at_struck_at(actor)
             raise RoundFailed(f"The {name} noticed you before you got close enough.")
-        weapon = weapon_in_hand(actor)
         game = GAME.get(quarry.key)
         if game is None or (game.size == wildlife.BIG and not weapon.fells_big_game):
             raise ActionFailed(f"You can't bring down the {name} with what you hold.")
+        spend_ammunition(actor, weapon)
         if random.random() >= hit_chance(actor, weapon, game):
             quarry.at_struck_at(actor)
             raise RoundFailed(f"You strike at the {name} and miss.")
@@ -182,10 +186,7 @@ class Hunt(Seek):
 
     def bring_down(self, quarry) -> None:
         actor = self.actor
-        location = actor.location
-        narrate(actor, "$You() $conj(bring) down $you(quarry).", quarry=quarry)
-        wildlife.take_game(region_of(location.cell), GAME[quarry.key].size)
-        carcass = make_carcass(quarry)
+        carcass = bring_down(actor, quarry)
         proximity.approach(actor, carcass)
         self.carried_off = self.on_stint and self.pick_up(carcass)
 
@@ -199,6 +200,51 @@ class Hunt(Seek):
         if not carcass.move_to(actor, quiet=True) or carcass.location != actor:
             return False
         return stow(actor, carcass) is not None
+
+
+def spend_ammunition(shooter, weapon) -> None:
+    """An arrow or a stone shot off may break or be lost; otherwise it is picked up again."""
+    shot = weapon.ammunition_of(shooter)
+    if shot is not None and random.random() < SHOT_IS_LOST:
+        shot.delete()
+
+
+def bring_down(killer, quarry):
+    """Kill a wild animal, thinning the game of its region. Returns the carcass."""
+    location = quarry.location
+    narrate(killer, "$You() $conj(bring) down $you(quarry).", quarry=quarry)
+    if getattr(location, "cell", None) is not None:
+        wildlife.take_game(region_of(location.cell), GAME[quarry.key].size)
+    return make_carcass(quarry)
+
+
+def hurl_at(thrower, weapon, quarry) -> bool:
+    """Throw what one holds at a wild animal, from wherever one stands. Whether or not it
+    hits, the animal won't wait for more. Returns True if it hit."""
+    from .predators import Predator, fell
+
+    game = GAME.get(quarry.key)
+    near = proximity.together(thrower, quarry)
+    power = getattr(weapon, "hunting_power", 0.0) if getattr(weapon, "ammunition", None) is None else 0.0
+    skill = HIT_CHANCE + HIT_PER_SKILL * skill_value(thrower, SKILL)
+    chance = skill * getattr(thrower, "agility", 1.0) * (1.0 if near else FROM_AFAR)
+    practise(thrower, SKILL, STALK_MINUTES)
+    if game is None or random.random() >= min(0.95, chance):
+        quarry.at_struck_at(thrower)
+        return False
+    if isinstance(quarry, Predator):
+        narrate(thrower, "$You() $conj(hit) $you(quarry).", quarry=quarry)
+        if quarry.take_hit(min(1.0, 0.6 * power)):
+            fell(thrower, quarry)
+        else:
+            quarry.at_struck_at(thrower)
+        return True
+    if power <= 0 or (game.size == wildlife.BIG and not weapon.fells_big_game):
+        narrate(thrower, "$You() $conj(hit) $you(quarry), but it is hardly hurt.", quarry=quarry)
+        quarry.at_struck_at(thrower)
+        return True
+    bring_down(thrower, quarry)
+    return True
 
 
 def make_carcass(animal):
@@ -252,7 +298,8 @@ class Butcher(Action):
             piece.weight.value = piece.volume.value = game.piece_grams
             piece.food.set_calories(round(game.piece_grams * MEAT_KCAL_PER_GRAM))
             piece.food.spoil_to(carcass.spoiled)
-        hide = create_object("typeclasses.objects.Item", key=game.hide, location=None)
+        hide = create_object("typeclasses.hides.Hide", key=game.hide, location=None)
+        hide.units = game.hide_units
         hide.weight.value = hide.volume.value = game.hide_grams
         narrate(actor, "$You() $conj(butcher) $you(carcass).", carcass=carcass)
         location = actor.location

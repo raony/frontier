@@ -15,12 +15,26 @@ CARCASS_KEEPS_DAYS = 2.0
 
 class Tool(Item):
     """`fighting_power` is how hard it hits in a fight (1.0 a spear). `hunting_power` is how well it brings game down (1.0 a good spear, 0 not at all);
+    `ammunition` the typeclass of what it shoots, from afar, if it does;
     `fells_big_game` whether it can kill more than small animals. A `sharp` one cuts."""
 
     sharp = False
     fighting_power = 0.3
     hunting_power = AttributeProperty(default=0.0, category=CATEGORY)
     fells_big_game = AttributeProperty(default=False, category=CATEGORY)
+    ammunition = None
+
+    def ammunition_of(self, creature):
+        """What `creature` has at hand to shoot with it, if it shoots."""
+        from world.living.selfcare import carried
+
+        if self.ammunition is None:
+            return None
+        return next((obj for obj in carried(creature) if obj.is_typeclass(self.ammunition, exact=False)), None)
+
+    def is_ready(self, creature) -> bool:
+        """Whether it is any use for hunting now: a bow without arrows isn't."""
+        return self.hunting_power > 0 and (self.ammunition is None or self.ammunition_of(creature) is not None)
 
     def at_object_creation(self):
         super().at_object_creation()
@@ -49,6 +63,54 @@ class Spear(Tool):
     default_volume = 1500
     hunting_power = AttributeProperty(default=1.0, category=CATEGORY)
     fells_big_game = AttributeProperty(default=True, category=CATEGORY)
+
+
+class HardenedSpear(Spear):
+    """Its point is charred hard over a fire."""
+
+    fighting_power = 1.1
+    hunting_power = AttributeProperty(default=1.15, category=CATEGORY)
+
+
+class StoneTippedSpear(Spear):
+    default_weight = 1500
+    fighting_power = 1.25
+    hunting_power = AttributeProperty(default=1.35, category=CATEGORY)
+
+
+class StoneAxe(Tool):
+    """Fells small trees, and cuts."""
+
+    sharp = True
+    fighting_power = 0.8
+    default_weight = 1300
+    default_volume = 1200
+
+
+class Arrow(Item):
+    default_weight = 40
+    default_volume = 100
+
+
+class Bow(Tool):
+    """Shoots arrows from well out of reach."""
+
+    fighting_power = 0.2
+    default_weight = 700
+    default_volume = 1200
+    ammunition = "typeclasses.tools.Arrow"
+    hunting_power = AttributeProperty(default=1.2, category=CATEGORY)
+    fells_big_game = AttributeProperty(default=True, category=CATEGORY)
+
+
+class Sling(Tool):
+    """Throws stones hard enough for small game, from a distance."""
+
+    fighting_power = 0.1
+    default_weight = 80
+    default_volume = 80
+    ammunition = "typeclasses.tools.Stone"
+    hunting_power = AttributeProperty(default=0.9, category=CATEGORY)
 
 
 class Fibres(Item):

@@ -2,6 +2,7 @@
 
 from evennia import CmdSet
 
+from typeclasses.hides import Hide
 from typeclasses.tools import Carcass
 from world import gameclock
 from world.actions import ActionFailed
@@ -9,7 +10,7 @@ from world.creatures.hunting import Butcher, Hunt, Stalk
 from world.creatures.snares import SetSnare, Snare, check, snares_in
 from world.geography import proximity
 from world.living.selfcare import carried
-from world.making import RECIPES, Make, find_recipe
+from world.making import RECIPES, Chop, Make, Tan, find_recipe
 
 from .command import Command
 from .spans import start_for
@@ -24,7 +25,8 @@ class CmdHunt(Command):
       hunt <animal>        go after an animal you see
 
     You look for tracks, stalk what you find and strike when close enough. A spear
-    brings down deer and hares; a stone thrown well can kill a hare. The hunting skill,
+    brings down deer and hares; a stone thrown well can kill a hare. A bow (with arrows)
+    or a sling (with stones) strikes from afar, before the animal is as likely to notice you. The hunting skill,
     a keen eye and land rich in game all help, and skill grows with practice. Hunting
     for a while, you pack the small game you kill and stop at the first big one.
     """
@@ -161,7 +163,7 @@ class CmdMake(Command):
         caller = self.caller
         if not self.args.strip():
             lines = [
-                f"  {recipe.key}: {recipe.uses}{', something sharp' if recipe.needs_sharp else ''}{', a fire' if recipe.needs_fire else ''}"
+                f"  {recipe.key}: {recipe.needs}"
                 f" ({gameclock.describe_span_and_real(recipe.minutes * 60)})"
                 for recipe in RECIPES.values()
             ]
@@ -169,7 +171,56 @@ class CmdMake(Command):
         recipe = find_recipe(self.args)
         if recipe is None:
             return caller.msg("You don't know how to make that.")
-        start_for(self, Make, f"$You() $conj(start) making a {recipe.key}.", None, recipe_key=recipe.key)
+        start_for(self, Make, f"$You() $conj(start) making {recipe.named}.", None, recipe_key=recipe.key)
+
+
+class CmdTan(Command):
+    """Tan a raw hide so that you can make clothes of it.
+
+    Usage:
+      tan <hide>
+
+    You need something sharp to scrape it and a fire by you to smoke it over. A hare
+    skin takes most of an hour, a deer hide some hours. See `make` for what to do with it:
+    mittens, a hood, boots, trousers, a coat.
+    """
+
+    key = "tan"
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        name = self.args.strip()
+        if not name:
+            return caller.msg("Tan what?")
+        hide = caller.search_item(name)
+        if not hide:
+            return caller.msg(f"You don't see {name}.")
+        if not self.within_reach(hide):
+            return
+        if not isinstance(hide, Hide):
+            return caller.msg("That is no hide.")
+        start_for(self, Tan, "$You() $conj(start) tanning $you(hide).", None, {"hide": hide}, hide_id=hide.id)
+
+
+class CmdChop(Command):
+    """Cut down small trees for firewood.
+
+    Usage:
+      chop wood
+      chop wood <time>     keep at it: chop wood 3h
+
+    Takes an axe and about an hour a tree, for six pieces of firewood. It is hard work,
+    and best done where there are trees: the forest above all, or hills.
+    """
+
+    key = "chop"
+    aliases = ["chop wood", "chop tree", "cut tree", "cut wood", "fell tree"]
+    locks = "cmd:all()"
+
+    def func(self):
+        _rest, seconds = gameclock.split_span(self.args)
+        start_for(self, Chop, "$You() $conj(start) chopping wood.", seconds)
 
 
 class HuntingCmdSet(CmdSet):
@@ -181,3 +232,5 @@ class HuntingCmdSet(CmdSet):
         self.add(CmdButcher())
         self.add(CmdSetSnare())
         self.add(CmdMake())
+        self.add(CmdTan())
+        self.add(CmdChop())

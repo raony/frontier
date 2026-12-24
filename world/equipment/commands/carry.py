@@ -560,9 +560,14 @@ class CmdThrow(CarryCommand):
     Usage:
       throw <item>
       throw <item> <exit>
+      throw <item> at <animal>
+
+    Thrown at a wild animal, a spear can bring down a deer, a stone a hare; from close
+    by you hit twice as often as from afar. The hunting skill helps.
 
     Examples:
       throw stick
+      throw spear at deer
       throw stick east
     """
 
@@ -575,6 +580,10 @@ class CmdThrow(CarryCommand):
         args = self.args.strip()
         if not args:
             return caller.msg("Throw what?")
+
+        if " at " in args:
+            item_name, _at, target_name = args.partition(" at ")
+            return self.throw_at(item_name.strip(), target_name.strip())
 
         exit_obj = None
         item_name = args
@@ -595,6 +604,35 @@ class CmdThrow(CarryCommand):
         if not self.ready_in_hand(item, allow_floor=True):
             return
 
+        self.launch(item, exit_obj)
+
+    def throw_at(self, item_name, target_name):
+        from world.creatures.hunting import hurl_at
+
+        caller = self.caller
+        target = caller.search(target_name)
+        if not target:
+            return
+        if not getattr(target, "wild", False) or getattr(target, "is_dead", False):
+            return caller.msg("You wouldn't throw things at that.")
+        item = self.find_carried(item_name)
+        if not item:
+            return caller.msg(f"You don't have {item_name}.")
+        if caller.held_items.slots_needed(item) > 1:
+            return caller.msg(f"{self.get_display_name(item)} is too heavy to throw.")
+        if not self.ready_in_hand(item):
+            return
+        item.move_to(caller.location, quiet=True, move_type="throw")
+        self.send_room_message(
+            "$You() $conj(throw) $obj(item) at $obj(target).",
+            mapping={"item": DisplayNameWrapper(item, article=True, command_narration=True), "target": target},
+        )
+        if not hurl_at(caller, item, target):
+            caller.msg("You miss.")
+
+    def launch(self, item, exit_obj):
+        """Let go of `item`, across the ground or through an exit."""
+        caller = self.caller
         destination = exit_obj.destination if exit_obj else caller.location
         if not item.move_to(destination, quiet=True, move_type="throw"):
             return caller.msg(f"You can't throw {self.get_display_name(item)}.")

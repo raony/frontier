@@ -197,3 +197,11 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   out. Wolves mostly leave you with bites to treat; a bear can kill.
 - Try as owner, with a character out in the land:
   `py import world.creatures.predators as p; c = self.search("alice", global_search=True); p.bring(c.location, "wolf", c)`
+
+## 26. Better tools, leather and clothes
+- `make` lists it all. Spears: fire-hardened (over a fire) and stone-tipped. A `bow` with `arrow`s, or
+  a `sling` with stones, strikes game from afar.
+- `throw spear at deer`: at an animal you see; twice as sure from close by.
+- `tan deer hide` (blade and fire), then `make mittens`, `hood`, `boots`, `trousers`, `coat`. They
+  keep frost off your hands and feet.
+- `make axe`, then `chop wood` (or `chop wood 3h`) where trees grow: six pieces of firewood a tree.

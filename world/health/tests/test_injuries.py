@@ -15,7 +15,7 @@ from world.health.illness import FEVER
 from world.health.injuries import needs
 from world.health.treatment import Treat
 from world.living import waking
-from world.making import RECIPES, material_for
+from world.making import RECIPES, materials_for
 
 NEVER, ALWAYS = 0.9999, 0.0
 
@@ -267,9 +267,10 @@ class TestTreating(WoundedTestCase):
     def test_the_shirt_on_your_back_is_not_cut_up(self):
         shirt = create_object("typeclasses.objects.Shirt", key="shirt", location=self.person)
         self.person.equipment.add(shirt)
-        self.assertIsNone(material_for(RECIPES["bandage"], self.person))
+        with self.assertRaisesRegex(ActionFailed, "You need a shirt"):
+            materials_for(RECIPES["bandage"], self.person)
         spare = self.give("typeclasses.objects.Shirt", "spare shirt")
-        self.assertEqual(material_for(RECIPES["bandage"], self.person), spare)
+        self.assertEqual(materials_for(RECIPES["bandage"], self.person)[0][1], [spare])
 
 
 class TestCommands(EvenniaCommandTest):

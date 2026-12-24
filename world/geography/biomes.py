@@ -7,7 +7,8 @@ much of the rain the trees catch, `wading` how wet walking there gets your legs.
 `small_game` and `big_game` name the wild animals that can turn up there and
 `predators` those that hunt people;
 `forage_yields` what foraging turns up. `wood` (0 to 3) is how much
-deadwood lies about for firewood (driftwood on a beach). `water` (0 to 3) is
+deadwood lies about for firewood (driftwood on a beach), `trees` (0 to 3) how many there
+are to cut. `water` (0 to 3) is
 how readily fresh water is found, and `water_sources` what it is found as. `pace`
 multiplies the time to cross a mile and `effort` is the tiredness an hour of walking
 there costs (`mile_effort` what crossing a mile does). `names`, `scenes` and `details` feed the template
@@ -56,6 +57,7 @@ class Biome:
     predators: tuple[str, ...] = ()
     forage_yields: tuple[str, ...] = ()
     wood: float = 0.0
+    trees: float = 0.0
     water: float = 0.0
     water_sources: tuple[str, ...] = ()
     season_swing: float = 9.0
@@ -129,6 +131,7 @@ register(Biome(
 
 register(Biome(
     key="forest",
+    trees=3.0,
     predators=("wolf", "bear"),
     water=2.0,
     water_sources=("a brook", "a spring"),
@@ -166,6 +169,7 @@ register(Biome(
 
 register(Biome(
     key="hills",
+    trees=1.5,
     predators=("wolf", "bear"),
     water=1.5,
     water_sources=("a spring",),
@@ -198,6 +202,7 @@ register(Biome(
 
 register(Biome(
     key="mountains",
+    trees=1.0,
     predators=("wolf", "bear"),
     water=2.0,
     water_sources=("a mountain stream",),
@@ -232,6 +237,7 @@ register(Biome(
 
 register(Biome(
     key="marsh",
+    trees=1.0,
     water=3.0,
     water_sources=("a pool of dark water",),
     wood=0.5,

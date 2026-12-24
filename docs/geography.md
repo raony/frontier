@@ -53,7 +53,10 @@ notices nothing, the strike hits with 0.15 + 0.15 x skill, times the weapon's
 `hunting_power`, the size of the target and the hunter's agility. Each kill takes 5% (small)
 or 15% (big) off the region's game, which grows back in full over 60 or 150 days.
 A carcass is butchered into meat (1.2 kcal a gram) and a hide with something sharp.
-Simple tools are recipes in `world/making.py`.
+Tools, weapons and hide clothes are recipes in `world/making.py` (each with its `materials`); a
+bow or a sling (`ammunition`) strikes from afar, `throw <item> at <animal>` uses `hunting.hurl_at`.
+Raw hides are tanned (`Tan`) before they make clothes, and `Chop` fells trees where a biome has
+`trees`.
 
 Snares (`world/creatures/snares.py`) are worked out when checked: each hour they stood is a
 chance of 0.012 x small game x (1 + skill / 2), shared by the snares of the area (divided by
