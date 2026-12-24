@@ -63,6 +63,7 @@ def test_nightfall_is_announced_out_in_the_land_while_busy(player, clock):
     start = clock.eval("__import__('world.geography.places', fromlist=['x']).area_at(__import__('world.geography.lattice', fromlist=['x']).Hex(0, 0)).dbref")
     clock.teleport(player.dbref, start)
     player.send("search for firewood")
+    clock.run("@setdatetime 1-1-1 12:00", expect="It is now")
     clock.set_time("17:59:54")
     assert "The sun sets beyond" in player.read(expect="The sun sets", timeout=10)
     clock.set_time("19:35:54")

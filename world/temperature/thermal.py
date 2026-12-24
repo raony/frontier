@@ -1,16 +1,23 @@
-"""Body heat: how a creature's core temperature follows the air around it.
+"""Body heat as a balance of watts: what the body makes against what it loses.
 
-The body keeps its core at NORMAL_CORE while the air stays inside its comfort
-band, shivering or sweating as needed. The band moves with insulation (fur,
-clothing, measured in clo) and with how much heat the body produces (walking
-warms, lying still does not). Outside the band the core drifts, about
-COOL_RATE degrees per game hour for each degree beyond the band for a body of
-REFERENCE_MASS (bigger bodies drift slower, smaller faster), and the core
-temperature sets the stage of hypothermia or hyperthermia. A creature's
-`metabolism` multiplies the heat it produces (and the food and water it burns).
+- Made: a basal rate that grows with mass, times what the body is doing (asleep 0.9,
+  lying 1.0, standing 1.3, walking over open plains 3.7) and its `metabolism`; in the
+  cold, shivering adds up to SHIVER basal rates, paid for in kilocalories.
+- Lost as dry heat: through the skin, which opens or closes its vessels, then through
+  fur and clothing (clo) and the still air around them. Someone too warm loosens their
+  clothes, which then keep in LOOSENED of what they do when closed.
+- Lost by sweat: as much as is needed, up to what clothing lets out and the air takes
+  up, paid for in water. Animals pant or sweat through their coat (`cooling`).
+
+The body adjusts all that to keep its core at NORMAL_CORE. What it cannot balance is
+stored in it or taken from it, and moves the core by its heat capacity; the core sets
+the stage of hypothermia or hyperthermia.
 """
 
 from __future__ import annotations
+
+import math
+from dataclasses import dataclass
 
 from evennia.utils.utils import lazy_property
 
@@ -19,19 +26,32 @@ from .ambient import ambient_temperature
 
 CATEGORY = "thermal"
 NORMAL_CORE = 37.0
-CLO_SHIFT = 8.0
-COLD_TOLERANCE = 8.0
-HEAT_TOLERANCE = 6.0
-COOL_RATE = 0.08
-HEAT_RATE = 0.05
-RECOVERY_RATE = 0.5
-REWARM_RATE = 0.1
-ACTIVITY_HEAT = {"resting": 0.0, "idle": 2.0, "active": 8.0}
+HEAT_CAPACITY = 3500.0
+BASAL_PER_MASS = 4.08
+SKIN_PER_MASS = 0.1
+CLO = 0.155
+STILL_AIR = 0.11
+SKIN_OPEN = 0.02
+SKIN_CLOSED = 0.12
+SHIVER = 1.0
+SHIVERS_ABOVE = 32.0
+SWEAT_PER_AREA = 400.0
+SWEAT_HELD_BY_CLO = 0.8
+LOOSENED = 0.5
+WATT_HOURS_PER_GRAM = 0.675
+KCAL_PER_WATT_HOUR = 0.86
+STANDING = 1.3
+LYING = 1.0
+ASLEEP = 0.9
+WALKING_EXTRA = 2.4
 MOST_EXERTION = 2.0
+SETTLING_HOURS = 0.5
+STEP_HOURS = 1 / 6
 DEPLETED = 0.7
-BASAL_HEAT = 6.0
-REFERENCE_MASS = 60000
-SEVERE_MARGIN = 10.0
+AIR_SPAN = (-80.0, 60.0)
+CHILLY = 0.15
+WARM = 0.7
+SEVERE = 0.75
 
 HYPOTHERMIA_STAGES = ((35.0, 0), (32.0, 1), (28.0, 2), (24.0, 3))
 HYPERTHERMIA_STAGES = ((38.5, 0), (40.5, 1), (43.0, 2))
@@ -51,6 +71,27 @@ def hyperthermia_stage(core: float) -> int | None:
         if core >= threshold:
             stage = index
     return stage
+
+
+@dataclass(frozen=True)
+class Balance:
+    """The body's heat flows right now, in watts."""
+
+    made: float
+    least_lost: float
+    most_lost: float
+    shiver: float
+    sweat: float
+
+    def settle(self, wanted: float) -> tuple[float, float, float]:
+        """Make the body lose `wanted` watts as nearly as it can: (lost, shivered, sweated)."""
+        if wanted < self.least_lost:
+            shivered = min(self.shiver, self.least_lost - wanted)
+            return self.least_lost - shivered, shivered, 0.0
+        if wanted > self.most_lost:
+            sweated = min(self.sweat, wanted - self.most_lost)
+            return self.most_lost + sweated, 0.0, sweated
+        return wanted, 0.0, 0.0
 
 
 class ThermalHandler:
@@ -83,15 +124,19 @@ class ThermalHandler:
         return local
 
     @property
-    def insulation(self) -> float:
-        """Whole-body insulation in clo: natural fur or fat plus clothing, weighted by skin area."""
+    def clothing(self) -> float:
+        """Clothing in clo, weighted by the skin it covers."""
         parts = self.obj.body.parts
         total_area = sum(part.area for part in parts)
-        clothing = 0.0
-        if total_area > 0:
-            local = self.part_insulation()
-            clothing = sum(part.area * local[part.key] for part in parts) / total_area
-        return self.obj.natural_insulation + clothing
+        if total_area <= 0:
+            return 0.0
+        local = self.part_insulation()
+        return sum(part.area * local[part.key] for part in parts) / total_area
+
+    @property
+    def insulation(self) -> float:
+        """Whole-body insulation in clo: natural fur or fat plus clothing."""
+        return self.obj.natural_insulation + self.clothing
 
     @property
     def activity(self) -> str:
@@ -100,40 +145,55 @@ class ThermalHandler:
         return "active" if self.obj.is_active else "idle"
 
     @property
-    def heat_production(self) -> float:
-        """Degrees of air the body's own heat makes up for: a faster metabolism burns
-        hotter at rest and in motion."""
-        metabolism = getattr(self.obj, "metabolism", 1.0) or 1.0
-        activity = ACTIVITY_HEAT[self.activity]
-        if self.activity == "active":
-            idle = ACTIVITY_HEAT["idle"]
-            activity = idle + (activity - idle) * min(MOST_EXERTION, self.obj.exertion)
-        return activity * metabolism + BASAL_HEAT * (metabolism - 1.0)
-
-    @property
-    def comfort(self) -> float:
-        """The air temperature this body feels neutral in right now."""
-        return self.obj.thermoneutral - CLO_SHIFT * self.insulation - self.heat_production
-
-    @property
-    def inertia(self) -> float:
-        """How sluggishly the core follows the air: heat is held by mass and lost
-        through skin, so bigger bodies change temperature slower (mass^1/3)."""
+    def mass(self) -> float:
+        """Kilograms of body."""
         weight = getattr(self.obj, "weight", None)
-        mass = (weight.value if weight is not None else 0) or getattr(self.obj, "default_weight", 0) or REFERENCE_MASS
-        return (mass / REFERENCE_MASS) ** (1 / 3)
+        grams = (weight.value if weight is not None else 0) or getattr(self.obj, "default_weight", 0) or 60000
+        return grams / 1000
 
     @property
-    def band(self) -> tuple[float, float]:
-        """The air temperatures the body can cope with by shivering or sweating.
+    def skin(self) -> float:
+        """Square metres of skin."""
+        return SKIN_PER_MASS * self.mass ** (2 / 3)
 
-        A starving body has little to burn for shivering, and a parched one
-        little to sweat, so each halves its side of the band.
-        """
-        comfort = self.comfort
-        cold = COLD_TOLERANCE / 2 if self._need(self.obj, "hunger") >= DEPLETED else COLD_TOLERANCE
-        heat = HEAT_TOLERANCE / 2 if self._need(self.obj, "thirst") >= DEPLETED else HEAT_TOLERANCE
-        return comfort - cold, comfort + heat
+    @property
+    def basal(self) -> float:
+        """Watts made lying still."""
+        return BASAL_PER_MASS * self.mass**0.75 * (getattr(self.obj, "metabolism", 1.0) or 1.0)
+
+    @property
+    def heat_production(self) -> float:
+        """Watts the body makes doing what it does now."""
+        activity = self.activity
+        if activity == "resting":
+            effort = ASLEEP if getattr(self.obj, "is_asleep", False) else LYING
+        elif activity == "active":
+            effort = STANDING + WALKING_EXTRA * min(MOST_EXERTION, self.obj.exertion)
+        else:
+            effort = STANDING
+        return self.basal * effort
+
+    def most_sweat(self, air: float) -> float:
+        """Watts that sweating (or panting) can carry off into `air`."""
+        if self.obj.cooling is not None:
+            most = self.basal * self.obj.cooling
+        else:
+            most = self.skin * SWEAT_PER_AREA / (1 + SWEAT_HELD_BY_CLO * LOOSENED * self.clothing)
+        most *= min(1.0, max(0.0, (50.0 - air) / 25.0))
+        return most / 2 if self._need(self.obj, "thirst") >= DEPLETED else most
+
+    def balance(self, air: float | None = None, core: float | None = None) -> Balance:
+        air = self.ambient if air is None else air
+        core = self.core if core is None else core
+        fur, clothing = CLO * self.obj.natural_insulation, CLO * self.clothing
+        gradient = (core - air) * self.skin
+        closed = gradient / (SKIN_CLOSED + fur + clothing + STILL_AIR)
+        opened = gradient / (SKIN_OPEN + fur + LOOSENED * clothing + STILL_AIR)
+        flows = sorted((closed, opened))
+        shiver = self.basal * SHIVER if core >= SHIVERS_ABOVE else 0.0
+        if self._need(self.obj, "hunger") >= DEPLETED:
+            shiver /= 2
+        return Balance(self.heat_production, flows[0], flows[1], shiver, self.most_sweat(air))
 
     @staticmethod
     def _need(obj, name) -> float:
@@ -141,38 +201,75 @@ class ThermalHandler:
         handler = getattr(obj, name, None)
         return handler.share if handler is not None else 0.0
 
+    def surplus(self, air: float) -> float:
+        """Watts a body at its normal core gains (+) or loses (-) in `air` for good."""
+        balance = self.balance(air, NORMAL_CORE)
+        return balance.made - balance.settle(balance.made)[0]
+
+    def _air_where(self, too_cold) -> float:
+        """The air temperature where `too_cold(air)` stops being true."""
+        low, high = AIR_SPAN
+        for _ in range(40):
+            middle = (low + high) / 2
+            low, high = (middle, high) if too_cold(middle) else (low, middle)
+        return (low + high) / 2
+
+    @property
+    def band(self) -> tuple[float, float]:
+        """The coldest and hottest air the body can keep up with, by shivering or sweating."""
+        return (
+            self._air_where(lambda air: self.surplus(air) < 0),
+            self._air_where(lambda air: self.surplus(air) <= 0),
+        )
+
+    @property
+    def comfort(self) -> float:
+        """The air this body needs neither shiver nor sweat in, with its skin half open."""
+
+        def loses_more(air):
+            balance = self.balance(air, NORMAL_CORE)
+            return (balance.least_lost + balance.most_lost) / 2 > balance.made
+
+        return self._air_where(loses_more)
+
     @property
     def feeling(self) -> str:
-        """How warm the body feels. Cold and hot mean it is losing or gaining heat;
-        inside the band it copes, at most feeling chilly or warm."""
-        ambient = self.ambient
-        low, high = self.band
-        if ambient < low:
-            return "freezing" if low - ambient >= SEVERE_MARGIN else "cold"
-        if ambient > high:
-            return "sweltering" if ambient - high >= SEVERE_MARGIN else "hot"
-        difference = ambient - self.comfort
-        if difference < -2:
-            return "chilly"
-        if difference > 3:
-            return "warm"
-        return "comfortable"
+        """How warm the body feels. Cold and hot mean it is losing or gaining heat for good;
+        while it copes, at most chilly (shivering) or warm (sweating hard)."""
+        balance = self.balance(core=NORMAL_CORE)
+        short = balance.least_lost - balance.made
+        if short > 0:
+            if short > balance.shiver:
+                return "freezing" if short > balance.shiver + SEVERE * self.basal else "cold"
+            return "chilly" if short > CHILLY * self.basal else "comfortable"
+        over = balance.made - balance.most_lost
+        if over > balance.sweat:
+            return "sweltering" if over > balance.sweat + SEVERE * self.basal else "hot"
+        return "warm" if over > WARM * balance.sweat else "comfortable"
 
     def tick(self, hours: float) -> None:
-        ambient = self.ambient
-        low, high = self.band
         core = self.core
-        inertia = self.inertia
-        if ambient < low:
-            core -= COOL_RATE * (low - ambient) * hours / inertia
-        elif ambient > high:
-            core += HEAT_RATE * (ambient - high) * hours / inertia
-        elif core < NORMAL_CORE:
-            warmth = ambient - low
-            core = min(NORMAL_CORE, core + (RECOVERY_RATE + REWARM_RATE * warmth) * hours / inertia)
-        elif core > NORMAL_CORE:
-            core = max(NORMAL_CORE, core - RECOVERY_RATE * hours / inertia)
+        capacity = HEAT_CAPACITY * self.mass / 3600
+        shivered = sweated = 0.0
+        steps = max(1, math.ceil(hours / STEP_HOURS - 1e-6))
+        step = hours / steps
+        air = self.ambient
+        for _ in range(steps):
+            balance = self.balance(air, core)
+            settling = capacity * (NORMAL_CORE - core) / max(SETTLING_HOURS, step)
+            lost, shiver, sweat = balance.settle(balance.made - settling)
+            core += (balance.made - lost) * step / capacity
+            shivered += shiver * step
+            sweated += sweat * step
         self.core = core
+        self.pay_for(shivered, sweated)
+
+    def pay_for(self, shivered: float, sweated: float) -> None:
+        """Shivering (watt hours) burns food, sweating water."""
+        for need, amount in (("hunger", shivered * KCAL_PER_WATT_HOUR), ("thirst", sweated / WATT_HOURS_PER_GRAM)):
+            handler = getattr(self.obj, need, None)
+            if handler is not None and amount > 0:
+                handler.increase(amount)
 
     def update_conditions(self) -> None:
         health = getattr(self.obj, "health", None)
@@ -189,12 +286,13 @@ class ThermalHandler:
 class ThermalMixin:
     """Body heat for a creature with a body. Tune per species:
 
-    - thermoneutral: air temperature (C) a bare body lying still feels neutral in
     - natural_insulation: fur or blubber, in clo
+    - cooling: the most it loses by panting or sweating through its coat, in basal
+      rates; None for bare skin that sweats (people)
     """
 
-    thermoneutral = 28.0
     natural_insulation = 0.0
+    cooling: float | None = None
 
     @lazy_property
     def thermal(self) -> ThermalHandler:

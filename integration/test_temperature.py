@@ -34,8 +34,8 @@ def test_naked_in_the_cold_shivers_and_clothes_help(make_player, admin, room):
         admin.create(f"typeclasses.objects.{typeclass}", key, room)
         dressed.send(f"wear {key}")
 
-    pass_hours(admin, naked, 2)
-    pass_hours(admin, dressed, 2)
+    pass_hours(admin, naked, 5)
+    pass_hours(admin, dressed, 5)
     assert "You start to shiver." in naked.read()
     assert "You are shivering." in naked.send("status")
     assert core(admin, dressed) > core(admin, naked)

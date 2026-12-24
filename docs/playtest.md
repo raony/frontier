@@ -73,3 +73,22 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
 
 ## 8. Building a fire takes ten game minutes
 - `build fire` starts it (100 real seconds, `stop` gives up); the fire burns at the end.
+
+## 9. Whisper and shout
+- `whisper <message>` reaches only those right by you, `whisper bob = <message>` only bob.
+- `shout <message>` reaches the whole area and the six around it ("Someone shouts from the
+  south, ..."), and wakes sleepers who aren't too far gone. `say` still fills the area.
+
+## 10. Animals look after themselves
+- Dogs and horses drink and feed off the land, and doze by themselves, so they no longer
+  die of thirst. In a dry or bare place, or indoors, they need water left near them, and a
+  dog eats food lying by it.
+
+## 11. Body heat in watts
+- Hard work or heat makes you sweat, which costs water (a day's walk in mild air: about
+  two litres on top of the usual); the cold makes you shiver, which costs food. You only
+  cool down or overheat when neither is enough.
+- Sleeping out in light clothes near freezing is dangerous now; a coat or a fire solves it.
+  Climbing loaded in full winter clothes in warm weather overheats you.
+- `status` says how you feel; as owner, `@temperature -5` sets the air of a place and shows
+  the numbers.

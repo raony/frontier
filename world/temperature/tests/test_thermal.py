@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from evennia import create_object
 from evennia.utils.test_resources import EvenniaTest
 
@@ -119,11 +121,11 @@ class TestBodyHeat(ThermalTestCase):
 
     def test_naked_in_the_cold_slides_into_hypothermia(self):
         self.room.temperature = 0
-        self.spend(2)
+        self.spend(6)
         self.assertTrue(self.person.health.has("hypothermia"))
         self.assertEqual(self.person.health.stage_of("hypothermia"), 0)
         self.assertGreater(self.person.tiredness.value, 0)
-        self.spend(10)
+        self.spend(24)
         self.assertTrue(self.person.is_dead)
 
     def test_warm_clothes_protect_in_the_cold(self):
@@ -194,6 +196,53 @@ class TestBodyHeat(ThermalTestCase):
         self.assertFalse(self.person.health.has("hypothermia"))
 
 
+class TestHeatBalance(ThermalTestCase):
+    """The body pays for keeping its core: food for shivering, water for sweating."""
+
+    def working(self, exertion):
+        return patch.multiple(type(self.person), is_active=True, exertion=exertion)
+
+    def test_coping_with_the_cold_burns_food(self):
+        self.room.temperature = 13
+        self.person.thermal.tick(1)
+        self.assertEqual(self.person.thermal.core, NORMAL_CORE)
+        self.assertGreater(self.person.hunger.value, 20)
+        self.assertEqual(self.person.thirst.value, 0)
+
+    def test_hard_work_costs_sweat_instead_of_a_fever(self):
+        self.room.temperature = 20
+        with self.working(1.0):
+            self.person.thermal.tick(4)
+        self.assertEqual(self.person.thermal.core, NORMAL_CORE)
+        self.assertGreater(self.person.thirst.value, 400)
+        self.assertEqual(self.person.hunger.value, 0)
+
+    def test_sitting_overdressed_only_makes_you_sweat(self):
+        self.room.temperature = 24
+        for typeclass in ("Shirt", "Sweater", "Coat"):
+            self.wear(f"typeclasses.objects.{typeclass}", typeclass.lower())
+        self.person.start_resting()
+        self.spend(5)
+        self.assertEqual(self.person.thermal.core, NORMAL_CORE)
+
+    def test_toiling_overdressed_in_the_heat_is_dangerous(self):
+        self.room.temperature = 32
+        for typeclass in ("Shirt", "Sweater", "Coat"):
+            self.wear(f"typeclasses.objects.{typeclass}", typeclass.lower())
+        with self.working(2.0):
+            self.person.thermal.tick(2)
+        self.assertTrue(self.person.health.has("hyperthermia"))
+
+    def test_the_result_hardly_depends_on_the_length_of_a_tick(self):
+        self.room.temperature = -5
+        self.person.thermal.tick(4)
+        at_once = self.person.thermal.core
+        self.person.thermal.reset()
+        for _ in range(24):
+            self.person.thermal.tick(1 / 6)
+        self.assertAlmostEqual(at_once, self.person.thermal.core, delta=0.1)
+
+
 class TestFeeling(ThermalTestCase):
     def test_coping_feels_chilly_at_worst(self):
         low, _high = self.person.thermal.band
@@ -231,4 +280,3 @@ class TestMetabolismAndMass(ThermalTestCase):
         lost = {name: NORMAL_CORE - body.thermal.core for name, body in (("person", self.person), ("dog", dog), ("horse", horse))}
         self.assertGreater(lost["dog"], lost["person"])
         self.assertGreater(lost["person"], lost["horse"])
-        self.assertAlmostEqual(self.person.thermal.inertia, 1.0)

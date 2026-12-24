@@ -21,6 +21,7 @@ from . import proximity
 from .approach import Approach
 from .finds import land_find_for
 from .search import Search
+from .speech import CmdShout, CmdWhisper
 from .view import cells_toward, view_toward
 from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
 from .worldmap import seed_starter_map
@@ -468,4 +469,6 @@ class GeographyCmdSet(CmdSet):
         self.add(CmdApproach())
         self.add(CmdStepAway())
         self.add(CmdSearch())
+        self.add(CmdWhisper())
+        self.add(CmdShout())
         self.add(CmdWorldMap())

@@ -39,7 +39,7 @@ class Creature(
     Subclasses pick a `body_plan` and tune the class-level defaults: weight,
     `base_abilities` (strength sets what it can hold and carry, endurance how
     moving tires it), `grip`, `need_rates` (kcal and grams of water an hour at rest, tiredness) and body
-    heat (`thermoneutral`, `natural_insulation`).
+    heat (`natural_insulation`, `cooling`).
     """
 
     possessive_pronoun = AttributeProperty(default="its")

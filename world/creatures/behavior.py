@@ -5,6 +5,7 @@ import random
 from evennia.scripts.scripts import DefaultScript
 from evennia.utils import delay
 
+from world.creatures import upkeep
 from world.geography import proximity
 from world.utils import DisplayNameWrapper, Possessive
 
@@ -29,7 +30,10 @@ class WanderScript(DefaultScript):
 
 
 class AnimalBehaviourMixin:
-    """Bonds with whoever feeds it, follows its owner, wanders when left alone."""
+    """Bonds with whoever feeds it, follows its owner, wanders when left alone.
+
+    `feeds_off_the_land` is how well it feeds itself outdoors (1.0 fills its stomach in
+    `upkeep.FILL_IN_HOURS`); with `eats_found_food` it eats food lying by it."""
 
     follows_owner = False
     wanders = False
@@ -37,7 +41,8 @@ class AnimalBehaviourMixin:
     wild = False
     elusiveness = 0.1
     flee_verb = "bolt"
-    lives_off_the_land = False
+    feeds_off_the_land = 0.0
+    eats_found_food = False
 
     @property
     def owner_id(self):
@@ -72,6 +77,10 @@ class AnimalBehaviourMixin:
         if self.wild:
             return
         super().start_metabolism(interval)
+
+    def metabolism_tick(self, hours: float) -> None:
+        super().metabolism_tick(hours)
+        upkeep.keep_up(self, hours)
 
     @property
     def is_alert(self) -> bool:

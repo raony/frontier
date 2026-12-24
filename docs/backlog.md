@@ -25,11 +25,8 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Cutting trees for wood (needs an axe), beyond deadwood.
 - Skills as numbers inside (like abilities), still shown to players only as bands.
 - Practice: using foraging, hunting and the like slowly raises perception.
-- Tame animals (dogs, horses) don't eat or drink on their own yet, so they eventually
-  die of thirst; they need to graze and drink.
 - Fleeing animals could run into a neighbouring area.
 - Large things that are not fixtures (carts) and how far off things can be seen.
-- `say` reaches the whole area; whisper to your spot, shout to neighbouring areas.
 
 ## Travel pace and effort
 - Speeds closer to the owner's reference (D&D-like, 20 miles a day on plains): plains
@@ -54,28 +51,17 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 ## Needs follow-ups
 Needs are in real units now, with stomachs and conditions that weaken abilities (see
 docs/health-and-temperature.md). Still to do:
-- Sweat costs water by heat and effort (ties into "Body heat realism").
 - Numb fingers lower grip as well as agility (grip is not an ability yet).
 - Noticing it coming: skills to read the early signs (dark urine, headache).
-- Sleep: where you sleep matters (shelter, bedding, cold ground); noise and danger
-  (shouts, predators) rousing sleepers.
+- Sleep: where you sleep matters (shelter, bedding, cold ground); predators rousing
+  sleepers.
 - Meat and fat with their kcal once hunting brings them.
 
 ## Body heat realism
-- Rework the thermal model as a heat balance in watts instead of degrees beyond a band:
-  - production: basal rate x activity (rest 1, standing ~1.3, walking 3-4) x metabolism,
-    plus shivering (up to ~3x basal, burning calories and tiring);
-  - dry loss through clothing resistance (clo);
-  - evaporative loss by sweating, capped by how well the clothing lets vapour through
-    (fur and wool far less than linen) and by air humidity;
-  - stored heat over body heat capacity (~3.5 kJ/kg/K x mass) moves the core.
-  Today an overdressed person sitting still overheats too fast (real: sweats, stays near
-  37 C) and one walking overheats too slowly (real: exertional heat illness within the
-  hour).
-- Sweating costs water (thirst rises) and soaks clothing (ties into wetness).
-- Hyperthermia thresholds: a core of 38.5-39 C is normal during exercise. Heat
-  exhaustion comes from water and salt loss plus strain; heat stroke above ~40 C with
-  confusion.
+- Air humidity limiting sweat, and sweat soaking clothes (both need wetness).
+- Per-material clothing: how well it lets sweat through (fur and wool less than linen).
+- Hyperthermia thresholds: a core of 38.5-39 C is normal during exercise; heat exhaustion
+  comes from water and salt loss plus strain, heat stroke above ~40 C with confusion.
 
 ## Ideas waiting for the owner's go-ahead
 - Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,

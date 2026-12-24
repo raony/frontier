@@ -13,6 +13,7 @@ NIGHT_FROM = 20
 NIGHT_UNTIL = 6
 STARVATION_KCAL_PER_KG = 1500
 STARVATION_STAGES_PER_KG = (50, 250, 650, 1100)
+PERSON_KG = 60
 LETHAL_WATER_SHARE = 0.15
 THIRST_SHARES = (0.01, 0.03, 0.06)
 DEHYDRATION_SHARES = (0.02, 0.05, 0.10, 0.13)
@@ -155,6 +156,13 @@ class IntakeNeed(MetabolicNeed):
     absorb_per_hour = 500.0
     sated_by = 500.0
 
+    def __init__(self, obj, attribute):
+        super().__init__(obj, attribute)
+        size = self.body_mass / PERSON_KG
+        self.capacity = type(self).capacity * size
+        self.absorb_per_hour = type(self).absorb_per_hour * size
+        self.sated_by = type(self).sated_by * size
+
     @property
     def db_gut(self) -> str:
         return f"{self.db_attribute}_gut"
@@ -224,6 +232,7 @@ class HungerManager(IntakeNeed):
 
     def __init__(self, obj):
         super().__init__(obj, "hunger")
+        self.thresholds = tuple(kcal * self.body_mass / PERSON_KG for kcal in type(self).thresholds)
 
     @property
     def maximum(self) -> float:
@@ -235,14 +244,15 @@ class HungerManager(IntakeNeed):
 
 
 class ThirstManager(IntakeNeed):
-    """Grams of water the body is short of: ~2 litres a day at rest, plus sweat.
+    """Grams of water the body is short of: ~2 litres a day at rest, a little more for
+    the breath of hard work; sweat comes on top (`world.temperature.thermal`).
 
     Thirst is felt past ~1% of body weight; dehydration weakens from 2%, knocks out
     at 13% and kills at LETHAL_WATER_SHARE. The gut takes in under a litre an hour.
     """
 
     default_rate = 80
-    active_per_kg = 5
+    active_per_kg = 1
     capacity = 1200
     absorb_per_hour = 800
     sated_by = 600

@@ -45,7 +45,7 @@ Needs (`world/living/metabolism.py`) are kept in real units and each drives a co
 | need | unit | grows | eases | felt (labels) | condition |
 |---|---|---|---|---|---|
 | hunger | kcal short | 85/h, +4.5/kg/h at work | food, digested 500 kcal/h from a 2500 kcal stomach | hungry 300, very hungry 1500, starving 4000 | starvation: weak 50, gaunt 250, wasting 650, dying 1100 kcal/kg; dead at 1500 kcal/kg |
-| thirst | grams of water short | 80/h, +5/kg/h at work | water, absorbed 800 g/h from a 1.2 L stomach | thirsty 1%, very 3%, desperately 6% of body weight | dehydration: mild 2%, moderate 5%, severe 10%, collapse 13%; dead at 15% |
+| thirst | grams of water short | 80/h, +1/kg/h at work, plus sweat (see below) | water, absorbed 800 g/h from a 1.2 L stomach | thirsty 1%, very 3%, desperately 6% of body weight | dehydration: mild 2%, moderate 5%, severe 10%, collapse 13%; dead at 15% |
 | tiredness | strain of effort | effort of moving and work | 3/h standing, 8 + value/5 an hour resting or asleep | a bit tired 10, tired 25, very tired 45, exhausted 70, about to collapse 90 | exhaustion: worn 45, spent 70; collapses unconscious at 100 |
 | sleep | hours owed | 1/h awake, 1.5/h at work | only sleeping: 2.5/h at night (20:00-6:00), 2/h by day | drowsy 16, sleepy 24, very sleepy 36, barely awake 48 | lack of sleep: 24, 36, 48; falls asleep where it is at 72 |
 
@@ -88,46 +88,46 @@ by) for twice as long as the flames burnt, up to six hours. Feeding embers bring
 flames back. Players never see numbers: the room
 mentions the air unless it is mild ("It is freezing here."), and `status` shows the air
 and how the body feels: chilly, comfortable or warm while it copes; cold or hot when it is
-losing or gaining heat (freezing or sweltering when 10+ degrees beyond what it copes with). `@temperature` shows builders the numbers.
+losing or gaining heat (freezing or sweltering when it falls far short). `@temperature` shows builders the numbers.
 
 ### Body heat
 
-Every creature has a core temperature (37 C, `creature.thermal.core`). The body holds it
-steady while the air stays inside its **comfort band**, by shivering or sweating:
+Every creature has a core temperature (37 C, `creature.thermal.core`), kept by a balance of
+watts (`world/temperature/thermal.py`) between the heat it makes and the heat it loses:
 
-    comfort = thermoneutral - 8 * insulation - heat production
-    heat production = activity heat * metabolism + 6 * (metabolism - 1)
-    band    = comfort - 8  ..  comfort + 6
+- **Made**: a basal rate (4.08 W x mass^0.75, 88 W for a person) times its `metabolism` and
+  what it does: asleep 0.9, lying 1.0, standing 1.3, working 1.3 + 2.4 x `exertion`. In the
+  cold it shivers for up to one basal rate more, paid in kcal (about 75 an hour); not below
+  a core of 32 C, and half as well when starving (hunger 70% of the way to death).
+- **Lost dry**: (core - air) x skin (0.1 m2 x mass^(2/3)) through three resistances in a
+  row: the skin (its vessels open or close, 0.02 to 0.12), fur and clothing (0.155 per clo),
+  and the still air around them (0.11). Clothing is averaged over the skin by each body
+  part's `area`; someone too warm loosens it, halving what it keeps in.
+- **Lost by sweat**: up to 400 W per m2 of skin, less under clothing and in air above 25 C,
+  paid in water (1 g per 0.675 Wh); half as much when parched (thirst 70% of the way).
+  Animals sweat or pant through their fur up to `cooling` basal rates.
 
-- `thermoneutral`: the air a bare body lying still feels neutral in (28 C for people).
-- `insulation` (clo): natural fur (`natural_insulation`: dog 2.5, horse 3.0) plus clothing,
-  averaged over the skin by each body part's `area`.
-- activity heat: lying down 0, standing about 2, walking since the last tick 8.
-- Starving (hunger 70% of the way to death) halves the cold side of the band (nothing to
-  burn for shivering); parched (thirst 70% of the way) halves the hot side (nothing to sweat).
+The body adjusts skin, shivering and sweat to stay at, or go back to, 37 C. What it cannot
+balance is stored in it: 3500 J a kilogram moves the core by a degree, so small bodies cool
+faster than big ones. Rough figures for a person after four hours:
 
-Outside the band the core drifts 0.08 C (cold) or 0.05 C (heat) per game hour for each
-degree beyond the band, divided by the body's thermal inertia, (mass / 60 kg)^(1/3): heat is
-held by mass and lost through skin, so a 25 kg dog drifts ~1.3x as fast as a person and a
-500 kg horse ~0.5x. Inside it, the core recovers 0.5 C per hour, faster the warmer the
-air (a fire). Rough figures for a person:
-
-| situation | result |
-|---|---|
-| naked, standing, 20 C | comfortable |
-| naked, standing, 0 C | shivering after ~1.5 h, unconscious after ~6 h, dead after ~9 h |
-| full winter clothes (2.2 clo), standing, 0 C | fine |
-| unconscious at 27 C core, by a fire | comes to in ~2 h, warm through in ~8 h |
+| | -5 C | 4 C | 18 C | 28 C |
+|---|---|---|---|---|
+| naked, standing | 32.7 C, hypothermia | 36.0 C, cold | fine | fine |
+| shirt, trousers and shoes, asleep | 33.7 C | 36.5 C, cold | shivers a little (19 kcal/h) | fine |
+| the same, walking | fine | fine | sweats 0.2 L/h | sweats 0.35 L/h |
+| full winter clothes, asleep | shivers (41 kcal/h) | shivers a little | fine | fine |
+| the same, climbing mountains with a load | sweats 0.4 L/h | 0.5 L/h | 39.8 C, overheats | 45 C, deadly |
 
 ### Stages
 
 | condition | core | stage | effects |
 |---|---|---|---|
-| hypothermia | < 35 | mild | shivering: +1 tiredness, +100 kcal per hour, agility x0.9 |
-| | < 32 | moderate | +2 tiredness, +250 kcal per hour; agility x0.6, strength x0.85, endurance x0.65, perception x0.9 |
+| hypothermia | < 35 | mild | shivering: +1 tiredness per hour, agility x0.9 |
+| | < 32 | moderate | +2 tiredness per hour; agility x0.6, strength x0.85, endurance x0.65, perception x0.9 |
 | | < 28 | severe | unconscious |
 | | <= 24 | fatal | dies |
-| hyperthermia | >= 38.5 | heat exhaustion | +2 tiredness, +400 g of water per hour; endurance x0.75, strength x0.9, perception x0.9 |
+| hyperthermia | >= 38.5 | heat exhaustion | +2 tiredness per hour; endurance x0.75, strength x0.9, perception x0.9 |
 | | >= 40.5 | heat stroke | unconscious |
 | | >= 43 | fatal | dies |
 
