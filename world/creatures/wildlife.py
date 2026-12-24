@@ -7,7 +7,7 @@ Both are stored on the region's HexTile by `survey_game` and can be edited there
 
 Every WILDLIFE_GAME_MINUTES, each person out in an area may come upon an animal:
 a chance from the game of the region, their perception and how hard they look
-for it (`game_seeking`, raised by hunting later). The animal turns up in the
+for it (`game_seeking`); hunting looks for it actively (`hunting`). The animal turns up in the
 distance, already seen by whoever found it; others there may notice it too, and
 it may take fright. Once nobody has it in sight any more, it is gone (deleted),
 unless it is dead, led or ridden.
@@ -20,6 +20,7 @@ import random
 from django.conf import settings
 from evennia import TICKER_HANDLER, create_object
 
+from world import gameclock
 from world.geography import proximity
 from world.geography.lattice import region_of
 from world.geography.worldmap import forage_quality, region_tile
@@ -34,6 +35,8 @@ SMALL_GAME_CHANCE = 0.08
 BIG_GAME_CHANCE = 0.03
 MAX_WILD = 3
 WILDLIFE_GAME_MINUTES = 30
+GAME_TAKEN = {SMALL: 0.05, BIG: 0.15}
+GROWS_BACK_DAYS = {SMALL: 60, BIG: 150}
 TICKER_ID = "wildlife"
 CATEGORY = "wildlife"
 
@@ -60,8 +63,25 @@ def region_game(region) -> tuple[float, float]:
     if tile is None:
         return 0.0, 0.0
     if tile.db.small_game is None or tile.db.big_game is None:
-        return compute_game(region)
-    return float(tile.db.small_game), float(tile.db.big_game)
+        small, big = compute_game(region)
+    else:
+        small, big = float(tile.db.small_game), float(tile.db.big_game)
+    return small * (1 - hunted_out(tile, SMALL)), big * (1 - hunted_out(tile, BIG))
+
+
+def hunted_out(tile, kind: str) -> float:
+    """How much of the region's game of a kind has been killed off, 0 to 1, by now."""
+    share, at = tile.attributes.get(f"hunted_{kind}", default=(0.0, 0.0), category=CATEGORY)
+    days = max(0.0, gameclock.now_seconds() - at) / 86400
+    return min(1.0, max(0.0, share - days / GROWS_BACK_DAYS[kind]))
+
+
+def take_game(region, kind: str) -> None:
+    """A kill thins the game of the region for a while."""
+    tile = region_tile(region)
+    if tile is not None:
+        share = min(1.0, hunted_out(tile, kind) + GAME_TAKEN[kind])
+        tile.attributes.add(f"hunted_{kind}", (share, gameclock.now_seconds()), category=CATEGORY)
 
 
 def is_wild_game(creature) -> bool:
@@ -96,14 +116,15 @@ def come_upon_game(person):
     return None
 
 
-def spawn(location, species: str, finder=None):
-    """Bring an animal of `species` into `location`, seen in the distance by `finder`."""
+def spawn(location, species: str, finder=None, wary: bool = True):
+    """Bring an animal of `species` into `location`, seen in the distance by `finder`. Unless
+    `wary`, it hasn't looked about yet and won't bolt at once."""
     creature = create_object(GAME[species], key=species, location=None)
     creature.tags.add("game", category=CATEGORY)
     if finder is not None:
         proximity.catch_sight_of(finder, creature)
         finder.msg(f"You notice {creature.get_display_name(finder, command_narration=True)} in the distance.")
-    creature.move_to(location, quiet=True, move_type="spawn")
+    creature.move_to(location, quiet=True, move_type="spawn" if wary else "unaware")
     return creature
 
 

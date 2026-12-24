@@ -7,12 +7,19 @@ of creature has a baseline (`base_abilities`), an individual can differ. Players
 only as words (`abilities`: very poor, poor, average, good, excellent, exceptional);
 builders set them with `setability <target> = <ability> : <value|reset>`. Strength sets
 what a creature can hold and carry, endurance how much moving tires it, perception how
-readily it notices things; agility is not used yet.
+readily it notices things; agility how surely it strikes when hunting.
 
 ## Overview
 - Skills are dynamic in-game objects (`typeclasses.skills.Skill`). Builders can create new skills at runtime; no reload required.
 - Characters store their skill levels as an Attribute mapping on the `LivingMixin` via `AttributeProperty`:
-  - `Character.skills`: `{skill_key: level_label}` where `level_label ∈ {novice, journeyman, master}`.
+  - `Character.skills`: `{skill_key: number}` from 0 to 3; the player sees the band it falls
+    in: untrained (0), novice (1), journeyman (2), master (3).
+- Practice: working at something raises its skill (`creature.practise(key, hours)`): 40 game
+  hours to novice, three times as many to journeyman, nine times to master. `Seek` actions
+  practise their `skill`; `time` practises time keeping. Looking for things slowly trains
+  perception too, up to 1.5 times the natural value.
+- Skills in use: `foraging`, `searching` (firewood, water, stones, lost things),
+  `time_keeping`, `hunting` (hunt, stalk, butcher), `crafting` (`make`).
 - Player command: `skills` shows text-only levels (no numbers).
 - Builder commands: `createskill`, `setskill`.
 
@@ -30,6 +37,7 @@ Registered in `commands/default_cmdsets.py`:
 - `CharacterCmdSet`: `skills`, `createskill`, `setskill` (builder commands perm-gated).
 
 ## Character API
+- `get_skill_value(skill_key) -> float`, `set_skill_value(skill_key, value)`.
 - `get_skill_level_label(skill_key) -> str`: returns normalized text level.
 - `set_skill_level_label(skill_key, level_label)`: sets level (validates label).
 
@@ -44,6 +52,5 @@ Registered in `commands/default_cmdsets.py`:
 - View: `skills`
 
 ## Future extensions
-- Practice/use-based progression scripts.
 - Skill checks with difficulty tiers mapping to text outcomes.
 - Contextual effects (e.g., `foraging` affects food gathering yields).

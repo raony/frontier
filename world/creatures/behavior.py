@@ -69,7 +69,7 @@ class AnimalBehaviourMixin:
 
     def at_post_move(self, source_location, move_type="move", **kwargs):
         super().at_post_move(source_location, move_type=move_type, **kwargs)
-        if self.wild and proximity.uses_spots(self.location):
+        if self.wild and move_type != "unaware" and proximity.uses_spots(self.location):
             self.keep_watch()
 
     def start_metabolism(self, interval=None) -> None:

@@ -13,10 +13,12 @@ from typing import Dict, List, Tuple
 from evennia import create_object, search_object
 from evennia.utils.evtable import EvTable
 
+from typeclasses.skills import LEVELS, as_value, level_label, skill_name
+
 from .command import Command
 
 
-SKILL_LEVELS: Tuple[str, ...] = ("untrained", "novice", "journeyman", "master")
+SKILL_LEVELS: Tuple[str, ...] = LEVELS
 _LEVEL_ALIASES = {
     "journey": "journeyman",
     "jr": "journeyman",
@@ -50,7 +52,8 @@ class CmdSkills(Command):
     Usage:
       skills
 
-    Displays skills as text-only levels (no numbers).
+    Working at something teaches you its skill, quickly at first and ever more slowly:
+    foraging, searching, reading the time from the sky.
     """
 
     key = "skills"
@@ -59,18 +62,14 @@ class CmdSkills(Command):
     def func(self):
         caller = self.caller
 
-        skills: Dict[str, str] = getattr(caller.db, "skills", {}) or {}
+        skills: Dict[str, float] = getattr(caller.db, "skills", {}) or {}
 
         rows: List[Tuple[str, str]] = []
         if skills:
             for skill_key, level in sorted(skills.items()):
                 skill_obj = find_skill_by_name(skill_key)
-                display = skill_obj.display_name if skill_obj else skill_key.title()
-                level_label = str(level).lower()
-                level_label = _LEVEL_ALIASES.get(level_label, level_label)
-                if level_label not in SKILL_LEVELS:
-                    level_label = "untrained"
-                rows.append((display, level_label))
+                display = skill_obj.display_name if skill_obj else skill_name(skill_key).title()
+                rows.append((display, level_label(as_value(level))))
 
         if not rows:
             caller.msg("You have not learned any skills yet.")
@@ -179,7 +178,7 @@ class CmdSetSkill(Command):
             if not skill_obj:
                 caller.msg(f"No such skill '{skill_name}'. Create it with 'createskill {skill_name}'.")
                 continue
-            target.db.skills[skill_obj.key] = level
+            target.db.skills[skill_obj.key] = as_value(level)
             updated.append(skill_obj.display_name)
 
         if not updated:

@@ -43,6 +43,18 @@ their compass direction). A generator turns it into an `AreaDraft` (name, descri
 local places). `TemplateGenerator` uses the biome tables in `biomes.py`, seeded by the
 cell so results are stable. A local LLM will replace it behind the same `draft(context)`.
 
+## Hunting
+
+`world/creatures/hunting.py`. A round of `Hunt` is 20 minutes looking for tracks; the
+chance of game is the region's density (`small_game`, `big_game`) x 0.12 (hare) or 0.05
+(deer) x perception x (1 + skill / 2). Then 9 minutes of stalking, with the hunter's
+`concealment` at 0.6, down to 0.24 for a master; the animal gets one look at them. If it
+notices nothing, the strike hits with 0.15 + 0.15 x skill, times the weapon's
+`hunting_power`, the size of the target and the hunter's agility. Each kill takes 5% (small)
+or 15% (big) off the region's game, which grows back in full over 60 or 150 days.
+A carcass is butchered into meat (1.2 kcal a gram) and a hide with something sharp.
+Simple tools are recipes in `world/making.py`.
+
 ## Travel
 
 Time and effort live in the move, not in `travel`. An `AreaExit` (the mile between two

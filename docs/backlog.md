@@ -13,18 +13,16 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Clouds dimming the moon (needs weather).
 
 ## Proximity follow-ups
-- Stealth (part of hunting): actively keeping hidden lowers `concealment`, so wild
-  animals don't notice you and you can approach them; slower movement while sneaking.
-- Hunting: a `Seek` for game in the area (tracks, wariness, the hunting skill).
+- Snares set along the tracks of small game, checked later (needs cord).
+- Better weapons (bow, sling, fire-hardened and stone-tipped spears); throwing at a chosen
+  animal with `throw`.
+- Raw meat spoiling, and drying or smoking it; tanning hides into clothing.
 - Players hiding from each other with the same sighting mechanism (people are always
   seen for now).
-- Game depletion: hunting lowers a region's game, which recovers over time.
 - Predators, fed by the game of the regions around them.
 - Seasons: forage (and what it yields) changing through the year.
 - Water quality: stagnant water (marsh pools) that makes you sick unless boiled.
 - Cutting trees for wood (needs an axe), beyond deadwood.
-- Skills as numbers inside (like abilities), still shown to players only as bands.
-- Practice: using foraging, hunting and the like slowly raises perception.
 - Fleeing animals could run into a neighbouring area.
 - Large things that are not fixtures (carts) and how far off things can be seen.
 
@@ -44,7 +42,7 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   notice a region's key feature, so can't use it to find the way back later.
 
 ## Timed actions
-- Move other slow work onto `world.actions`: crafting, cooking, eating a big
+- Move other slow work onto `world.actions`: cooking, eating a big
   meal; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.
 
@@ -55,7 +53,6 @@ docs/health-and-temperature.md). Still to do:
 - Noticing it coming: skills to read the early signs (dark urine, headache).
 - Sleep: where you sleep matters (shelter, bedding, cold ground); predators rousing
   sleepers.
-- Meat and fat with their kcal once hunting brings them.
 
 ## Body heat realism
 - Air humidity limiting sweat, and sweat soaking clothes (both need wetness).

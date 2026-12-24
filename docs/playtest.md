@@ -92,3 +92,19 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   Climbing loaded in full winter clothes in warm weather overheats you.
 - `status` says how you feel; as owner, `@temperature -5` sets the air of a place and shows
   the numbers.
+
+## 12. Skills grow with practice
+- Foraging, searching, hunting, crafting and reading the time (`time`) improve by doing them:
+  about 40 game hours to novice, then ever more slowly. You are told when you reach a new
+  level; `skills` lists them. Searching for things also sharpens perception, very slowly.
+
+## 13. Hunting
+- `search for stones`, then `make knife` (a stone), then `make spear` (a piece of firewood and
+  the knife). `make` alone lists what can be made.
+- With a spear or a stone in hand, `hunt` looks for game, stalks it and strikes. `hunt 4h` or
+  `hunt until dusk` keeps at it, packing small game and stopping at the first deer.
+  `hunt deer` goes after one you see; `stalk deer` only creeps up to it.
+- `butcher dead hare` gives raw meat (a deer feeds you for two weeks) and a hide. Meat can be
+  eaten raw for now and doesn't spoil yet.
+- Untrained you will mostly fail; a stone is good only for hares. Hunting the same region
+  over and over thins out its game for weeks.

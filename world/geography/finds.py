@@ -12,6 +12,7 @@ import random
 from evennia import create_object
 
 from world.actions.seek import skill_value
+from world.utils import narrate
 
 from . import proximity
 from .lattice import region_of
@@ -21,6 +22,7 @@ from .worldmap import water_quality
 DARK_FACTOR = 0.5
 SKILL_BONUS = 0.1
 MIN_QUALITY = 0.5
+STONE_CHANCE = 0.5
 
 
 class LandFind:
@@ -124,7 +126,30 @@ class WaterFind(LandFind):
         self.area.msg_contents("$You() $conj(find) $obj(source).", from_obj=actor, mapping={"source": source})
 
 
-LAND_FINDS = (FirewoodFind, WaterFind)
+class StoneFind(LandFind):
+    """A stone that fits the hand; there are always more."""
+
+    gathered = True
+    words = ("stone", "stones", "rock", "rocks", "pebble", "pebbles")
+
+    def available(self) -> bool:
+        return True
+
+    def base_chance(self) -> float:
+        return STONE_CHANCE
+
+    def found(self, actor) -> None:
+        stone = create_object("typeclasses.tools.Stone", key="stone", location=None)
+        holding = getattr(actor, "held_items", None)
+        if holding is not None and holding.available_slots:
+            stone.move_to(actor, quiet=True)
+        else:
+            stone.move_to(actor.location, quiet=True)
+            proximity.join([stone], actor)
+        narrate(actor, "$You() $conj(find) $you(stone).", stone=stone)
+
+
+LAND_FINDS = (FirewoodFind, WaterFind, StoneFind)
 
 
 def water_sources_in(area) -> list:

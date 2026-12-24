@@ -3,7 +3,7 @@
 Each ability is a decimal where 1.0 is an average adult human, on one scale for every
 creature, so a horse (strength 5.0) and a hare (perception 1.5) compare with people.
 A kind of creature sets its baseline in `base_abilities`; an individual can differ
-(attribute category "ability"). That is its natural value; what it can do right now is
+(attribute category "ability"), and use can train it. That is its natural value; what it can do right now is
 the natural value weakened by its conditions (a stage effect such as
 `{"abilities": {"endurance": 0.8}}`), never below MIN_FACTOR of it.
 
@@ -22,6 +22,8 @@ CATEGORY = "ability"
 WORDS = ((0.6, "very poor"), (0.85, "poor"), (1.15, "average"), (1.5, "good"), (2.5, "excellent"))
 TOP_WORD = "exceptional"
 MIN_FACTOR = 0.25
+TRAINED_UP_TO = 1.5
+TRAINING_HOURS = 1000.0
 WEAKENED_BELOW = 0.97
 
 
@@ -62,6 +64,13 @@ class AbilitiesHandler:
         if value <= 0:
             raise ValueError("Abilities must be above zero.")
         self.obj.attributes.add(key, float(value), category=CATEGORY)
+
+    def train(self, key: str, hours: float) -> None:
+        """Use slowly raises an ability towards TRAINED_UP_TO times what its kind is born
+        with, by less the closer it is."""
+        now, most = self.natural(key), self.base(key) * TRAINED_UP_TO
+        if now < most:
+            self.set(key, now + (most - now) * min(1.0, hours / TRAINING_HOURS))
 
     def reset(self, key: str) -> None:
         self.obj.attributes.remove(key, category=CATEGORY)

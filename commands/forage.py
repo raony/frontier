@@ -30,9 +30,9 @@ HANDFUL_KCAL = {
 DEFAULT_KCAL = 40
 
 
-def find_kcal(name: str, skill: int, quality: int) -> float:
+def find_kcal(name: str, skill: float, quality: int) -> float:
     """Kilocalories in one find: a handful, more for a skilled forager on rich land."""
-    return HANDFUL_KCAL.get(name, DEFAULT_KCAL) * (1 + 0.5 * skill + 0.5 * (quality - 1))
+    return round(HANDFUL_KCAL.get(name, DEFAULT_KCAL) * (1 + 0.5 * skill + 0.5 * (quality - 1)))
 
 
 def has_free_hand(creature) -> bool:
@@ -47,9 +47,8 @@ def find_resource(location, kind: str):
     return None
 
 
-def success_chance(skill: int, quality: int) -> float:
-    base = 0.05 if skill == 0 else 0.2
-    return base + 0.15 * max(skill - 1, 0) + 0.1 * (quality - 1)
+def success_chance(skill: float, quality: int) -> float:
+    return 0.05 + 0.15 * skill + 0.1 * (quality - 1)
 
 
 class Forage(Seek):
@@ -58,6 +57,7 @@ class Forage(Seek):
     noun = "foraging"
     minutes = FORAGE_MINUTES
     effort = EFFORT
+    skill = "foraging"
     exertion = 0.6
     nothing_found = "You search around but find nothing this time."
 
@@ -127,7 +127,7 @@ class CmdForage(Command):
       forage <time>        keep at it for a while: forage 4h, forage until dusk
 
     One search takes about ten minutes of game time; `stop` gives up. Success
-    depends on your foraging skill and how rich the land is. What you find
+    depends on your foraging skill, which grows with practice, and how rich the land is. What you find
     ends up in your hand, so keep one free. Foraging for a while, you search
     again and again until the time is up, putting what you find away in your
     pack, resting when you grow tired and drinking and eating from what you

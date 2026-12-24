@@ -1,42 +1,67 @@
-"""Dynamic Skill typeclass and utilities.
+"""Skills: what a creature has learned, and learns by doing.
 
-Skills are dynamic in-game objects so builders can create new skills without
-reloading the server. Characters store their personal skill levels as
-Attributes (a mapping from skill keys to level labels).
+Inside, each is a number from 0 (never tried) to MASTERY; players only see the band it
+falls in. Whoever works at something practises it (`practise`), fast at first and ever
+more slowly: LEARNING_HOURS of game time for the first band, SLOWER times as long for
+each one after.
 """
 
 from evennia import AttributeProperty
 from evennia.objects.objects import DefaultObject
 
+LEVELS = ("untrained", "novice", "journeyman", "master")
+MASTERY = 3.0
+LEARNING_HOURS = 40.0
+SLOWER = 3.0
+
+
+def level_label(value: float) -> str:
+    return LEVELS[min(len(LEVELS) - 1, int(value + 1e-9))]
+
+
+def as_value(stored) -> float:
+    """The number behind what is stored: a number, or the name of a level."""
+    if isinstance(stored, str):
+        return float(LEVELS.index(stored.lower())) if stored.lower() in LEVELS else 0.0
+    return min(MASTERY, max(0.0, float(stored or 0)))
+
 
 class SkillableMixin:
-    """Mixin for entities that can have skills.
-
-    This mixin provides skill management functionality for any object that
-    needs to track skill levels. Skills are stored as a mapping from skill
-    keys to level labels.
-    """
+    """Mixin for entities that can have skills, stored as a mapping from skill keys to numbers."""
 
     skills = AttributeProperty(default=dict)
 
-    VALID_SKILL_LEVELS = {"untrained", "novice", "journeyman", "master"}
+    VALID_SKILL_LEVELS = set(LEVELS)
+
+    def get_skill_value(self, skill_key: str) -> float:
+        return as_value((self.skills or {}).get(skill_key))
+
+    def set_skill_value(self, skill_key: str, value: float) -> None:
+        known = dict(self.skills or {})
+        known[skill_key] = as_value(value)
+        self.skills = known
 
     def get_skill_level_label(self, skill_key: str) -> str:
-        """Return the textual skill level for a given skill key.
+        return level_label(self.get_skill_value(skill_key))
 
-        Levels are textual among {untrained, novice, journeyman, master}. Defaults to untrained.
-        """
-        skills_map = self.skills or {}
-        level = (skills_map.get(skill_key) or "untrained").lower()
-        return level if level in self.VALID_SKILL_LEVELS else "untrained"
-
-    def set_skill_level_label(self, skill_key: str, level_label: str) -> None:
-        """Set the textual skill level for a given skill key."""
-        if level_label not in self.VALID_SKILL_LEVELS:
+    def set_skill_level_label(self, skill_key: str, level: str) -> None:
+        if level not in LEVELS:
             raise ValueError("Invalid skill level label")
-        skills_map = self.skills or {}
-        skills_map[skill_key] = level_label
-        self.skills = skills_map
+        self.set_skill_value(skill_key, as_value(level))
+
+    def practise(self, skill_key: str, hours: float) -> None:
+        """Learn from `hours` of game time spent at it, and tell of a new level reached."""
+        before = self.get_skill_value(skill_key)
+        if before >= MASTERY or hours <= 0:
+            return
+        after = min(MASTERY, before + hours / (LEARNING_HOURS * SLOWER ** int(before)))
+        self.set_skill_value(skill_key, after)
+        if level_label(after) != level_label(before):
+            self.msg(f"Practice pays off: at {skill_name(skill_key)} you are now a {level_label(after)}.")
+
+
+def skill_name(skill_key: str) -> str:
+    return skill_key.replace("_", " ")
 
 
 class Skill(DefaultObject):
@@ -51,7 +76,7 @@ class Skill(DefaultObject):
         super().at_object_creation()
         self.tags.add("skill", category="system")
         if not self.db.display_name:
-            self.db.display_name = self.key.title()
+            self.db.display_name = skill_name(self.key).title()
 
     @property
     def display_name(self) -> str:

@@ -3,6 +3,8 @@
 from commands.command import Command
 from world import gameclock, moon
 
+SKY_READING_HOURS = 1.0
+
 
 def estimate_time(at: gameclock.GameDateTime, level: str) -> str | None:
     """Return the time a character of `level` in time keeping would guess, or None."""
@@ -41,10 +43,21 @@ class CmdTime(Command):
         elif gameclock.sunlight_level(current) == 0:
             lines.append("There is no moon in the sky.")
         level = caller.get_skill_level_label("time_keeping") if hasattr(caller, "get_skill_level_label") else None
+        self.practise_reading_the_sky(caller)
         estimate = estimate_time(current, level)
         if estimate:
             lines.append(estimate)
         caller.msg("\n".join(lines))
+
+    @staticmethod
+    def practise_reading_the_sky(caller) -> None:
+        """Reading the sky teaches time keeping, once an hour at most."""
+        now = gameclock.now_seconds()
+        last = caller.attributes.get("sky_read_at", default=None, category="skills")
+        if not hasattr(caller, "practise") or (last is not None and 0 <= now - last < 3600):
+            return
+        caller.attributes.add("sky_read_at", now, category="skills")
+        caller.practise("time_keeping", SKY_READING_HOURS)
 
 
 def ordinal(number: int) -> str:

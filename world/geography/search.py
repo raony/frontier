@@ -26,6 +26,7 @@ class Search(Seek):
     noun = "searching"
     minutes = SEARCH_MINUTES
     effort = 1.0
+    skill = "searching"
     exertion = 0.6
     looking_for = AttributeProperty(default="")
     plan_attributes = ("until", "looking_for")
@@ -83,10 +84,12 @@ class Search(Seek):
         again, still some way off."""
         actor = self.actor
         if isinstance(found, LandFind):
-            return found.found(actor)
+            found.found(actor)
+            return
         if found.tags.has("living_being", category="living_state"):
             proximity.catch_sight_of(actor, found)
             name = found.get_display_name(actor, command_narration=True)
-            return actor.msg(f"You spot {name} again.")
+            actor.msg(f"You spot {name} again.")
+            return
         proximity.approach(actor, found)
         actor.location.msg_contents("$You() $conj(find) $obj(found).", from_obj=actor, mapping={"found": found})

@@ -13,6 +13,7 @@ from . import proximity
 class Approach(Action):
     noun = "approaching"
     exertion = 0.8
+    minutes = proximity.APPROACH_MINUTES
     target_id = AttributeProperty(default=None)
 
     @property
@@ -39,7 +40,7 @@ class Approach(Action):
         target = self.reachable_target()
         if proximity.together(self.actor, target):
             raise ActionFailed(f"You are already by {target.get_display_name(self.actor, command_narration=True)}.")
-        return proximity.APPROACH_MINUTES * 60
+        return self.minutes * 60
 
     def at_step(self) -> None:
         actor = self.actor
