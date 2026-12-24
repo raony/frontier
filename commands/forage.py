@@ -58,6 +58,7 @@ class Forage(Seek):
     noun = "foraging"
     minutes = FORAGE_MINUTES
     effort = EFFORT
+    exertion = 0.6
     nothing_found = "You search around but find nothing this time."
 
     def ensure_possible(self) -> None:

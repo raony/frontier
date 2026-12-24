@@ -20,9 +20,14 @@ def test_time_indoors(make_player, admin):
 
 
 def test_night_falls_outdoors(player, clock):
-    clock.set_time("23:00")
+    clock.run("@setdatetime 2-1-2 23:00", expect="It is now")
     assert "It's too dark to see anything." in player.send("look")
-    assert "The sun is below the horizon." in player.send("time")
+    dark = player.send("time")
+    assert "The sun is below the horizon." in dark
+    assert "There is no moon in the sky." in dark
+    clock.run("@setdatetime 2-1-16 23:00", expect="It is now")
+    assert "Room test_night_falls_outdoors" in player.send("look")
+    assert "A full moon is up." in player.send("time")
     clock.set_time("12:00")
     assert "Room test_night_falls_outdoors" in player.send("look")
 

@@ -57,3 +57,19 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   This holds for journeys too.
 - Try: find water, fill nothing, go one area over, `forage 6h`, and as owner
   `py self.search("alice").thirst.value = 1500`; within 100 real seconds they set off.
+
+## 6. The moon
+- A month is one moon: new on the 1st, full on the 16th (`date` tells the day, `time` tells
+  the moon at night: "A half moon is up."). Around full moon (11th to 21st) open land can be
+  seen by moonlight; the forest stays dark. You are told when moonlight comes and goes.
+- `look north` at night needs moonlight now; a torch only shows what is close by.
+- Try as owner: `@setdatetime 1-3-16 22:00`, then `look` and `look north` on the plains.
+
+## 7. Effort counts
+- Hunger, thirst and body heat follow what you do: foraging and searching burn about 40%
+  less than walking, hills and mountains far more than plains, and a heavy load up to
+  double. Tiredness per hour now grows with the terrain too, so a day in the mountains
+  wears you out about twice as fast as one on the plains.
+
+## 8. Building a fire takes ten game minutes
+- `build fire` starts it (100 real seconds, `stop` gives up); the fire burns at the end.

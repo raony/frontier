@@ -166,7 +166,6 @@ class OutdoorLocalPlace(LocalPlace, ExternalRoom):
     """A local place under the open sky: lit by the sun."""
 
 
-WALKING_MINUTES = 20
 KNOWN_WAY_FACTOR = 0.8
 
 
@@ -228,12 +227,12 @@ def connect(origin: Area, destination: Area) -> Exit:
     there = step_name(origin.cell, destination.cell)
     back = step_name(destination.cell, origin.cell)
     exit_obj = create_object(AreaExit, key=there, aliases=[SHORT[there]], location=origin, destination=destination)
-    exit_obj.tiredness_cost = destination.biome.effort
-    exit_obj.travel_minutes = WALKING_MINUTES * destination.biome.pace
+    exit_obj.tiredness_cost = destination.biome.mile_effort
+    exit_obj.travel_minutes = destination.biome.mile_minutes
     if not way_to(destination, origin):
         back_exit = create_object(AreaExit, key=back, aliases=[SHORT[back]], location=destination, destination=origin)
-        back_exit.tiredness_cost = origin.biome.effort
-        back_exit.travel_minutes = WALKING_MINUTES * origin.biome.pace
+        back_exit.tiredness_cost = origin.biome.mile_effort
+        back_exit.travel_minutes = origin.biome.mile_minutes
     return exit_obj
 
 

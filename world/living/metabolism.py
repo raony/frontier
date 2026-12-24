@@ -130,14 +130,14 @@ class MetabolismHandler:
 
 class MetabolicNeed(MetabolismHandler):
     """A need that a faster metabolism burns through faster, and work faster still:
-    `active_per_kg` more an hour for each kilogram of body while walking or working."""
+    `active_per_kg` more an hour for each kilogram of body walking over open plains, and
+    in proportion to the exertion of whatever it is doing."""
 
     active_per_kg = 0.0
 
     def tick(self, hours=1.0):
         rate = self.increase_modifier * self.obj.metabolism
-        if self.obj.is_active:
-            rate += self.active_per_kg * self.body_mass
+        rate += self.active_per_kg * self.body_mass * self.obj.exertion
         self.increase(rate * hours)
 
 
@@ -430,6 +430,10 @@ class MetabolismMixin:
     def is_active(self) -> bool:
         """Walked somewhere since the last metabolism tick."""
         return self.attributes.get("moved_since_tick", default=False, category="metabolism")
+
+    @property
+    def exertion(self) -> float:
+        return 1.0 if self.is_active else 0.0
 
     def collapse_from_exhaustion(self):
         if self.is_unconscious:

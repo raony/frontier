@@ -100,7 +100,12 @@ def test_campfire(make_player, admin, cellar):
     admin.create("typeclasses.light.Firewood", "log", cellar)
     admin.create("typeclasses.light.Firewood", "branch", cellar)
     admin.create("typeclasses.light.Tinderbox", "tinderbox", cellar)
-    assert "You build a campfire and light it." in builder.send("build fire")
+    admin.py("import world.actions.action as a; a.TIME_SCALE = 0.02")
+    try:
+        assert "You start building a fire." in builder.send("build fire")
+        builder.read(expect="You build a campfire and light it.", timeout=15)
+    finally:
+        admin.py("import world.actions.action as a; a.TIME_SCALE = 1.0")
     assert "There is already a fire here." in builder.send("build fire")
     assert "campfire (lit)" in companion.send("look")
     assert "You'd burn your hands." in companion.send("get campfire")

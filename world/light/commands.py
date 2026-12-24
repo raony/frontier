@@ -2,11 +2,13 @@
 
 import re
 
-from evennia import CmdSet, create_object
+from evennia import CmdSet
 
 from commands.command import Command
+from commands.spans import start_for
 from world.equipment.commands.carry import CarryCommand, carried_containers
 from world.geography import proximity
+from world.light.build import BuildFire
 from world.light.levels import emitted
 
 
@@ -116,7 +118,8 @@ class CmdBuildFire(Command):
       build fire
       make fire
 
-    You need firewood and something to light it with.
+    You need firewood and something to light it with. Laying the wood and
+    coaxing the first flames takes about ten minutes.
     """
 
     key = "build fire"
@@ -124,21 +127,7 @@ class CmdBuildFire(Command):
     locks = "cmd:all()"
 
     def func(self):
-        caller = self.caller
-        if any(obj.is_typeclass("typeclasses.light.Campfire", exact=False) for obj in caller.location.contents):
-            return caller.msg("There is already a fire here.")
-
-        wood = find_firewood(caller)
-        if not wood:
-            return caller.msg("You need firewood.")
-        if not has_fire(caller):
-            return caller.msg("You have nothing to light it with.")
-
-        fire = create_object("typeclasses.light.Campfire", key="campfire", location=caller.location)
-        proximity.join([fire], caller)
-        fire.kindle(wood.fuel_value)
-        wood.delete()
-        self.send_room_message("$You() $conj(build) a campfire and $conj(light) it.")
+        start_for(self, BuildFire, "$You() $conj(start) building a fire.")
 
 
 class CmdFeed(Command):

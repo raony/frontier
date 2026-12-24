@@ -202,7 +202,7 @@ class CmdLook(DefaultCmdLook):
         if not direction or not isinstance(location, Area):
             return super().func()
         vision = getattr(caller, "vision", None)
-        if vision is not None and not vision.can_see:
+        if vision is not None and (not vision.can_see or location.light.level < vision.light_threshold):
             return caller.msg("It's too dark to see that far.")
         caller.msg(view_toward(location, direction, caller))
 

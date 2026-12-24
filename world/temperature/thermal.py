@@ -27,6 +27,7 @@ HEAT_RATE = 0.05
 RECOVERY_RATE = 0.5
 REWARM_RATE = 0.1
 ACTIVITY_HEAT = {"resting": 0.0, "idle": 2.0, "active": 8.0}
+MOST_EXERTION = 2.0
 DEPLETED = 0.7
 BASAL_HEAT = 6.0
 REFERENCE_MASS = 60000
@@ -103,7 +104,11 @@ class ThermalHandler:
         """Degrees of air the body's own heat makes up for: a faster metabolism burns
         hotter at rest and in motion."""
         metabolism = getattr(self.obj, "metabolism", 1.0) or 1.0
-        return ACTIVITY_HEAT[self.activity] * metabolism + BASAL_HEAT * (metabolism - 1.0)
+        activity = ACTIVITY_HEAT[self.activity]
+        if self.activity == "active":
+            idle = ACTIVITY_HEAT["idle"]
+            activity = idle + (activity - idle) * min(MOST_EXERTION, self.obj.exertion)
+        return activity * metabolism + BASAL_HEAT * (metabolism - 1.0)
 
     @property
     def comfort(self) -> float:

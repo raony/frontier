@@ -5,12 +5,14 @@ from __future__ import annotations
 from evennia import AttributeProperty, search_object
 
 from world.actions import Action, ActionFailed
+from world.utils import narrate
 
 from . import proximity
 
 
 class Approach(Action):
     noun = "approaching"
+    exertion = 0.8
     target_id = AttributeProperty(default=None)
 
     @property
@@ -46,7 +48,5 @@ class Approach(Action):
             target.flee()
             raise ActionFailed("You don't get close enough.")
         proximity.approach(actor, target)
-        actor.location.msg_contents(
-            "$You() $conj(come) up to $you(target).", from_obj=actor, mapping={"target": target}
-        )
+        narrate(actor, "$You() $conj(come) up to $you(target).", target=target)
         return None

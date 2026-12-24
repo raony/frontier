@@ -32,12 +32,18 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
 - Players read the hour from the sky with `time` (outdoors only; time keeping refines the
   guess) and the date with `date`, which works anywhere: people keep count of the days.
 - `ExternalRoom` is a light source whose level is the sunlight level, so outdoor rooms
-  are dark at night. Indoor `Room`s have no light of their own.
+  are dark at night unless the moon lights them. Indoor `Room`s have no light of their own.
 - `world/ingame_time.py` tells everyone awake outdoors what the sky does (`SKY_MOMENTS`):
   first light 05:30, sunrise 06:00, sun low 17:00, sunset 18:00, dusk 19:00, nightfall
   19:36 (when it gets too dark to see). One persistent ticker compares the clock with its
   last look every `SKY_CHECK_SECONDS`; nothing is scheduled ahead, so no moment is lost to
   a late timer, a reload or a change of the clock.
+- The moon (`world/moon.py`): a month is one cycle, new on the 1st, full on the 16th. It
+  rises 48 minutes later each day (a full moon at dusk). From about the 11th to the 21st it
+  gives enough light to see by on open land while it is well up; under trees half of it
+  gets through, never enough. `time` tells its phase, and people outdoors are told when it
+  starts or stops lighting the night. Looking out over the next mile (`look north`) needs
+  the light of the sky: a torch or a campfire only shows what is close by.
 - Metabolism ticks every `TICK_GAME_MINUTES` (10) of game time, through one shared
   `TICKER_HANDLER` subscription per creature (started at creation and on revival, removed
   on death). It runs on real time, so it is consistent with the clock but not affected by

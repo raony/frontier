@@ -356,3 +356,42 @@ class TestTakingUpWorkAgain(EvenniaTest):
         person.actions.resume(plan)
         self.assertIsInstance(person.actions.current, Whittle)
         self.assertEqual(person.actions.current.until, plan["attributes"]["until"])
+
+
+class TestExertion(EvenniaTest):
+    """Food, water and body heat follow how hard the work is."""
+
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="worker", location=self.room1)
+        self.person.stop_metabolism()
+
+    def thirst_in_an_hour(self):
+        before = self.person.thirst.value
+        self.person.thirst.tick(1)
+        return self.person.thirst.value - before
+
+    def test_harder_work_burns_more(self):
+        at_ease = self.thirst_in_an_hour()
+        action = self.person.actions.start(Whittle)
+        with patch.object(Whittle, "exertion", 0.5):
+            light = self.thirst_in_an_hour()
+            warmth = self.person.thermal.heat_production
+        with patch.object(Whittle, "exertion", 1.5):
+            heavy = self.thirst_in_an_hour()
+            self.assertGreater(self.person.thermal.heat_production, warmth)
+        self.assertLess(at_ease, light)
+        self.assertLess(light, heavy)
+        action.on_break = True
+        self.assertEqual(self.thirst_in_an_hour(), at_ease)
+
+    def test_walking_over_hard_ground_and_under_a_load(self):
+        there = create_object("typeclasses.rooms.Room", key="hill")
+        way = create_object("typeclasses.exits.Exit", key="up", location=self.room1, destination=there)
+        way.travel_minutes, way.tiredness_cost = 60, 6
+        walk = self.person.actions.start(Walk, exit_id=way.id)
+        self.assertAlmostEqual(self.person.exertion, 1.0)
+        way.tiredness_cost = 12
+        self.assertAlmostEqual(walk.exertion, 2.0)
+        create_object("typeclasses.objects.Item", key="rock", location=self.person).weight.value = 5000
+        self.assertGreater(walk.exertion, 2.0)

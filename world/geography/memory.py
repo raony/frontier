@@ -63,7 +63,8 @@ def leg_minutes(from_id: int, to_id: int) -> float:
     """Minutes at a walk from one area to its neighbour, by the exit between them."""
     from evennia import search_object
 
-    from .places import WALKING_MINUTES, way_to
+    from .biomes import WALKING_MINUTES
+    from .places import way_to
 
     origin = search_object(f"#{from_id}")
     destination = search_object(f"#{to_id}")

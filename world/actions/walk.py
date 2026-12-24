@@ -7,6 +7,11 @@ from evennia import AttributeProperty, search_object
 from .action import Action, ActionFailed
 
 
+LEVEL_GROUND = 6.0
+RIDING_EXERTION = 0.3
+MOST_LOAD = 2.0
+
+
 class Walk(Action):
     """Cross to where an exit leads. The exit says how long that takes (`travel_seconds`)
     and how tiring it is (`tiredness_cost`); the move itself happens when the time is up."""
@@ -18,6 +23,18 @@ class Walk(Action):
     def exit(self):
         found = search_object(f"#{self.exit_id}") if self.exit_id else []
         return found[0] if found else None
+
+    @property
+    def exertion(self) -> float:
+        """Walking burns more over hard ground and under a load, riding far less."""
+        exit_obj, actor = self.exit, self.actor
+        minutes = getattr(exit_obj, "travel_minutes", 0) or 0
+        cost = getattr(exit_obj, "tiredness_cost", 0) or 0
+        ground = cost * 60 / minutes / LEVEL_GROUND if minutes and cost else 1.0
+        if getattr(actor, "mount", None):
+            return ground * RIDING_EXERTION
+        burden = getattr(actor, "burden", None)
+        return ground * (min(MOST_LOAD, burden.movement_factor) if burden is not None else 1.0)
 
     def progress_label(self) -> str:
         exit_obj = self.exit

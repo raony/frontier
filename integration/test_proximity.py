@@ -156,7 +156,8 @@ def test_water_and_firewood_from_the_land(player, admin, outdoors):
         player.send("search for firewood")
         assert "of firewood." in player.read(expect="of firewood", timeout=15)
         assert "You put a firewood in backpack." in player.send("put firewood in backpack")
-        assert "You build a campfire and light it." in player.send("build fire")
+        assert "You start building a fire." in player.send("build fire")
+        player.read(expect="You build a campfire and light it.", timeout=15)
     finally:
         admin.py(REAL_FINDS)
 
@@ -218,6 +219,7 @@ def test_mark_a_spot_and_travel_back_to_it(player, admin, outdoors):
 def test_goes_for_known_water_in_the_middle_of_a_long_task(player, admin, outdoors):
     me = admin.obj(player.dbref)
     admin.py(f"{me}.move_to({admin.obj(outdoors)}, quiet=True); {me}.stop_metabolism()")
+    admin.py("[s.delete() for s in __import__('world.physical.liquid', fromlist=['x']).WaterSource.objects.all()]")
     admin.create("world.physical.liquid.Waterskin", "waterskin", player.dbref)
     player.send("se")
     player.read(expect="Exits:", timeout=20)

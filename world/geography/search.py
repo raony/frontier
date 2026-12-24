@@ -26,6 +26,7 @@ class Search(Seek):
     noun = "searching"
     minutes = SEARCH_MINUTES
     effort = 1.0
+    exertion = 0.6
     looking_for = AttributeProperty(default="")
     plan_attributes = ("until", "looking_for")
 

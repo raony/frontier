@@ -17,6 +17,7 @@ from __future__ import annotations
 from evennia import AttributeProperty, search_object
 
 from world.actions import ActionFailed, Walk
+from world.utils import narrate
 
 from .lattice import ABBREVIATIONS, COMPASS, Hex, bearing, cell_position, next_cell_along, region_center, region_position
 from .biomes import get_biome
@@ -167,7 +168,7 @@ class Travel(Walk):
         if not found or found[0].location != actor.location:
             raise Blocked(f"You can't find {self.target_name} any more.")
         proximity.approach(actor, found[0])
-        actor.location.msg_contents("$You() $conj(come) up to $you(target).", from_obj=actor, mapping={"target": found[0]})
+        narrate(actor, "$You() $conj(come) up to $you(target).", target=found[0])
         return None
 
 

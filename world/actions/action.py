@@ -68,10 +68,14 @@ def real_seconds(game_seconds: float) -> int:
 
 
 class Action(DefaultScript):
-    """Base class for timed actions. Subclasses set `noun` and implement the hooks."""
+    """Base class for timed actions. Subclasses set `noun` and implement the hooks.
+
+    `exertion` is how hard the work is on the body next to walking over open plains: it
+    sets the food, water and warmth it burns (see `ActorMixin.exertion`)."""
 
     noun = "what you are doing"
     strenuous = True
+    exertion = 1.0
     location_id = AttributeProperty(default=None)
     step_ticks = AttributeProperty(default=1)
     tick = AttributeProperty(default=0)
@@ -399,6 +403,14 @@ class ActorMixin:
         if action is not None and action.strenuous and not action.on_break:
             return True
         return getattr(super(), "is_active", False)
+
+    @property
+    def exertion(self) -> float:
+        """How hard the body works, 1.0 being a walk over open plains; 0 when at ease."""
+        action = self.actions.current
+        if action is not None and action.strenuous and not action.on_break:
+            return action.exertion
+        return getattr(super(), "exertion", 0.0)
 
     def start_resting(self):
         if not self.ndb.resting_for_action:

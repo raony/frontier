@@ -1,7 +1,7 @@
 """Player commands to read the time of day from the sky and to tell the date."""
 
 from commands.command import Command
-from world import gameclock
+from world import gameclock, moon
 
 
 def estimate_time(at: gameclock.GameDateTime, level: str) -> str | None:
@@ -35,6 +35,11 @@ class CmdTime(Command):
 
         current = gameclock.now()
         lines = [gameclock.describe_sun(current)]
+        if moon.moon_is_seen(current):
+            seen = moon.describe_moon(current)
+            lines.append(f"{seen[0].upper()}{seen[1:]} is up.")
+        elif gameclock.sunlight_level(current) == 0:
+            lines.append("There is no moon in the sky.")
         level = caller.get_skill_level_label("time_keeping") if hasattr(caller, "get_skill_level_label") else None
         estimate = estimate_time(current, level)
         if estimate:

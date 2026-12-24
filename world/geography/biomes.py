@@ -5,14 +5,18 @@ yet). `forage` (0 to 3) is how much the land yields, which also feeds game;
 `small_game` and `big_game` name the wild animals that can turn up there;
 `forage_yields` what foraging turns up. `wood` (0 to 3) is how much
 deadwood lies about for firewood (driftwood on a beach). `water` (0 to 3) is
-how readily fresh water is found, and `water_sources` what it is found as. `pace` multiplies the time to cross a mile and `effort` is the
-tiredness it costs. `names`, `scenes` and `details` feed the template
+how readily fresh water is found, and `water_sources` what it is found as. `pace`
+multiplies the time to cross a mile and `effort` is the tiredness an hour of walking
+there costs (`mile_effort` what crossing a mile does). `names`, `scenes` and `details` feed the template
 generator; `places` are smaller places that can hide inside an area.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+
+
+WALKING_MINUTES = 20
 
 
 @dataclass(frozen=True)
@@ -49,6 +53,14 @@ class Biome:
     water: float = 0.0
     water_sources: tuple[str, ...] = ()
 
+    @property
+    def mile_minutes(self) -> float:
+        return WALKING_MINUTES * self.pace
+
+    @property
+    def mile_effort(self) -> float:
+        return self.effort * self.mile_minutes / 60
+
 
 BIOMES: dict[str, Biome] = {}
 
@@ -80,7 +92,7 @@ register(Biome(
     aliases=("plain", "grassland", "grasslands", "meadows"),
     temperature=18,
     pace=1.0,
-    effort=2,
+    effort=6,
     names=("Open Grassland", "Rolling Plain", "Tall Grass", "Windswept Meadow", "Wildflower Field"),
     scenes=(
         "Grass runs knee-high in every direction, rippling under the wind.",
@@ -111,7 +123,7 @@ register(Biome(
     aliases=("forests", "woods", "wood", "trees"),
     temperature=15,
     pace=1.5,
-    effort=3,
+    effort=7,
     names=("Deep Woods", "Old Oak Wood", "Shadowed Forest", "Birch Stand", "Mossy Woodland"),
     scenes=(
         "Old trees stand close together, their canopy turning the light green and dim.",
@@ -143,7 +155,7 @@ register(Biome(
     aliases=("hill", "highlands", "downs"),
     temperature=13,
     pace=1.5,
-    effort=4,
+    effort=9,
     names=("Rolling Hills", "Stony Rise", "Heather Slope", "Windy Hilltop"),
     scenes=(
         "Rounded hills fold into one another, their slopes covered in heather and stone.",
@@ -172,7 +184,7 @@ register(Biome(
     aliases=("mountain", "peaks", "peak"),
     temperature=4,
     pace=2.5,
-    effort=6,
+    effort=11,
     names=("Rocky Slope", "Mountainside", "Scree Field", "High Pass", "Steep Ravine"),
     scenes=(
         "The slope climbs steeply among boulders and twisted pines.",
@@ -203,7 +215,7 @@ register(Biome(
     aliases=("marshes", "swamp", "bog", "wetlands"),
     temperature=19,
     pace=2.0,
-    effort=5,
+    effort=10,
     names=("Reedy Marsh", "Sedge Bog", "Still Pools"),
     scenes=(
         "Reeds stand head-high around dark, still water.",
@@ -227,7 +239,7 @@ register(Biome(
     aliases=("coast", "shore", "beaches", "sand"),
     temperature=20,
     pace=1.2,
-    effort=3,
+    effort=7,
     names=("Sandy Shore", "Dune Grass", "Pebble Beach", "Tide Line"),
     scenes=(
         "Pale sand slopes down to the breaking waves.",

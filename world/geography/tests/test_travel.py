@@ -62,7 +62,7 @@ class TestAreas(GeographyTestCase):
         self.assertEqual(exit_obj.key, "north")
         self.assertIn("n", exit_obj.aliases.all())
         self.assertTrue(any(e.key == "south" and e.destination == self.start for e in north.exits))
-        self.assertEqual(exit_obj.tiredness_cost, north.biome.effort)
+        self.assertEqual(exit_obj.tiredness_cost, north.biome.mile_effort)
 
     def test_caves_hide_inside_mountain_areas(self):
         caves = []

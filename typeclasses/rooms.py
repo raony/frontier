@@ -9,7 +9,7 @@ from evennia import AttributeProperty
 from evennia.objects.objects import DefaultRoom
 import evennia
 from evennia.utils.utils import lazy_property
-from world import gameclock
+from world import gameclock, moon
 from world.physical.liquid import LiquidContainerMixin
 
 from .hextile import HexTile
@@ -105,20 +105,27 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
         return terrain_to_weather.get(terrain, "clear")
 
 
-class SunlightManager:
-    """Read-only light source whose level follows the in-game time of day."""
+class SkylightManager:
+    """Read-only light source: the sun by day, the moon by night, dimmer under trees."""
+
+    def __init__(self, room):
+        self.room = room
 
     @property
     def level(self) -> int:
-        return gameclock.sunlight_level()
+        moonlight = moon.moonlight_level()
+        biome = getattr(self.room, "biome", None)
+        if biome is not None and not biome.open_sight:
+            moonlight = round(moonlight * moon.UNDER_TREES)
+        return max(gameclock.sunlight_level(), moonlight)
 
 
 class ExternalRoom(Room):
-    """Outdoor room lit by the sun according to the in-game time of day."""
+    """Outdoor room lit by the sun and the moon."""
 
     @lazy_property
-    def light(self) -> SunlightManager:
-        return SunlightManager()
+    def light(self) -> SkylightManager:
+        return SkylightManager(self)
 
     def at_object_creation(self):
         super().at_object_creation()

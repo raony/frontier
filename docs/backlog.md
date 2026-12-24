@@ -10,9 +10,7 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Nested local places beyond one level; rooms inside caves.
 - Bigger world map and a way for builders to draw it; place the old Meadow/Creek rooms
   and new players' start on it.
-- Night light from the moon: its phase (and cloud cover) sets how much can be seen out
-  in the open at night. A torch or campfire lights only what is close by; it should not
-  let you `look` over a neighbouring area, so looking afar at night depends on the moon.
+- Clouds dimming the moon (needs weather).
 
 ## Proximity follow-ups
 - Stealth (part of hunting): actively keeping hidden lowers `concealment`, so wild
@@ -36,10 +34,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 ## Travel pace and effort
 - Speeds closer to the owner's reference (D&D-like, 20 miles a day on plains): plains
   ~2.5 mph, forest and hills ~1.25 mph, mountains and marsh ~0.6 mph.
-- Tiredness per hour of effort by terrain instead of per mile, so a day in the mountains
-  wears a traveller out more than a day on the plains. There is no hard-coded travel day:
-  the tiredness and speed models decide how far someone gets; the player chooses to push
-  on or rest.
 - Compensate the ~15% longer east/west zigzag in leg time.
 - Wandering animals and followers still cross timed exits at once.
 - Paces later: slow (less tiring, notices more) and forced (faster, much more tiring).
@@ -53,15 +47,13 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   notice a region's key feature, so can't use it to find the way back later.
 
 ## Timed actions
-- Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
-  big meal, sleeping; give each its own duration.
+- Move other slow work onto `world.actions`: crafting, cooking, eating a big
+  meal; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.
 
 ## Needs follow-ups
 Needs are in real units now, with stomachs and conditions that weaken abilities (see
 docs/health-and-temperature.md). Still to do:
-- Effort per action: today work costs a flat "active" rate of kcal and water; it should
-  follow each action's effort, the terrain and the load.
 - Sweat costs water by heat and effort (ties into "Body heat realism").
 - Numb fingers lower grip as well as agility (grip is not an ability yet).
 - Noticing it coming: skills to read the early signs (dark urine, headache).

@@ -206,6 +206,22 @@ class TestCampfireOutdoors(EvenniaCommandTest):
         wood = create_object("typeclasses.light.Firewood", key="log", location=area)
         flint = create_object("typeclasses.light.Tinderbox", key="flint", location=area)
         proximity.join([wood, flint], self.char1)
-        self.call(CmdBuildFire(), "", "You build a campfire and light it.")
+        self.call(CmdBuildFire(), "", "You start building a fire.")
+        self.assertFalse(any(obj.key == "campfire" for obj in area.contents))
+        self.char1.actions.current.finish_step()
+        self.assertFalse(wood.pk)
         fire = next(obj for obj in area.contents if obj.key == "campfire")
         self.assertTrue(proximity.together(self.char1, fire))
+
+    def test_what_a_fire_needs(self):
+        from world.light.commands import CmdBuildFire
+
+        self.call(CmdBuildFire(), "", "You need firewood.")
+        wood = create_object("typeclasses.light.Firewood", key="log", location=self.char1)
+        self.call(CmdBuildFire(), "", "You have nothing to light it with.")
+        flint = create_object("typeclasses.light.Tinderbox", key="flint", location=self.char1)
+        self.call(CmdBuildFire(), "", "You start building a fire.")
+        flint.delete()
+        self.char1.actions.current.finish_step()
+        self.assertTrue(wood.pk)
+        self.assertFalse(any(obj.key == "campfire" for obj in self.room1.contents))
