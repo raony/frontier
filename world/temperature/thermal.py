@@ -48,6 +48,8 @@ SHIVER = 1.0
 SHIVERS_ABOVE = 32.0
 SWEAT_PER_AREA = 400.0
 SWEAT_HELD_BY_CLO = 0.8
+DRY_AIR = 0.5
+DAMP_AIR_TAKES_LESS = 0.9
 LOOSENED = 0.5
 WATT_HOURS_PER_GRAM = 0.675
 KCAL_PER_WATT_HOUR = 0.86
@@ -66,7 +68,7 @@ WARM = 0.7
 SEVERE = 0.75
 
 HYPOTHERMIA_STAGES = ((35.0, 0), (32.0, 1), (28.0, 2), (24.0, 3))
-HYPERTHERMIA_STAGES = ((38.5, 0), (40.5, 1), (43.0, 2))
+HYPERTHERMIA_STAGES = ((39.2, 0), (40.3, 1), (42.5, 2))
 
 
 def hypothermia_stage(core: float) -> int | None:
@@ -142,6 +144,10 @@ class ThermalHandler:
 
     def part_insulation(self) -> dict[str, float]:
         """Local insulation (clo) on each body part, from everything worn over it, as wet as it is."""
+        return self._over_parts(lambda item: getattr(item, "warmth", 0.0) or 0.0)
+
+    def _over_parts(self, measure) -> dict[str, float]:
+        """`measure` of every garment, added up over each part of the body it covers."""
         body = self.obj.body
         slot_to_part = {slot: part.key for part in body.parts for slot in part.wear_slots}
         local = {part.key: 0.0 for part in body.parts}
@@ -149,17 +155,24 @@ class ThermalHandler:
         for item in equipment.all if equipment else []:
             covered = {slot_to_part[slot] for slot in equipment.get_slots_for(item) if slot in slot_to_part}
             for part_key in covered:
-                local[part_key] += getattr(item, "warmth", 0.0) or 0.0
+                local[part_key] += measure(item)
         return local
 
     @property
     def clothing(self) -> float:
         """Clothing in clo, weighted by the skin it covers."""
+        return self._by_skin(self.part_insulation())
+
+    @property
+    def stuffiness(self) -> float:
+        """Clothing as it holds sweat in: linen lets it through, wool less, hide hardly."""
+        return self._by_skin(self._over_parts(lambda item: (getattr(item, "warmth", 0.0) or 0.0) * getattr(item, "holds_sweat", 1.0)))
+
+    def _by_skin(self, local: dict[str, float]) -> float:
         parts = self.obj.body.parts
         total_area = sum(part.area for part in parts)
         if total_area <= 0:
             return 0.0
-        local = self.part_insulation()
         return sum(part.area * local[part.key] for part in parts) / total_area
 
     @property
@@ -212,9 +225,14 @@ class ThermalHandler:
         if self.obj.cooling is not None:
             most = self.basal * self.obj.cooling
         else:
-            most = self.skin * SWEAT_PER_AREA / (1 + SWEAT_HELD_BY_CLO * LOOSENED * self.clothing)
-        most *= min(1.0, max(0.0, (50.0 - air) / 25.0))
+            most = self.skin * SWEAT_PER_AREA / (1 + SWEAT_HELD_BY_CLO * LOOSENED * self.stuffiness)
+        most *= min(1.0, max(0.0, (50.0 - air) / 25.0)) * self.air_takes_up()
         return most / 2 if self._need(self.obj, "thirst") >= DEPLETED else most
+
+    def air_takes_up(self) -> float:
+        """How much of the sweat the air still takes up: less the damper it is."""
+        weather = reaching(self.obj)
+        return 1.0 if weather is None else 1 - DAMP_AIR_TAKES_LESS * max(0.0, weather.humidity - DRY_AIR)
 
     def balance(self, air: float | None = None, core: float | None = None) -> Balance:
         air = self.felt_air if air is None else air

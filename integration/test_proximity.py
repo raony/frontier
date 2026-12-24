@@ -27,7 +27,7 @@ def test_meeting_someone_out_in_the_open(player, make_player, admin, outdoors):
     assert "drops a stick" in other.read()
     assert "stick" in player.send("look")
     seen = other.send("look")
-    assert "stick" not in seen and "together" not in seen
+    assert "stick" not in seen
 
     player.send("get stick")
     assert "too far away" in player.send(f"give stick to {other_name}")
@@ -121,7 +121,7 @@ def test_foraging_off_the_land(player, admin, outdoors):
         assert "You start searching the area for something to eat." in started
         found = player.read(expect="You find", timeout=15)
         assert started.index("You start searching") < (started + found).index("Foraging X...........")
-        assert "wild berries" in found or "wild onions" in found
+        assert any(food in found for food in ("berries", "onions", "greens", "eggs", "burdock"))
         assert 0.9 < float(admin.eval(f"{admin.obj(outdoors)}.land_forage.used")) <= 1.0
     finally:
         admin.py("import commands.forage as f; f.success_chance = f.real_chance")

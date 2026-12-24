@@ -186,7 +186,8 @@ class TestBodyHeat(ThermalTestCase):
         self.assertEqual(hypothermia_stage(27), 2)
         self.assertEqual(hypothermia_stage(24), 3)
         self.assertIsNone(hyperthermia_stage(38))
-        self.assertEqual(hyperthermia_stage(39), 0)
+        self.assertIsNone(hyperthermia_stage(39))
+        self.assertEqual(hyperthermia_stage(39.5), 0)
         self.assertEqual(hyperthermia_stage(41), 1)
         self.assertEqual(hyperthermia_stage(43), 2)
 
@@ -281,3 +282,34 @@ class TestMetabolismAndMass(ThermalTestCase):
         lost = {name: NORMAL_CORE - body.thermal.core for name, body in (("person", self.person), ("dog", dog), ("horse", horse))}
         self.assertGreater(lost["dog"], lost["person"])
         self.assertGreater(lost["person"], lost["horse"])
+
+
+class TestSweat(EvenniaTest):
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="walker", location=self.room1)
+
+    def wear(self, typeclass):
+        garment = create_object(f"typeclasses.{typeclass}", key="garment", location=self.person)
+        self.person.equipment.add(garment)
+        return garment
+
+    def test_hide_holds_sweat_in_more_than_linen(self):
+        shirt = self.wear("objects.Shirt")
+        shirt.insulation = 1.0
+        linen = self.person.thermal.most_sweat(30)
+        self.person.equipment.remove(shirt)
+        coat = self.wear("hides.HideCoat")
+        coat.insulation = 1.0
+        self.assertLess(self.person.thermal.most_sweat(30), linen)
+
+    def test_damp_air_takes_up_less(self):
+        from unittest.mock import patch
+
+        from world.climate.weather import Weather
+
+        with patch("world.temperature.thermal.reaching", return_value=Weather()):
+            dry = self.person.thermal.most_sweat(30)
+        with patch("world.temperature.thermal.reaching", return_value=Weather(clouds=1.0, rain=5.0)):
+            damp = self.person.thermal.most_sweat(30)
+        self.assertLess(damp, 0.75 * dry)

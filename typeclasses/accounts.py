@@ -136,7 +136,14 @@ class Account(DefaultAccount):
 
     """
 
-    pass
+    def at_post_create_character(self, character, **kwargs):
+        """New characters begin at the start of the world map, if there is one."""
+        from world.geography.places import starting_area
+
+        super().at_post_create_character(character, **kwargs)
+        start = starting_area()
+        if start is not None:
+            character.move_to(start, quiet=True, move_type="teleport")
 
 
 class Guest(DefaultGuest):

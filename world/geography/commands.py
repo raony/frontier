@@ -9,7 +9,7 @@ from commands.command import Command
 from commands.spans import start_for
 
 from .biomes import biome_named
-from .lattice import COMPASS, Hex, angle_between, bearing, cell_position, region_center, step_name
+from .lattice import COMPASS, Hex, angle_between, bearing, cell_position, region_center, region_of, step_name
 from .memory import known_path, known_routes, leg_minutes
 from . import marks as marking
 from .places import Area, area_at, connect, ensure_area
@@ -22,10 +22,10 @@ from .approach import Approach
 from .finds import land_find_for
 from .pace import CmdPace
 from .search import Search
-from .speech import CmdShout, CmdWhisper
+from .speech import CmdHide, CmdShout, CmdWhisper
 from .view import cells_toward, view_toward
-from .travel import Blocked, begin, current_journey, nearest_region_of, parse_direction
-from .worldmap import seed_starter_map
+from .travel import Blocked, begin, current_journey, go_on, nearest_region_of, parse_direction
+from .worldmap import draw_map, region_biome, region_feature, seed_world_map, set_region
 
 
 class CmdTravel(Command):
@@ -35,6 +35,7 @@ class CmdTravel(Command):
       travel <mark>           go back to a spot you marked (see `mark`)
       travel <direction>      keep going until the land changes
       travel <land>           make for the nearest mountains, forest, coast...
+      travel on               go on after stopping at something on the way
       travel to <place>       follow a way you know to a place you have been
       travel                  where you are heading, and the places you know
 
@@ -60,6 +61,11 @@ class CmdTravel(Command):
         here = caller.location
         if not isinstance(here, Area):
             return caller.msg("You need to be out in the open to travel.")
+
+        if args == "on":
+            if not go_on(caller):
+                caller.msg("You were not on your way anywhere.")
+            return
 
         named = args[3:].strip() if args.startswith("to ") else args
         mark = marking.find(caller, named)
@@ -101,7 +107,7 @@ class CmdTravel(Command):
         caller = self.caller
         here = caller.location
         places = self.known_places()
-        matches = [area for area in places if name in area.key.lower()]
+        matches = [area for area in places if name in self.called(area).lower()]
         if not matches:
             return caller.msg(f"You don't know any place called '{name}'.")
         if any(area == here for area in matches):
@@ -110,7 +116,10 @@ class CmdTravel(Command):
         if not paths:
             return caller.msg("You don't remember a way there from here.")
         path, area = min(paths, key=lambda item: self.path_minutes(item[0]))
-        self.start(f"$You() $conj(set) off toward {area.key}.", mode="path", path=path, target_name=area.key)
+        self.start(f"$You() $conj(set) off toward {self.called(area)}.", mode="path", path=path, target_name=self.called(area))
+
+    def called(self, area) -> str:
+        return area.get_display_name(self.caller, command_narration=True)
 
     def quickest_path(self, area):
         return known_path(self.caller, self.caller.location, area, cost=leg_minutes)
@@ -176,7 +185,7 @@ class CmdTravel(Command):
                 lines.append("You are following a way you know.")
         else:
             lines.append("Travel where? Try: travel north, travel mountains, travel to <place>.")
-        names = sorted({area.key for area in self.known_places()})
+        names = sorted({self.called(area) for area in self.known_places()})
         if names:
             lines.append("Places you know: " + ", ".join(names) + ".")
         marked = sorted(marking.marks(caller))
@@ -360,10 +369,10 @@ def angle_off(origin, cell, direction: str) -> float:
 
 
 class CmdWorldMap(Command):
-    """Set up the starter world map and go to its first area.
+    """Set up the world map and go to its first area.
 
     Usage:
-      @worldmap          create the starter regions (safe to repeat)
+      @worldmap          create the regions that are missing (safe to repeat)
       @worldmap/go       also step into the area at the centre of the map
     """
 
@@ -373,11 +382,64 @@ class CmdWorldMap(Command):
 
     def func(self):
         caller = self.caller
-        count = seed_starter_map()
+        count = seed_world_map()
         start = area_at(region_center(Hex(0, 0))) or ensure_area(region_center(Hex(0, 0)))
         caller.msg(f"The world map has {count} regions. The starting area is {start.key} ({start.dbref}).")
         if "go" in self.switches:
             caller.move_to(start, move_type="teleport")
+
+
+class CmdRegion(Command):
+    """See the map of the world and draw its regions.
+
+    Usage:
+      @region                            the whole map; @ is where you are
+      @region <q>,<r>                    what a region is
+      @region <q>,<r> = <biome>[, <feature>]
+      @region here = <biome>[, <feature>]
+
+    Letters: - plains, f forest, n hills, M mountains, m marsh, . beach, ~ sea.
+    Changing a region leaves the areas people have already been to as they are.
+
+    Example:
+      @region 3,-1 = forest, a fallen beech bridging a gully
+    """
+
+    key = "@region"
+    aliases = ["@regions"]
+    locks = "cmd:perm(Builder)"
+    help_category = "Building"
+
+    def func(self):
+        caller = self.caller
+        cell = getattr(caller.location, "cell", None)
+        here = region_of(cell) if cell is not None else None
+        if not self.args.strip():
+            return caller.msg(draw_map(here) or "There is no map yet; see @worldmap.")
+        region = here if self.lhs.strip().lower() == "here" else self.region_at(self.lhs)
+        if region is None:
+            return caller.msg("Which region? Give its coordinates, such as 3,-1, or 'here' out in the land.")
+        if self.rhs is None:
+            biome = region_biome(region)
+            if biome is None:
+                return caller.msg("That region isn't on the map.")
+            return caller.msg(f"Region {region.q},{region.r}: {biome.key}, {region_feature(region) or 'no feature'}.")
+        name, _comma, feature = self.rhs.partition(",")
+        biome = biome_named(name)
+        if biome is None:
+            return caller.msg(f"There is no biome called '{name.strip()}'.")
+        if not feature.strip() and not region_feature(region):
+            return caller.msg("Every region needs a feature: @region <q>,<r> = <biome>, <feature>")
+        set_region(region, biome.key, feature.strip() or None)
+        caller.msg(f"Region {region.q},{region.r} is now {biome.key}, {region_feature(region)}.")
+
+    @staticmethod
+    def region_at(text: str) -> Hex | None:
+        try:
+            q, r = (int(number) for number in text.split(",")[:2])
+        except ValueError:
+            return None
+        return Hex(q, r)
 
 
 class CmdMark(Command):
@@ -436,7 +498,7 @@ class CmdMark(Command):
             area = marking.area_of(found[name])
             target = marking.target_of(found[name])
             what = "" if target is None or isinstance(target, marking.Marker) else f"{target.key}, "
-            lines.append(f"  {name}: {what}{area.key if area else 'somewhere lost'}")
+            lines.append(f"  {name}: {what}{area.get_display_name(caller, command_narration=True) if area else 'somewhere lost'}")
         caller.msg("\n".join(lines))
 
 
@@ -473,5 +535,7 @@ class GeographyCmdSet(CmdSet):
         self.add(CmdSearch())
         self.add(CmdWhisper())
         self.add(CmdShout())
+        self.add(CmdHide())
         self.add(CmdPace())
         self.add(CmdWorldMap())
+        self.add(CmdRegion())

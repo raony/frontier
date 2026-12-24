@@ -3,46 +3,21 @@
 Working list for the maintainer. Top item is in progress. Remove items when done
 (the commit history keeps the record). See `docs/architecture.md` for the design.
 
-## Geography follow-ups
+## Waiting for the owner's go-ahead
+- Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,
+  rests, keeps warm, treats wounds) until the player returns. Until then they keep ticking
+  unattended.
 - LLM generator behind `generator.draft(context)`, generating the next area ahead of the
   traveller (asynchronously) with the template generator as fallback.
-- Discoveries and events on the way that interrupt travel (a cave mouth, tracks, weather).
-- Nested local places beyond one level; rooms inside caves.
-- Bigger world map and a way for builders to draw it; place the old Meadow/Creek rooms
-  and new players' start on it.
 
-## Proximity follow-ups
-- Players hiding from each other with the same sighting mechanism (people are always
-  seen for now).
-- Fleeing animals could run into a neighbouring area.
-- Large things that are not fixtures (carts) and how far off things can be seen.
+## To revisit after playtesting
+- Real-time length of journeys: speeds now follow the owner's reference, so a mile of
+  mountains or marsh takes about 17 real minutes.
+- How often wolves and bears turn up and attack, how fast food spoils and how long
+  illnesses and wounds last.
+- Whether stopping at every cave or hollow never seen before gets in the way of travel.
 
-## Travel pace and effort
-- Speeds closer to the owner's reference (D&D-like, 20 miles a day on plains): plains
-  ~2.5 mph, forest and hills ~1.25 mph, mountains and marsh ~0.6 mph.
-- Wandering animals and followers still cross timed exits at once.
-- Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
-  come back); to be revisited.
-
-## Wilderness memory (abilities and skills)
-- Someone poor at `wilderness` doesn't even notice a region's key feature, so can't use it
-  to find the way back later.
-
-## Timed actions
-- What busy creatures may still do (look, talk) versus what interrupts them.
-
-## Needs follow-ups
-Needs are in real units now, with stomachs and conditions that weaken abilities (see
-docs/health-and-temperature.md). Still to do:
-- Noticing it coming: skills to read the early signs (dark urine, headache).
-
-## Body heat realism
-- Air humidity limiting sweat.
-- Per-material clothing: how well it lets sweat through (fur and wool less than linen).
-- Hyperthermia thresholds: a core of 38.5-39 C is normal during exercise; heat exhaustion
-  comes from water and salt loss plus strain, heat stroke above ~40 C with confusion.
-
-## Ideas waiting for the owner's go-ahead
-- Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,
-  rests, keeps warm) until the player returns. Until then they keep ticking unattended.
-
+## Later
+- Carts and other large things that move, seen from afar.
+- Wounded game that runs off bleeding and can be tracked.
+- Predators going after dogs and horses.

@@ -39,6 +39,12 @@ crafting and cooking. They all go through `world.actions`.
 - A `strenuous` action (the default) counts as activity, so it tires the creature and
   makes body heat like walking does.
 
+## What busy creatures may still do
+
+Looking, `status`, `inventory`, talking, shouting, eating a bite, drinking and handling what is in
+hand or in reach don't interrupt an action. Starting another action, moving, lying down,
+passing out, being attacked or dying does. Talking gives away someone who hides.
+
 ## Seeking
 
 `world.actions.seek.Seek` is the common ground of looking for something: foraging

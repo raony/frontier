@@ -30,6 +30,7 @@ class HideMittens(HandsItem):
     default_weight = 200
     default_volume = 300
     kept_when_wet = 0.5
+    holds_sweat = 1.8
     insulation = AttributeProperty(default=1.3, category="equipment")
 
 
@@ -37,6 +38,7 @@ class HideHood(HeadItem):
     default_weight = 250
     default_volume = 500
     kept_when_wet = 0.5
+    holds_sweat = 1.8
     insulation = AttributeProperty(default=1.2, category="equipment")
 
 
@@ -44,6 +46,7 @@ class HideBoots(FeetItem):
     default_weight = 900
     default_volume = 1800
     kept_when_wet = 0.5
+    holds_sweat = 1.8
     repels = 0.4
     insulation = AttributeProperty(default=1.3, category="equipment")
 
@@ -53,6 +56,7 @@ class HideTrousers(WearableItem):
     default_weight = 1200
     default_volume = 2500
     kept_when_wet = 0.5
+    holds_sweat = 1.8
     repels = 0.3
     wear_location = AttributeProperty(default="legs", category="equipment")
     insulation = AttributeProperty(default=1.2, category="equipment")
@@ -62,4 +66,5 @@ class HideCoat(Coat):
     """Fur inside: heavy, and very warm."""
 
     default_weight = 3000
+    holds_sweat = 1.8
     insulation = AttributeProperty(default=2.0, category="equipment")

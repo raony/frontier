@@ -16,4 +16,7 @@ does what you expect it to.
 
 
 def at_initial_setup():
-    pass
+    """A new world starts with its map drawn."""
+    from world.geography.worldmap import seed_world_map
+
+    seed_world_map()

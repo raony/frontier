@@ -10,7 +10,7 @@ a chance from the game of the region, their perception and how hard they look
 for it (`game_seeking`); hunting looks for it actively (`hunting`). The animal turns up in the
 distance, already seen by whoever found it; others there may notice it too, and
 it may take fright. Once nobody has it in sight any more, it is gone (deleted),
-unless it is dead, led or ridden.
+unless it is dead, led or ridden, or has just run in from the next area (`stay_until`).
 """
 
 from __future__ import annotations
@@ -134,7 +134,7 @@ def fade_if_unseen(creature, excluding=None) -> bool:
     """Delete wild game nobody has in sight any more. Returns True if it is gone."""
     if creature.pk is None or not is_wild_game(creature) or getattr(creature, "is_dead", False):
         return False
-    if getattr(creature, "is_minded", False):
+    if getattr(creature, "is_minded", False) or getattr(creature, "stay_until", 0) > gameclock.now_seconds():
         return False
     if creature.location is not None and proximity.seen_by_anyone(creature, excluding=excluding):
         return False

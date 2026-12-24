@@ -10,6 +10,9 @@ Three kinds of journey:
 - toward a biome: make for the nearest region of that kind;
 - along a remembered path to a known place, or to a mark of your own (see
   `marks`), walking up to what was marked once there.
+
+The first two stop at a smaller place never seen before (`come_upon_place`), and any of them
+at a bad fall; `go_on` takes the journey up again.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from __future__ import annotations
 import math
 
 from evennia import AttributeProperty, search_object
+from evennia.utils.dbserialize import deserialize
 
 from world.actions import ActionFailed, Walk
 from world.utils import narrate
@@ -24,10 +28,12 @@ from world.utils import narrate
 from .lattice import ABBREVIATIONS, COMPASS, Hex, bearing, cell_position, next_cell_along, region_center, region_position
 from .biomes import get_biome
 from . import proximity
+from .noticing import come_upon_place
 from .places import Area, connect, ensure_area, way_to
 from .worldmap import cell_biome, region_biome
 
 SEARCH_RADIUS = 4
+PUT_ASIDE = "journey"
 
 
 class Blocked(ActionFailed):
@@ -92,7 +98,8 @@ class Journey:
         """A message if the journey ends in `area`."""
         mode = self.travel.mode
         if mode == "path":
-            return None if self.travel.path else f"You arrive at {area.key}."
+            name = area.get_display_name(self.traveller, command_narration=True)
+            return None if self.travel.path else f"You arrive at {name}."
         if mode == "biome":
             if area.biome_key == self.travel.target_biome:
                 return f"You have reached {area.biome.plural}."
@@ -117,6 +124,10 @@ class Travel(Walk):
     path = AttributeProperty(default=list)
     approach_id = AttributeProperty(default=None)
     approaching = AttributeProperty(default=False)
+    plan_attributes = (
+        "until", "mode", "heading", "direction", "start_cell", "start_biome", "target_biome", "target_region",
+        "target_name", "path", "approach_id",
+    )
 
     def progress_label(self) -> str:
         if self.mode == "heading":
@@ -160,7 +171,15 @@ class Travel(Walk):
         if message:
             self.actor.msg(message)
             return self.head_for_mark()
+        found = come_upon_place(self.actor, area) if self.mode != "path" else None
+        if found:
+            self.actor.msg(f"You come upon {found} and stop to look. (`travel on` to go on your way.)")
+            put_aside(self)
+            return None
         return self.plan_leg()
+
+    def at_fall(self) -> None:
+        put_aside(self)
 
     def head_for_mark(self) -> float | None:
         """Once in the marked area, walk up to what was marked."""
@@ -185,6 +204,21 @@ class Travel(Walk):
 def current_journey(traveller) -> Travel | None:
     action = traveller.actions.current
     return action if isinstance(action, Travel) else None
+
+
+def put_aside(journey: Travel) -> None:
+    """Remember a journey cut short on the way, to go on with later (`go_on`)."""
+    journey.actor.attributes.add(PUT_ASIDE, journey.plan(), category="geography")
+
+
+def go_on(traveller) -> bool:
+    """Take up the journey put aside. False if there is none."""
+    plan = traveller.attributes.get(PUT_ASIDE, category="geography")
+    if not plan:
+        return False
+    traveller.attributes.remove(PUT_ASIDE, category="geography")
+    traveller.actions.resume(deserialize(plan))
+    return True
 
 
 def begin(traveller, **plan) -> Travel:

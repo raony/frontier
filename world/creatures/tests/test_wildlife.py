@@ -217,7 +217,7 @@ class TestFleeingForGood(WildlifeTestCase):
         deer = wildlife.spawn(self.plains, "deer", self.alice, wary=False)
         deer.flee()
         action = deer.actions.current
-        with self.roll(0.0):
+        with self.roll(0.0), patch("world.creatures.flee.LEAVES_AREA", 0.0):
             action.finish_step()
         self.assertIsNone(deer.pk)
         self.assertIsNone(action.pk)

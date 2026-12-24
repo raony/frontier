@@ -45,6 +45,7 @@ class TestViewToward(EvenniaTest):
     def test_a_region_centre_shows_its_feature(self):
         mountain_centre = region_center(Hex(0, -1))
         below = ensure_area(mountain_centre + Hex(0, 1))
+        self.person.set_skill_value("wilderness", 1)
         self.assertIn("you can make out", view_toward(below, "north", self.person))
 
     def test_different_lands_are_told_apart(self):

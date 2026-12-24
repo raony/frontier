@@ -1,6 +1,7 @@
 # Geography and travel
 
-The world map is drawn only at region level; the rooms players walk through are
+The world map is drawn only at region level (`atlas.py`: 91 regions; `@worldmap` creates the
+missing ones, `@region` shows the map and redraws a region); the rooms players walk through are
 generated the first time anyone gets there (`world/geography`).
 
 ## Scales
@@ -31,9 +32,18 @@ which is named after it.
 Exits between areas are created when someone first walks that way (`connect`), named by
 compass direction (north, northeast, ...), and cost the effort of the land they lead into.
 
+The feature has to be noticed (`noticing.py`): untrained in `wilderness`, 65% x perception each
+time one walks in, from novice on always. Until then the area goes by an ordinary name and
+doesn't mention it; `search` finds it too. From a mile off only a novice, or someone who
+knows it, makes it out. A burning campfire shows from the next area as smoke or a glow.
+
+New characters begin at the middle of the map (`starting_area`), and a new database gets its
+map at the first start.
+
 Local places sit inside an area (`parent_id`), entered through an exit named after them
 (`cave`, `enter cave`) and left with `out`. Caves are dark and keep 10 C; outdoor ones
-(`OutdoorLocalPlace`) share the sky and the area's temperature.
+(`OutdoorLocalPlace`) share the sky and the area's temperature. A kind of place can have others
+`inside` it (a cave, a passage, a chamber).
 
 ## Generation
 
@@ -55,7 +65,7 @@ or 15% (big) off the region's game, which grows back in full over 60 or 150 days
 A carcass is butchered into meat (1.2 kcal a gram) and a hide with something sharp.
 Tools, weapons and hide clothes are recipes in `world/making.py` (each with its `materials`); a
 bow or a sling (`ammunition`) strikes from afar, `throw <item> at <animal>` uses `hunting.hurl_at`.
-Raw hides are tanned (`Tan`) before they make clothes, and `Chop` fells trees where a biome has
+Raw hides are tanned (`Tan`) before they make clothes, and `ChopWood` fells trees where a biome has
 `trees`.
 
 Snares (`world/creatures/snares.py`) are worked out when checked: each hour they stood is a
@@ -75,11 +85,12 @@ Walking practises `wilderness`, new ways far more than known ones.
 
 Time and effort live in the move, not in `travel`. An `AreaExit` (the mile between two
 neighbouring areas) has the `tiredness_cost` and `travel_minutes` of the land it leads
-into (`20 game minutes x biome pace`; a mile of plains is ~3.3 real minutes at the 6x
-clock). `travel_seconds(mover)` adjusts that for gait (limping, crawling), x0.75 riding,
+into (24 game minutes x biome `pace`: 2.5 mph on plains, 1.25 in forest and hills, 0.6 in
+mountains and marsh; a mile of plains is 4 real minutes at the 6x clock). `travel_seconds(mover)` adjusts that for gait (limping, crawling), x0.75 riding,
 x0.8 along a way the mover already knows. Typing a direction there starts a `Walk`
 action (`docs/actions.md`) that moves you when the time is up; a journey (`Travel`) is a
-series of those walks. Moving any other way, resting, passing out or starting another
+series of those walks. A party goes at the pace of its slowest (`Walk.party_seconds`), and animals
+that wander off on their own take their time too. Moving any other way, resting, passing out or starting another
 action ends it. Exits with no `travel_minutes` (into a cave, old hand-built rooms) are
 crossed at once.
 
@@ -103,8 +114,16 @@ crossed at once.
   `Marker` at your feet that only you can see. `mark` lists them, `unmark` forgets one.
   `travel base` (or `travel to base`) takes the quickest known way to the mark's area and
   walks up to what was marked; marks are checked before directions, lands and places.
+- On a heading or toward a land, a smaller place never come upon before (a cave, a hollow)
+  stops the journey, as does a bad fall on any journey; `travel on` takes it up again.
 - `travel`: current journey, known places and your marks. `stop` halts (it stops any
   action). Long journeys stop for rest breaks when the traveller tires.
+
+## Hiding
+
+`hide` (5 minutes) makes a person `elusive` like a wary animal (`hiding.py`): 0.6 + 0.12 x
+`stealth`, times the cover of the land. Each onlooker who misses them loses sight of them and may
+notice them again later. Moving, talking or setting to work gives them away.
 
 ## Close by and far off
 
@@ -143,6 +162,8 @@ kill...) needs a *spot* (`proximity.py`): a label shared by things that have met
   Stepping away from something keeps it in sight.
 - When an animal wanders, each onlooker not by it may lose it: elusiveness x cover /
   perception. Wild animals keep to their area and just slip away.
+- An animal that flees may run into a neighbouring area instead of just out of sight: those
+  who see it learn which way, and it stays there two hours (`stay_until`) to be found again.
 - Wild animals (`wild`) take fright at people (`frightens_wildlife`) they notice, with
   the same chance from their own perception: when someone comes into the area, when they
   look about, and when someone tries to approach them. A frightened animal runs: the

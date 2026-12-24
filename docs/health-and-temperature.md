@@ -155,7 +155,8 @@ watts (`world/temperature/thermal.py`) between the heat it makes and the heat it
   and the layer of air around them (0.11 in calm air, half that in a
   3 m/s breeze, a third in a strong wind). Clothing is averaged over the skin by each body
   part's `area`; someone too warm loosens it, halving what it keeps in.
-- **Lost by sweat**: up to 400 W per m2 of skin, less under clothing and in air above 25 C,
+- **Lost by sweat**: up to 400 W per m2 of skin, less in damp air (`Weather.humidity`), in air above
+  25 C and under clothing (linen lets it out, wool less, hide hardly: `holds_sweat`),
   paid in water (1 g per 0.675 Wh); half as much when parched (thirst 70% of the way).
   Animals sweat or pant through their fur up to `cooling` basal rates.
 
@@ -196,9 +197,9 @@ among trees, an hour) lets in 5% of the rain and 30% of the wind and lasts twent
 | | < 32 | moderate | +2 tiredness per hour; agility x0.6, strength x0.85, endurance x0.65, perception x0.9 |
 | | < 28 | severe | unconscious |
 | | <= 24 | fatal | dies |
-| hyperthermia | >= 38.5 | heat exhaustion | +2 tiredness per hour; endurance x0.75, strength x0.9, perception x0.9 |
-| | >= 40.5 | heat stroke | unconscious |
-| | >= 43 | fatal | dies |
+| hyperthermia | >= 39.2 | heat exhaustion | +2 tiredness per hour; endurance x0.75, strength x0.9, perception x0.9 |
+| | >= 40.3 | heat stroke | unconscious |
+| | >= 42.5 | fatal | dies |
 
 ### Clothing
 

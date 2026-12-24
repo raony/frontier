@@ -10,7 +10,7 @@ from world.creatures.hunting import Butcher, Hunt, Stalk
 from world.creatures.snares import SetSnare, Snare, check, snares_in
 from world.geography import proximity
 from world.living.selfcare import carried
-from world.making import RECIPES, Chop, Make, Tan, find_recipe
+from world.making import RECIPES, ChopWood, Make, Tan, find_recipe
 
 from .command import Command
 from .spans import start_for
@@ -220,7 +220,7 @@ class CmdChop(Command):
 
     def func(self):
         _rest, seconds = gameclock.split_span(self.args)
-        start_for(self, Chop, "$You() $conj(start) chopping wood.", seconds)
+        start_for(self, ChopWood, "$You() $conj(start) chopping wood.", seconds)
 
 
 class HuntingCmdSet(CmdSet):

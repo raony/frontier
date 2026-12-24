@@ -596,6 +596,9 @@ class CmdThrow(CarryCommand):
             if exit_obj:
                 item_name = words[0]
 
+        if exit_obj and exit_obj.travel_seconds(caller):
+            return caller.msg("You can't throw anything that far.")
+
         item = self.find_carried(item_name) or caller.quiet_search(item_name, candidates=caller.location.contents)
         if not item:
             return caller.msg(f"You don't see {item_name}.")

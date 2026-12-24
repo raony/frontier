@@ -2,9 +2,11 @@
 
 import random
 
+from evennia import AttributeProperty
 from evennia.scripts.scripts import DefaultScript
 from evennia.utils import delay
 
+from world.actions import ActionFailed, Walk
 from world.creatures import upkeep
 from world.geography import proximity
 from world.utils import DisplayNameWrapper, Possessive
@@ -43,6 +45,7 @@ class AnimalBehaviourMixin:
     flee_verb = "bolt"
     feeds_off_the_land = 0.0
     eats_found_food = False
+    stay_until = AttributeProperty(default=0, category="creature")
 
     @property
     def owner_id(self):
@@ -147,7 +150,7 @@ class AnimalBehaviourMixin:
         if getattr(self, "is_dead", False) or not self.location:
             return
         proximity.get_noticed(self)
-        if self.keep_watch():
+        if self.fade_if_unseen() or self.keep_watch():
             return
         if random.random() < WANDER_CHANCE:
             self.wander()
@@ -168,9 +171,19 @@ class AnimalBehaviourMixin:
         exits = [exit_obj for exit_obj in self.location.exits if exit_obj.access(self, "traverse")]
         if not exits:
             return False
-        exit_obj = random.choice(exits)
-        exit_obj.at_traverse(self, exit_obj.destination)
+        self.go_through(random.choice(exits))
         return True
+
+    def go_through(self, exit_obj) -> None:
+        """Cross an exit, taking the time it takes."""
+        seconds = getattr(exit_obj, "travel_seconds", None)
+        if seconds is None or not seconds(self):
+            return exit_obj.at_traverse(self, exit_obj.destination)
+        try:
+            self.actions.start(Walk, exit_id=exit_obj.id)
+        except ActionFailed:
+            return
+        self.location.msg_contents(f"$You() $conj(wander) off {exit_obj.key}.", from_obj=self)
 
     def at_thrown_nearby(self, item, thrower, exit_obj=None):
         """Someone threw `item` (through `exit_obj`, if any). Fetching animals chase it for their owner."""

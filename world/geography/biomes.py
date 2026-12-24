@@ -12,7 +12,7 @@ are to cut. `water` (0 to 3) is
 how readily fresh water is found, and `water_sources` what it is found as. `pace`
 multiplies the time to cross a mile and `effort` is the tiredness an hour of walking
 there costs (`mile_effort` what crossing a mile does). `names`, `scenes` and `details` feed the template
-generator; `places` are smaller places that can hide inside an area.
+generator; `places` are smaller places that can hide inside an area, and others `inside` them.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 
-WALKING_MINUTES = 20
+WALKING_MINUTES = 24
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,7 @@ class LocalPlaceKind:
     temperature: float | None = None
     rain: float = 1.0
     wind: float = 1.0
+    inside: tuple[LocalPlaceKind, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -147,7 +148,7 @@ register(Biome(
     rain=1.1,
     wind=0.45,
     canopy=0.4,
-    pace=1.5,
+    pace=2.0,
     effort=7,
     names=("Deep Woods", "Old Oak Wood", "Shadowed Forest", "Birch Stand", "Mossy Woodland"),
     scenes=(
@@ -183,7 +184,7 @@ register(Biome(
     temperature=9,
     rain=1.1,
     wind=1.4,
-    pace=1.5,
+    pace=2.0,
     effort=9,
     names=("Rolling Hills", "Stony Rise", "Heather Slope", "Windy Hilltop"),
     scenes=(
@@ -216,7 +217,7 @@ register(Biome(
     temperature=1,
     rain=1.4,
     wind=1.6,
-    pace=2.5,
+    pace=4.2,
     effort=11,
     names=("Rocky Slope", "Mountainside", "Scree Field", "High Pass", "Steep Ravine"),
     scenes=(
@@ -232,7 +233,11 @@ register(Biome(
     ),
     horizon="mountains rise",
     view="the ground climbs to bare rock and scree",
-    places=(LocalPlaceKind("cave", "a cave", "A cave opens into the mountainside. The air inside is still and cool, and the light fades quickly toward the back.", 0.35, outdoor=False, temperature=10),),
+    places=(LocalPlaceKind("cave", "a cave", "A cave opens into the mountainside. The air inside is still and cool, and the light fades quickly toward the back.", 0.35, outdoor=False, temperature=10, inside=(
+        LocalPlaceKind("passage", "a low passage", "You have to stoop. The rock is damp to the touch and every sound comes back to you.", 0.6, outdoor=False, temperature=9, inside=(
+            LocalPlaceKind("chamber", "a hidden chamber", "The passage opens into a chamber hung with pale stone teeth. Water drips somewhere, slow and even.", 0.7, outdoor=False, temperature=9),
+        )),
+    )),),
 ))
 
 register(Biome(
@@ -252,7 +257,7 @@ register(Biome(
     day_swing=4,
     wading=0.5,
     rain=1.1,
-    pace=2.0,
+    pace=4.2,
     effort=10,
     names=("Reedy Marsh", "Sedge Bog", "Still Pools"),
     scenes=(

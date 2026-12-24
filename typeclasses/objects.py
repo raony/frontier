@@ -334,6 +334,7 @@ class Shirt(WearableItem):
 
     default_weight = 200
     default_volume = 400
+    holds_sweat = 0.6
     wear_location = AttributeProperty(default="upper body", category="equipment")
     wear_layer = AttributeProperty(default="base", category="equipment")
     insulation = AttributeProperty(default=0.3, category="equipment")
@@ -346,6 +347,7 @@ class Sweater(WearableItem):
     default_volume = 1500
     wear_location = AttributeProperty(default="upper body", category="equipment")
     kept_when_wet = 0.65
+    holds_sweat = 1.1
     wear_layer = AttributeProperty(default="mid", category="equipment")
     insulation = AttributeProperty(default=0.9, category="equipment")
 
@@ -357,6 +359,7 @@ class Coat(WearableItem):
     default_volume = 4000
     kept_when_wet = 0.5
     repels = 0.4
+    holds_sweat = 1.4
     wear_location = AttributeProperty(default="upper body", category="equipment")
     insulation = AttributeProperty(default=1.6, category="equipment")
 

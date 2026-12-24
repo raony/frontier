@@ -4,30 +4,9 @@ from __future__ import annotations
 
 from typeclasses.hextile import HexTile
 
+from .atlas import ATLAS, STARTER_MAP
 from .biomes import Biome, get_biome
-from .lattice import Hex, region_of
-
-STARTER_MAP: dict[tuple[int, int], tuple[str, str]] = {
-    (0, 0): ("plains", "a lone oak on a low rise"),
-    (0, -1): ("mountains", "a waterfall spilling over a granite lip"),
-    (-1, -1): ("mountains", "a cliff riddled with caves"),
-    (0, -2): ("mountains", "a twin-peaked summit"),
-    (1, -2): ("hills", "a standing stone on a bare crest"),
-    (-2, 0): ("hills", "a cairn of lichen-covered stones"),
-    (-1, 0): ("plains", "a gravel ford across a clear creek"),
-    (1, -1): ("forest", "a giant hollow oak"),
-    (2, -2): ("forest", "a moss-covered boulder the size of a house"),
-    (2, -1): ("forest", "a forest pool fed by a spring"),
-    (2, 0): ("forest", "a creek running through a ravine"),
-    (1, 0): ("plains", "a lightning-struck pine"),
-    (1, 1): ("plains", "a ring of old standing stones"),
-    (0, 1): ("plains", "a river crossing at a fallen tree"),
-    (0, 2): ("marsh", "a heron rookery in dead trees"),
-    (-1, 1): ("beach", "a sea stack offshore"),
-    (-1, 2): ("beach", "the ribs of a wrecked boat"),
-    (-2, 1): ("sea", "open water"),
-    (-2, 2): ("sea", "open water"),
-}
+from .lattice import Hex, region_of, region_position
 
 
 def region_tile(region: Hex) -> HexTile | None:
@@ -85,13 +64,58 @@ def region_feature(region: Hex) -> str | None:
     return tile.db.feature if tile else None
 
 
-def seed_starter_map() -> int:
-    """Create (or update) the starter regions. Returns how many there are."""
-    for (q, r), (biome, feature) in STARTER_MAP.items():
+def seed(regions: dict[tuple[int, int], tuple[str, str]]) -> int:
+    """Create the regions that are missing; what builders have changed stays."""
+    for (q, r), (biome, feature) in regions.items():
         tile, _created = HexTile.get_or_create_by_coords(q, r, -q - r, terrain=biome)
-        tile.db.terrain = biome
+        if tile.db.terrain is None:
+            tile.db.terrain = biome
+        if tile.db.feature is None:
+            tile.db.feature = feature
+    from world.creatures.wildlife import survey_game
+
+    survey_game()
+    return len(regions)
+
+
+def seed_starter_map() -> int:
+    """Create the regions around the start. Returns how many there are."""
+    return seed(STARTER_MAP)
+
+
+def seed_world_map() -> int:
+    """Create every region of the atlas. Returns how many there are."""
+    return seed(ATLAS)
+
+
+def set_region(region: Hex, biome: str, feature: str | None = None) -> HexTile:
+    """Draw a region of the map: its biome and, if given, its feature."""
+    tile, _created = HexTile.get_or_create_by_coords(region.q, region.r, region.s, terrain=biome)
+    tile.db.terrain = biome
+    if feature:
         tile.db.feature = feature
     from world.creatures.wildlife import survey_game
 
     survey_game()
-    return len(STARTER_MAP)
+    return tile
+
+
+MAP_LETTERS = {"plains": "-", "forest": "f", "hills": "n", "mountains": "M", "marsh": "m", "beach": ".", "sea": "~"}
+
+
+def draw_map(here: Hex | None = None) -> str:
+    """The regions as letters, north up; `here` is shown as @."""
+    rows: dict[int, dict[int, str]] = {}
+    for tile in HexTile.objects.all_family():
+        region = Hex(int(tile.db.q or 0), int(tile.db.r or 0))
+        x, y = region_position(region)
+        letter = "@" if region == here else MAP_LETTERS.get(tile.db.terrain, "?")
+        rows.setdefault(round(y * 2), {})[round(x / 0.866)] = letter
+    if not rows:
+        return ""
+    left = min(min(row) for row in rows.values())
+    lines = []
+    for y in sorted(rows, reverse=True):
+        row = rows[y]
+        lines.append("".join(row.get(x, " ") for x in range(left, max(row) + 1)))
+    return "\n".join(lines)

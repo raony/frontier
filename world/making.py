@@ -252,7 +252,7 @@ def axe_of(creature):
     return next((item for item in carried(creature) if isinstance(item, StoneAxe)), None)
 
 
-class Chop(Action):
+class ChopWood(Action):
     """Fell a small tree and cut it up for firewood."""
 
     noun = "chopping wood"

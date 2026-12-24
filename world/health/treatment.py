@@ -17,7 +17,7 @@ SKILL = "healing"
 MINUTES = {"clean": 10, "bandage": 5, "splint": 15}
 WASH_GRAMS = 200
 MISSING = {
-    "clean": "water to wash it with",
+    "clean": "clean water to wash it with",
     "bandage": "a bandage (cut one from a shirt, or use yarrow or moss)",
     "splint": "a stick and a cord for a splint",
 }
@@ -99,6 +99,7 @@ class Treat(Action):
     patient_id = AttributeProperty(default=None)
     kind = AttributeProperty(default="")
     part = AttributeProperty(default="")
+    done = AttributeProperty(default=list)
 
     def patient(self):
         found = search_object(f"#{self.patient_id}")
@@ -113,9 +114,10 @@ class Treat(Action):
         return found[0]
 
     def next_step(self) -> str | None:
-        """The next thing the wound needs that can be done; bleeding is stopped first."""
+        """The next thing the wound needs that can be done and hasn't been yet; bleeding is
+        stopped first."""
         wound = self.wound()
-        wanted = needs(wound)
+        wanted = [step for step in needs(wound) if step not in self.done]
         if wound["bleeding"] and "bandage" in wanted:
             wanted.sort(key=lambda step: step != "bandage")
         return next((step for step in wanted if SUPPLIES[step](self.actor)), None)
@@ -136,6 +138,7 @@ class Treat(Action):
         step = self.next_step()
         if step is not None:
             getattr(self, f"do_{step}")(self.wound())
+            self.done = [*self.done, step]
             if hasattr(self.actor, "practise"):
                 self.actor.practise(SKILL, 3 * MINUTES[step] / 60)
         following = self.next_step()

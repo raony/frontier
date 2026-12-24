@@ -138,6 +138,7 @@ def admin_session(mud_server):
     client.login(ADMIN_USER, ADMIN_PASSWORD)
     client.send("@settime 12:00", expect="It is now")
     client.send("@weather clear", expect="weather")
+    client.send("py import world.geography.noticing as n, world.health.accidents as h; n.UNTRAINED = 10; h.FALL_PER_MILE = {}")
     yield client
     client.quit()
 

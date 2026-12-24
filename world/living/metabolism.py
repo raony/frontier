@@ -3,6 +3,7 @@ from evennia import TICKER_HANDLER, AttributeProperty
 from evennia.utils.utils import lazy_property
 
 from world import gameclock
+from world.actions.seek import skill_value
 from world.climate.shelter import sleep_quality
 from world.health.accidents import feel_the_frost
 from world.health.illness import feel_the_cold
@@ -20,6 +21,7 @@ PERSON_KG = 60
 LETHAL_WATER_SHARE = 0.15
 THIRST_SHARES = (0.01, 0.03, 0.06)
 DEHYDRATION_SHARES = (0.02, 0.05, 0.10, 0.13)
+EARLY_SHARE = 0.5
 
 
 def is_night() -> bool:
@@ -158,6 +160,14 @@ class IntakeNeed(MetabolicNeed):
     capacity = 1000.0
     absorb_per_hour = 500.0
     sated_by = 500.0
+    early_sign = ""
+
+    @property
+    def sign(self) -> str:
+        """What someone who knows the body (`healing`) notices before the need is felt."""
+        if self.level or self.felt < EARLY_SHARE * self.thresholds[0]:
+            return ""
+        return self.early_sign if skill_value(self.obj, "healing") >= 1 else ""
 
     def __init__(self, obj, attribute):
         super().__init__(obj, attribute)
@@ -232,6 +242,7 @@ class HungerManager(IntakeNeed):
     messages = ("", "You feel hungry.", "Your stomach growls; you are very hungry.", "You are starving.")
     labels = ("sated", "hungry", "very hungry", "starving")
     condition = "starvation"
+    early_sign = "your stomach is getting light"
 
     def __init__(self, obj):
         super().__init__(obj, "hunger")
@@ -262,6 +273,7 @@ class ThirstManager(IntakeNeed):
     messages = ("", "You feel thirsty.", "Your mouth is dry and sticky; you need water.", "You are desperate for water.")
     labels = ("quenched", "thirsty", "very thirsty", "desperately thirsty")
     condition = "dehydration"
+    early_sign = "your lips are a little dry"
 
     def __init__(self, obj):
         super().__init__(obj, "thirst")

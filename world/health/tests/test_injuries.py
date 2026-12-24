@@ -243,7 +243,9 @@ class TestTreating(WoundedTestCase):
     def test_foul_water_leaves_it_dirty(self):
         self.injuries.hurt("bite", 0.5, "left arm")
         self.water("pool of dark water")
-        self.treat("bite", "left arm")
+        action = self.person.actions.start(Treat, patient_id=self.person.id, kind="bite", part="left arm")
+        action.finish_step()
+        self.assertIsNone(action.pk)
         self.assertIn("clean", needs(self.wound()))
 
     def test_herbs_do_more_than_a_rag(self):

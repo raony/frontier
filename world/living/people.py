@@ -4,9 +4,10 @@ from typeclasses.skills import SkillableMixin
 from world.living import selfcare
 from world.creatures.base import Creature
 from world.creatures.wildlife import GameFinderMixin
+from world.geography.hiding import HidingMixin
 
 
-class Person(GameFinderMixin, SkillableMixin, Creature):
+class Person(HidingMixin, GameFinderMixin, SkillableMixin, Creature):
     frightens_wildlife = True
     possessive_pronoun = AttributeProperty(default="their")
 

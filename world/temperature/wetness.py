@@ -44,10 +44,12 @@ def level_of(wetness: float) -> int:
 
 class SoakableMixin:
     """A garment that gets wet. `kept_when_wet` is how much of its warmth it keeps soaked
-    (wool more than linen); `repels` how much of the rain runs off it."""
+    (wool more than linen); `repels` how much of the rain runs off it; `holds_sweat` how badly
+    sweat gets out through it, next to ordinary cloth."""
 
     kept_when_wet = 0.3
     repels = 0.0
+    holds_sweat = 1.0
     stored_wetness = AttributeProperty(default=0.0, category=CATEGORY)
     wet_as_of = AttributeProperty(default=0.0, category=CATEGORY)
 

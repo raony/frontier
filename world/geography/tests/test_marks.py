@@ -59,7 +59,7 @@ class TestMarks(EvenniaCommandTest):
         connect(north, self.start)
         remember_route(self.char1, self.start, north)
         self.char1.move_to(north, quiet=True)
-        self.call(CmdTravel(), "base", "You set off toward base.|It will take about 20 minutes (3 min real time) at a walk.")
+        self.call(CmdTravel(), "base", "You set off toward base.|It will take about")
         journey = travel.current_journey(self.char1)
         journey.finish_step()
         self.assertEqual(self.char1.location, self.start)

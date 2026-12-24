@@ -55,10 +55,17 @@ class Walk(Action):
         exit_obj = self.exit
         if exit_obj is None or exit_obj.location != actor.location:
             raise ActionFailed("You can't go that way.")
-        seconds = exit_obj.travel_seconds(actor)
+        seconds = self.party_seconds(exit_obj)
         if seconds == float("inf"):
             raise ActionFailed("You can't move.")
         return seconds
+
+    def party_seconds(self, exit_obj) -> float:
+        """As long as the slowest of those who go along takes."""
+        actor = self.actor
+        followers = actor.followers_in(actor.location) if hasattr(actor, "followers_in") else []
+        rider_apart = [obj for obj in followers if obj != getattr(actor, "mount", None)]
+        return max(exit_obj.travel_seconds(walker) for walker in (actor, *rider_apart))
 
     def at_step(self) -> float | None:
         from world.health.accidents import may_fall
@@ -73,8 +80,12 @@ class Walk(Action):
         fell = may_fall(self.actor, destination)
         following = self.at_arrival()
         if fell and following is not None:
+            self.at_fall()
             raise ActionFailed("You stop to see how badly you are hurt.")
         return following
+
+    def at_fall(self) -> None:
+        """Called when a fall cuts it short."""
 
     def at_arrival(self) -> float | None:
         """Called after each crossing; return game seconds until the next one, or None."""

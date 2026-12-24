@@ -82,7 +82,7 @@ class TestTravel(GeographyTestCase):
                                start_cell=self.start.cell_key, start_biome="plains")
         first = journey.exit.destination
         self.assertEqual(region_of(first.cell), region_of(START))
-        self.assertAlmostEqual(journey.interval * journey.step_ticks, real_seconds(20 * 60), delta=journey.step_ticks)
+        self.assertAlmostEqual(journey.interval * journey.step_ticks, real_seconds(24 * 60), delta=journey.step_ticks)
         while self.leg():
             pass
         self.assertEqual(self.person.location.biome_key, "mountains")
@@ -124,16 +124,16 @@ class TestTravel(GeographyTestCase):
         mountain = ensure_area(mountain_cell)
         below = ensure_area(mountain_cell + Hex(0, 1))
         to_north = connect(self.start, north)
-        self.assertAlmostEqual(to_north.travel_seconds(self.person), 20 * 60)
-        self.assertAlmostEqual(connect(below, mountain).travel_seconds(self.person), 50 * 60)
+        self.assertAlmostEqual(to_north.travel_seconds(self.person), 24 * 60)
+        self.assertAlmostEqual(connect(below, mountain).travel_seconds(self.person), 4.2 * 24 * 60)
         remember_route(self.person, self.start, north)
-        self.assertAlmostEqual(to_north.travel_seconds(self.person), 16 * 60)
+        self.assertAlmostEqual(to_north.travel_seconds(self.person), 0.8 * 24 * 60)
 
     def test_riding_is_quicker(self):
         north = ensure_area(START + Hex(0, -1))
         horse = create_object("world.creatures.animals.Horse", key="horse", location=self.start)
         self.person.start_riding(horse)
-        self.assertAlmostEqual(connect(self.start, north).travel_seconds(self.person), 15 * 60)
+        self.assertAlmostEqual(connect(self.start, north).travel_seconds(self.person), 18 * 60)
 
     def test_progress_bar_moves_along_the_leg(self):
         journey = travel.begin(self.person, mode="heading", heading=0.0, direction="north",

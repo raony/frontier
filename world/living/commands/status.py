@@ -26,8 +26,8 @@ class CmdStatus(Command):
 
         lines = [
             "You check your condition:",
-            f"  Hunger: {caller.hunger.label}",
-            f"  Thirst: {caller.thirst.label}",
+            f"  Hunger: {self.need(caller.hunger)}",
+            f"  Thirst: {self.need(caller.thirst)}",
             f"  Tiredness: {caller.tiredness.label}",
             f"  Sleep: {caller.sleep.label}",
         ]
@@ -42,3 +42,8 @@ class CmdStatus(Command):
         if hasattr(caller, "health"):
             lines.extend(f"  {label}" for label in caller.health.labels())
         caller.msg("\n".join(lines))
+
+    @staticmethod
+    def need(handler) -> str:
+        sign = handler.sign
+        return f"{handler.label}, though {sign}" if sign else handler.label

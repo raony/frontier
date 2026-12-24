@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import random
+
 from evennia import AttributeProperty, create_object, search_tag
 from evennia.utils.utils import iter_to_str
 
@@ -12,9 +14,11 @@ from world.climate.outdoors import UnderTheSkyMixin
 
 from .biomes import get_biome
 from .generator import GENERATOR, build_context
-from .lattice import ABBREVIATIONS, Hex, step_name
+from .lattice import ABBREVIATIONS, Hex, region_center, region_of, step_name
 from . import proximity
 from .memory import known_routes, remember_route, remember_water
+from .noticing import has_noticed, look_for_feature
+from .worldmap import region_feature
 
 CELL = "cell"
 WADING_SLOTS = ("left foot", "right foot", "left leg", "right leg")
@@ -51,6 +55,30 @@ class Area(UnderTheSkyMixin, ExternalRoom):
 
     uses_spots = True
 
+    @property
+    def feature(self) -> str | None:
+        """What marks the region, if this is the area it stands in."""
+        cell = self.cell
+        if cell is None or cell != region_center(region_of(cell)):
+            return None
+        return region_feature(region_of(cell))
+
+    @property
+    def plain_name(self) -> str:
+        """What it is called by someone who hasn't noticed its feature."""
+        names = self.biome.names or (self.biome.key.capitalize(),)
+        return random.Random(self.cell_key).choice(names)
+
+    def get_display_name(self, looker=None, **kwargs):
+        name = super().get_display_name(looker, **kwargs)
+        if looker is None or not hasattr(looker, "attributes") or has_noticed(looker, self):
+            return name
+        return name.replace(self.key, self.plain_name, 1)
+
+    def get_display_desc(self, looker, **kwargs):
+        desc = super().get_display_desc(looker, **kwargs)
+        return desc if has_noticed(looker, self) else desc.replace(f"Close by you see {self.feature}. ", "")
+
     def get_display_exits(self, looker, **kwargs):
         """The ways out, naming where each leads when the looker has walked it."""
         exits = self.filter_visible(self.contents_get(content_type="exit"), looker, **kwargs)
@@ -66,6 +94,7 @@ class Area(UnderTheSkyMixin, ExternalRoom):
 
     def at_object_receive(self, obj, source_location, move_type="move", **kwargs):
         super().at_object_receive(obj, source_location, move_type=move_type, **kwargs)
+        look_for_feature(obj, self)
         if move_type == "traverse" and isinstance(source_location, Area) and source_location != self:
             remember_route(obj, source_location, self)
         if move_type == "traverse":
@@ -202,6 +231,21 @@ class AreaExit(Exit):
     """A mile's way between neighbouring areas: the effort and time of the land it leads
     into, a little quicker for someone who has walked it before and slower in snow."""
 
+    way_minutes = AttributeProperty(default=None, category=GEOGRAPHY)
+
+    @property
+    def travel_minutes(self) -> float:
+        """What a mile of the land it leads into takes, unless a builder set it (a road)."""
+        return self.way_minutes or self.destination.biome.mile_minutes
+
+    @travel_minutes.setter
+    def travel_minutes(self, minutes: float) -> None:
+        self.way_minutes = minutes
+
+    @property
+    def tiredness_cost(self) -> float:
+        return self.destination.biome.mile_effort
+
     @property
     def snow_factor(self) -> float:
         snow = getattr(self.destination, "snow", 0.0)
@@ -221,6 +265,11 @@ class AreaExit(Exit):
 def area_at(cell: Hex) -> Area | None:
     found = [obj for obj in search_tag(cell.key(), category=CELL) if isinstance(obj, Area)]
     return found[0] if found else None
+
+
+def starting_area() -> Area | None:
+    """Where new players begin: the middle of the map. None if there is no map."""
+    return ensure_area(region_center(Hex(0, 0)))
 
 
 def ensure_area(cell: Hex) -> Area | None:
@@ -254,6 +303,10 @@ def add_local_place(parent, kind, name: str, desc: str) -> LocalPlace:
         place.temperature = kind.temperature
     create_object(Exit, key=kind.key, aliases=[f"enter {kind.key}"], location=parent, destination=place)
     create_object(Exit, key="out", aliases=["leave", "exit"], location=place, destination=parent)
+    chance = random.Random(f"{parent.key}:{parent.id}:{kind.key}")
+    for inner in kind.inside:
+        if chance.random() < inner.chance:
+            add_local_place(place, inner, inner.name, inner.desc)
     return place
 
 
@@ -265,12 +318,8 @@ def connect(origin: Area, destination: Area) -> Exit:
     there = step_name(origin.cell, destination.cell)
     back = step_name(destination.cell, origin.cell)
     exit_obj = create_object(AreaExit, key=there, aliases=[SHORT[there]], location=origin, destination=destination)
-    exit_obj.tiredness_cost = destination.biome.mile_effort
-    exit_obj.travel_minutes = destination.biome.mile_minutes
     if not way_to(destination, origin):
-        back_exit = create_object(AreaExit, key=back, aliases=[SHORT[back]], location=destination, destination=origin)
-        back_exit.tiredness_cost = origin.biome.mile_effort
-        back_exit.travel_minutes = origin.biome.mile_minutes
+        create_object(AreaExit, key=back, aliases=[SHORT[back]], location=destination, destination=origin)
     return exit_obj
 
 

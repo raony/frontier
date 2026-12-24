@@ -29,7 +29,7 @@ def set_off(caller, exit_obj) -> bool:
         return False
     verb = "$conj(ride)" if getattr(caller, "mount", None) else "$conj(head)"
     caller.location.msg_contents(f"$You() {verb} off {exit_obj.key}.", from_obj=caller)
-    caller.msg(f"It will take {gameclock.describe_span_and_real(exit_obj.travel_seconds(caller))}.")
+    caller.msg(f"It will take {gameclock.describe_span_and_real(caller.actions.current.party_seconds(exit_obj))}.")
     return True
 
 

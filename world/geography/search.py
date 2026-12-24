@@ -12,6 +12,7 @@ from world.actions.seek import Seek, skill_value
 
 from . import proximity
 from .finds import LandFind, land_find_for
+from .noticing import has_noticed, notice
 
 SEARCH_MINUTES = 10
 OPEN_LAND_CHANCE = 0.5
@@ -78,6 +79,13 @@ class Search(Seek):
         elusive = 1 - getattr(candidate, "elusiveness", 0.0) / 2
         perception = getattr(self.actor, "perception", 1.0)
         return min(1.0, (base + SKILL_BONUS * skill_value(self.actor, "searching")) * elusive * perception)
+
+    def at_step(self) -> float | None:
+        actor, area = self.actor, self.actor.location
+        if getattr(area, "feature", None) and not self.in_the_dark and not has_noticed(actor, area):
+            notice(actor, area)
+            actor.msg(f"You notice {area.feature}.")
+        return super().at_step()
 
     def at_found(self, found) -> None:
         """A lost thing is searched out and you end up by it; a creature is only spotted

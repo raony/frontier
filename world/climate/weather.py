@@ -74,6 +74,11 @@ class Weather:
         return self.clouds >= OVERCAST
 
     @property
+    def humidity(self) -> float:
+        """How full of water the air is, 0 to 1: about half on a clear day, nearly all in rain."""
+        return min(0.95, 0.45 + 0.25 * self.clouds + 0.05 * min(5.0, self.rain))
+
+    @property
     def strength(self) -> int:
         """0 dry, 1 light, 2 steady, 3 heavy."""
         return sum(1 for limit in (DRIZZLE, RAIN, HEAVY) if self.rain >= limit)

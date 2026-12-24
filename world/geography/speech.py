@@ -5,9 +5,11 @@ from __future__ import annotations
 from evennia.utils.utils import iter_to_str
 
 from commands.command import Command
+from commands.spans import start_for
 from world.living import waking
 
 from . import proximity
+from .hiding import Hide
 from .lattice import step_name
 from .places import Area, area_at
 
@@ -62,6 +64,30 @@ class CmdWhisper(Command):
             hearer.msg(f'{who} whispers, "{message}"', from_obj=caller)
 
 
+class CmdHide(Command):
+    """Take cover, so that others have to notice you first.
+
+    Usage:
+      hide
+      hide stop            come out again
+
+    It takes a few minutes and works best in the forest; the stealth skill helps. Whoever
+    comes right up to you finds you. Moving on, talking or setting to work gives you away.
+    Lying hidden, you can also wait for game to come near.
+    """
+
+    key = "hide"
+    locks = "cmd:all()"
+
+    def func(self):
+        caller = self.caller
+        if self.args.strip().lower() in ("stop", "off"):
+            if not caller.hidden:
+                return caller.msg("You aren't hiding.")
+            return caller.come_out()
+        start_for(self, Hide, "$You() $conj(look) for cover.")
+
+
 class CmdShout(Command):
     """Shout, to be heard a long way off.
 
@@ -82,6 +108,8 @@ class CmdShout(Command):
         if not message:
             return caller.msg("Shout what?")
         here = caller.location
+        if hasattr(caller, "come_out"):
+            caller.come_out()
         rouse_sleepers(here, waking.SHAKEN, waking.DISCOMFORT, caller)
         caller.msg(f'You shout, "{message}"')
         for hearer in listeners(here):

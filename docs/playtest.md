@@ -205,3 +205,29 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
 - `tan deer hide` (blade and fire), then `make mittens`, `hood`, `boots`, `trousers`, `coat`. They
   keep frost off your hands and feet.
 - `make axe`, then `chop wood` (or `chop wood 3h`) where trees grow: six pieces of firewood a tree.
+
+## 27. Hiding, and animals that run far
+- `hide` (best in the forest): others lose sight of you until they notice you. Moving, talking or
+  working gives you away. `hide stop` comes out.
+- A deer that runs may cross into the next area: "The deer runs off to the north." Follow it within
+  two game hours and you may find it there.
+- A limping dog or horse now slows down whoever walks with it, and wandering animals take as
+  long as you to cross a mile. You can't throw a stick a mile any more.
+
+## 28. A bigger world, seen better or worse
+- The map has 91 regions now (19 before). As owner: `@region` draws it, `@region 3,-1` tells what
+  one is, `@region 3,-1 = hills, a crooked oak` changes it.
+- Walking is slower off the plains, as you asked: 2.5 mph on plains, 1.25 in forest and hills,
+  0.6 in mountains and marsh. `north` tells you how long a mile takes.
+- Without the `wilderness` skill you may walk past what marks a region (the lone oak) without
+  noticing; searching finds it.
+- `travel <direction>` stops when you come upon a cave or hollow you never saw. `travel on` goes on.
+- Caves can have a passage and a chamber further in.
+- `look north` shows smoke or a glow if a campfire burns a mile that way.
+- New characters start at the lone oak.
+
+## 29. Small body things
+- With the `healing` skill, `status` tells you early: "Thirst: quenched, though your lips are a
+  little dry".
+- Damp air makes it harder to cool down; hide clothes hold sweat in more than linen. Hard work no
+  longer counts as overheating as early as before.
