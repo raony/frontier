@@ -17,12 +17,12 @@ from world.utils import narrate
 from . import proximity
 from .lattice import region_of
 from .memory import remember_water
-from .worldmap import water_quality
+from .worldmap import forage_quality, water_quality
 
 DARK_FACTOR = 0.5
 SKILL_BONUS = 0.1
 MIN_QUALITY = 0.5
-STONE_CHANCE = 0.5
+FIBRE_QUALITY = 1.0
 
 
 class LandFind:
@@ -126,30 +126,52 @@ class WaterFind(LandFind):
         self.area.msg_contents("$You() $conj(find) $obj(source).", from_obj=actor, mapping={"source": source})
 
 
-class StoneFind(LandFind):
-    """A stone that fits the hand; there are always more."""
+class LooseFind(LandFind):
+    """Something small there is always more of: set `key`, `typeclass`, `odds`."""
 
     gathered = True
-    words = ("stone", "stones", "rock", "rocks", "pebble", "pebbles")
+    key = ""
+    typeclass = ""
+    odds = 0.5
 
     def available(self) -> bool:
         return True
 
     def base_chance(self) -> float:
-        return STONE_CHANCE
+        return self.odds
 
     def found(self, actor) -> None:
-        stone = create_object("typeclasses.tools.Stone", key="stone", location=None)
+        thing = create_object(self.typeclass, key=self.key, location=None)
         holding = getattr(actor, "held_items", None)
         if holding is not None and holding.available_slots:
-            stone.move_to(actor, quiet=True)
+            thing.move_to(actor, quiet=True)
         else:
-            stone.move_to(actor.location, quiet=True)
-            proximity.join([stone], actor)
-        narrate(actor, "$You() $conj(find) $you(stone).", stone=stone)
+            thing.move_to(actor.location, quiet=True)
+            proximity.join([thing], actor)
+        narrate(actor, "$You() $conj(find) $you(thing).", thing=thing)
 
 
-LAND_FINDS = (FirewoodFind, WaterFind, StoneFind)
+class StoneFind(LooseFind):
+    """A stone that fits the hand."""
+
+    words = ("stone", "stones", "rock", "rocks", "pebble", "pebbles")
+    key = "stone"
+    typeclass = "typeclasses.tools.Stone"
+
+
+class FibreFind(LooseFind):
+    """Nettles, bark or reeds that can be twisted into cord."""
+
+    words = ("fibres", "fibre", "fibers", "fiber", "nettles", "reeds", "plant fibres")
+    key = "bundle of fibres"
+    typeclass = "typeclasses.tools.Fibres"
+    nothing_here = "Nothing that would make cord grows here."
+
+    def available(self) -> bool:
+        return forage_quality(region_of(self.area.cell)) >= FIBRE_QUALITY
+
+
+LAND_FINDS = (FirewoodFind, WaterFind, StoneFind, FibreFind)
 
 
 def water_sources_in(area) -> list:

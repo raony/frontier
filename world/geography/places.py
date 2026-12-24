@@ -68,6 +68,10 @@ class Area(ExternalRoom):
         proximity.arrive(obj)
         proximity.look_about(obj, quiet=True)
         self.show_water(obj)
+        if proximity.tracks_sight(obj):
+            from .marks import renew_marks_in
+
+            renew_marks_in(obj, self)
         proximity.get_noticed(obj, quiet=True)
         self.alarm_wildlife(obj)
         if move_type in ("drop", "throw") and source_location is not None:

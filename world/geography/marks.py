@@ -3,6 +3,7 @@
 `mark spring as base` names the spring; with nothing by you, `mark here as base`
 leaves a Marker at your feet that only you can see. Marks are kept on the person
 (attribute "marks", category "geography") as name -> {"area": id, "target": id}.
+Like any memory of the land, a mark fades unless you come back to it now and then.
 `travel base` then follows the quickest way you know to the mark's area and walks
 up to what you marked.
 """
@@ -14,7 +15,7 @@ from evennia import AttributeProperty, create_object, search_object
 from typeclasses.objects import Object
 
 from . import proximity
-from .memory import remember_water
+from .memory import MARKS_MATTER, drop_memory, recaller, remember_water, renew
 
 MARKS = "marks"
 MEMORY = "geography"
@@ -35,8 +36,21 @@ class Marker(Object):
         return ["your mark", *super().get_display_states(looker, **kwargs)]
 
 
-def marks(person) -> dict[str, dict]:
+def all_marks(person) -> dict[str, dict]:
     return dict(person.attributes.get(MARKS, default={}, category=MEMORY))
+
+
+def marks(person) -> dict[str, dict]:
+    """The marks still remembered."""
+    recalls = recaller(person, MARKS_MATTER)
+    return {name: mark for name, mark in all_marks(person).items() if recalls(f"mark:{name}")}
+
+
+def renew_marks_in(person, area) -> None:
+    """Coming back to a marked place renews the mark."""
+    here = [f"mark:{name}" for name, mark in marks(person).items() if mark.get("area") == area.id]
+    if here:
+        renew(person, *here)
 
 
 def _save(person, found: dict) -> None:
@@ -70,7 +84,7 @@ def find(person, name: str) -> tuple[str, dict] | None:
 
 
 def forget(person, name: str) -> bool:
-    found = marks(person)
+    found = all_marks(person)
     mark = found.pop(name, None)
     if mark is None:
         return False
@@ -78,6 +92,7 @@ def forget(person, name: str) -> bool:
     if isinstance(target, Marker) and target.owner_id == person.id:
         target.delete()
     _save(person, found)
+    drop_memory(person, f"mark:{name}")
     return True
 
 
@@ -109,7 +124,8 @@ def put_mark(person, name: str, target=None):
             proximity.join([target], person)
     if target.is_typeclass("world.physical.liquid.WaterSource", exact=False):
         remember_water(person, target)
-    found = marks(person)
+    found = all_marks(person)
     found[name] = {"area": person.location.id, "target": target.id}
     _save(person, found)
+    renew(person, f"mark:{name}")
     return target

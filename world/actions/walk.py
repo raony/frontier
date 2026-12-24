@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from evennia import AttributeProperty, search_object
 
+from world.geography.pace import pace_of
+
 from .action import Action, ActionFailed
 
 
@@ -31,10 +33,15 @@ class Walk(Action):
         minutes = getattr(exit_obj, "travel_minutes", 0) or 0
         cost = getattr(exit_obj, "tiredness_cost", 0) or 0
         ground = cost * 60 / minutes / LEVEL_GROUND if minutes and cost else 1.0
+        ground *= pace_of(actor).exertion
         if getattr(actor, "mount", None):
             return ground * RIDING_EXERTION
         burden = getattr(actor, "burden", None)
         return ground * (min(MOST_LOAD, burden.movement_factor) if burden is not None else 1.0)
+
+    @property
+    def concealment(self) -> float:
+        return pace_of(self.actor).concealment
 
     def progress_label(self) -> str:
         exit_obj = self.exit

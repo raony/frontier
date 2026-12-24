@@ -160,6 +160,7 @@ class TestBodyHeat(ThermalTestCase):
         walking = self.person.movement_cost(1.0)
         self.person.thermal.core = 31
         self.assertEqual(self.person.agility, 0.6)
+        self.assertAlmostEqual(self.person.holding_strength, 10000 * 0.85 * 0.5)
         self.assertTrue(self.person.abilities.weakened("strength"))
         self.assertAlmostEqual(self.person.movement_cost(1.0), walking / 0.65)
 

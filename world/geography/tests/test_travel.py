@@ -96,6 +96,14 @@ class TestTravel(GeographyTestCase):
             pass
         self.assertEqual(self.person.location.biome_key, "forest")
 
+    def test_zigzagging_east_takes_no_longer_than_a_straight_line(self):
+        east = travel.begin(self.person, mode="heading", heading=90.0, direction="east",
+                            start_cell=self.person.location.cell_key, start_biome="plains")
+        slanted = east.plan_leg()
+        east.mode = "path"
+        east.path = [search_object(f"#{east.exit_id}")[0].destination.id]
+        self.assertAlmostEqual(slanted / east.plan_leg(), 0.866, places=2)
+
     def test_heading_into_the_sea_stops_at_the_shore(self):
         travel.begin(self.person, mode="heading", heading=270.0, direction="west",
                      start_cell=self.start.cell_key, start_biome="plains")

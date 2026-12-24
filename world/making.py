@@ -34,6 +34,8 @@ RECIPES = {
     recipe.key: recipe
     for recipe in (
         Recipe("stone knife", "typeclasses.tools.StoneKnife", "a stone", "typeclasses.tools.Stone", 30),
+        Recipe("cord", "typeclasses.tools.Cord", "a bundle of fibres", "typeclasses.tools.Fibres", 30),
+        Recipe("snare", "world.creatures.snares.Snare", "a cord", "typeclasses.tools.Cord", 10),
         Recipe("spear", "typeclasses.tools.Spear", "a piece of firewood", "typeclasses.light.Firewood", 90, True),
     )
 }

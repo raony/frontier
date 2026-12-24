@@ -1,4 +1,4 @@
-"""Simple tools and weapons: a stone, a stone knife, a spear."""
+"""Simple tools, weapons and materials: a stone, a stone knife, a spear, fibres, cord."""
 
 from evennia import AttributeProperty
 
@@ -41,6 +41,20 @@ class Spear(Tool):
     default_volume = 1500
     hunting_power = AttributeProperty(default=1.0, category=CATEGORY)
     fells_big_game = AttributeProperty(default=True, category=CATEGORY)
+
+
+class Fibres(Item):
+    """A bundle of plant fibres, to be twisted into cord."""
+
+    default_weight = 100
+    default_volume = 300
+
+
+class Cord(Item):
+    """A few arm's lengths of twisted cord."""
+
+    default_weight = 50
+    default_volume = 50
 
 
 class Carcass(Item):

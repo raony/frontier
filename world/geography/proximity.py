@@ -15,8 +15,8 @@ while at least two things share it; whoever is left alone goes back to no spot.
 
 Small things (not `conspicuous`) can only be seen from their own spot, so an
 item left lying with no spot is lost to sight, except to a person who left it there:
-they remember where it lies (attribute "left") until they leave the area or someone
-takes it. Large things (fires, bushes) and
+they remember where it lies (attribute "left") until it slips their mind (`memory`) or
+someone takes it. Large things (fires, bushes) and
 people are seen across the area. Elusive creatures (animals, `elusiveness`)
 have to be noticed first: each onlooker that `tracks_sight` keeps the ids it
 has made out (attribute "sighted"), starting afresh in every area it enters. Rooms that don't `use_spots` (old
@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import random
 import uuid
+
+from .memory import drop_memory, recaller, renew, renewed
 
 CATEGORY = "proximity"
 KEY = "spot"
@@ -130,17 +132,48 @@ def stop_watching(viewer, keep=()) -> None:
         viewer.attributes.remove(WATCHING, category=CATEGORY)
 
 
+def left_key(obj_id: int, area) -> str:
+    return f"left:{obj_id}:{area.id}"
+
+
 def left_behind(viewer) -> list:
-    """Ids of the small things in its area `viewer` walked away from and could find again."""
-    return viewer.attributes.get(LEFT, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
+    """Ids of the small things `viewer` walked away from in its area and could find again."""
+    ids = viewer.attributes.get(LEFT, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
+    area = getattr(viewer, "location", None)
+    if not ids or area is None:
+        return []
+    known, recalls = renewed(viewer), recaller(viewer)
+    return [obj_id for obj_id in ids if (key := left_key(obj_id, area)) in known and recalls(key)]
 
 
 def remember_left(viewer, things: list) -> None:
-    ids = [obj.id for obj in things if not getattr(obj, "conspicuous", True)]
-    known = left_behind(viewer)
-    new = [obj_id for obj_id in ids if obj_id not in known]
+    things = [obj for obj in things if not getattr(obj, "conspicuous", True) and obj.location is not None]
+    if not things:
+        return
+    stored = viewer.attributes.get(LEFT, default=[], category=CATEGORY)
+    new = [obj.id for obj in things if obj.id not in stored]
     if new:
-        viewer.attributes.add(LEFT, [*known, *new], category=CATEGORY)
+        viewer.attributes.add(LEFT, [*stored, *new], category=CATEGORY)
+    renew(viewer, *(left_key(obj.id, obj.location) for obj in things))
+
+
+def forget_what_is_gone(viewer) -> None:
+    """On coming back somewhere: drop from memory the things left here that have been taken
+    or have slipped the mind."""
+    stored = viewer.attributes.get(LEFT, default=[], category=CATEGORY)
+    if not stored or viewer.location is None:
+        return
+    lying = {obj.id for obj in viewer.location.contents}
+    remembered = left_behind(viewer)
+    known = renewed(viewer)
+    gone = [
+        obj_id
+        for obj_id in stored
+        if left_key(obj_id, viewer.location) in known and (obj_id not in lying or obj_id not in remembered)
+    ]
+    if gone:
+        drop_memory(viewer, *(left_key(obj_id, viewer.location) for obj_id in gone))
+        viewer.attributes.add(LEFT, [obj_id for obj_id in stored if obj_id not in gone], category=CATEGORY)
 
 
 def sighted(viewer) -> list:
@@ -327,7 +360,7 @@ def arrive(obj) -> None:
     _set_spot(obj, None)
     stop_watching(obj)
     obj.attributes.remove(SIGHTED, category=CATEGORY)
-    obj.attributes.remove(LEFT, category=CATEGORY)
+    forget_what_is_gone(obj)
     if not uses_spots(obj.location):
         return
     present = [other for other in companions(obj) if other.location == obj.location]

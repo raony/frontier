@@ -13,14 +13,14 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Clouds dimming the moon (needs weather).
 
 ## Proximity follow-ups
-- Snares set along the tracks of small game, checked later (needs cord).
 - Better weapons (bow, sling, fire-hardened and stone-tipped spears); throwing at a chosen
   animal with `throw`.
 - Raw meat spoiling, and drying or smoking it; tanning hides into clothing.
 - Players hiding from each other with the same sighting mechanism (people are always
   seen for now).
 - Predators, fed by the game of the regions around them.
-- Seasons: forage (and what it yields) changing through the year.
+- Seasons: forage (and what it yields) changing through the year. Changes how hard it is to
+  live off the land, so agree with the owner on which season the calendar starts in.
 - Water quality: stagnant water (marsh pools) that makes you sick unless boiled.
 - Cutting trees for wood (needs an axe), beyond deadwood.
 - Fleeing animals could run into a neighbouring area.
@@ -29,17 +29,13 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 ## Travel pace and effort
 - Speeds closer to the owner's reference (D&D-like, 20 miles a day on plains): plains
   ~2.5 mph, forest and hills ~1.25 mph, mountains and marsh ~0.6 mph.
-- Compensate the ~15% longer east/west zigzag in leg time.
 - Wandering animals and followers still cross timed exits at once.
-- Paces later: slow (less tiring, notices more) and forced (faster, much more tiring).
 - Real-time length of journeys stays as is for now (semi-idle play: set off, log out,
   come back); to be revisited.
 
 ## Wilderness memory (abilities and skills)
-- All of this depends on the person: a `wilderness` skill (with perception and other
-  abilities) decides how well they remember where they put things, the ways they have
-  walked (`travel to`), the things they left in an area, their marks, known water and landmarks. Someone poor at it doesn't even
-  notice a region's key feature, so can't use it to find the way back later.
+- Someone poor at `wilderness` doesn't even notice a region's key feature, so can't use it
+  to find the way back later.
 
 ## Timed actions
 - Move other slow work onto `world.actions`: cooking, eating a big
@@ -49,7 +45,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 ## Needs follow-ups
 Needs are in real units now, with stomachs and conditions that weaken abilities (see
 docs/health-and-temperature.md). Still to do:
-- Numb fingers lower grip as well as agility (grip is not an ability yet).
 - Noticing it coming: skills to read the early signs (dark urine, headache).
 - Sleep: where you sleep matters (shelter, bedding, cold ground); predators rousing
   sleepers.

@@ -14,6 +14,8 @@ Three kinds of journey:
 
 from __future__ import annotations
 
+import math
+
 from evennia import AttributeProperty, search_object
 
 from world.actions import ActionFailed, Walk
@@ -130,7 +132,15 @@ class Travel(Walk):
         current = self.actor.location
         area = Journey(self).next_area(current)
         self.exit_id = connect(current, area).id
-        return super().at_begin()
+        return super().at_begin() * self.straightness(current, area)
+
+    def straightness(self, current: Area, area: Area) -> float:
+        """How much of the leg counts toward the heading: areas have no neighbours due east
+        or west, so the zigzag of legs that way is walked as the straight line it stands for."""
+        if self.mode != "heading":
+            return 1.0
+        leg = bearing(cell_position(current.cell), cell_position(area.cell))
+        return max(0.5, math.cos(math.radians(leg - self.heading)))
 
     def at_begin(self) -> float:
         if not isinstance(self.actor.location, Area):

@@ -21,7 +21,9 @@ from django.conf import settings
 from evennia import TICKER_HANDLER, create_object
 
 from world import gameclock
+from world.actions import Walk
 from world.geography import proximity
+from world.geography.pace import pace_of
 from world.geography.lattice import region_of
 from world.geography.worldmap import forage_quality, region_tile
 
@@ -149,7 +151,11 @@ class GameFinderMixin:
     """People out in the land now and then come upon wild animals."""
 
     tracks_sight = True
-    game_seeking = 1.0
+
+    @property
+    def game_seeking(self) -> float:
+        """How much it looks out for game: on the move, more the slower it goes."""
+        return pace_of(self).notices if isinstance(self.actions.current, Walk) else 1.0
 
     @property
     def wildlife_interval(self) -> int:

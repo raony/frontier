@@ -20,6 +20,7 @@ from world.actions import ActionFailed
 from . import proximity
 from .approach import Approach
 from .finds import land_find_for
+from .pace import CmdPace
 from .search import Search
 from .speech import CmdShout, CmdWhisper
 from .view import cells_toward, view_toward
@@ -270,6 +271,7 @@ class CmdSearch(Command):
       search [for] <thing>
       search for firewood
       search for water
+      search for stones, search for fibres
       search for <thing> <time>     search for firewood 2h, search until dusk
 
     Out in the open, small things left lying apart are soon lost to sight. A
@@ -471,4 +473,5 @@ class GeographyCmdSet(CmdSet):
         self.add(CmdSearch())
         self.add(CmdWhisper())
         self.add(CmdShout())
+        self.add(CmdPace())
         self.add(CmdWorldMap())

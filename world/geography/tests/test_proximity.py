@@ -5,6 +5,7 @@ from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
 
 from commands.forage import Forage
 from world.equipment.commands.carry import CmdGet
+from world import gameclock
 from world.geography import proximity
 from world.geography.approach import Approach
 from world.geography.search import Search
@@ -93,11 +94,22 @@ class TestSmallThings(ProximityTestCase):
         self.stick.move_to(self.area, quiet=True)
         self.assertIn("stick", self.alice.at_look(self.area))
 
-    def test_leaving_the_area_you_forget_where_it_lies(self):
+    def test_coming_back_you_remember_where_it_lies_for_a_while(self):
         self.stick.move_to(self.alice, quiet=True)
         self.stick.move_to(self.area, quiet=True, move_type="drop")
         self.alice.move_to(self.room1, quiet=True)
         self.alice.move_to(self.area, quiet=True)
+        self.assertTrue(self.stick.access(self.alice, "view"))
+        later = gameclock.now_seconds() + 11 * 86400
+        with patch("world.geography.memory.gameclock.now_seconds", return_value=later):
+            self.assertFalse(self.stick.access(self.alice, "view"))
+
+    def test_what_someone_took_and_dropped_elsewhere_is_not_remembered_there(self):
+        self.stick.move_to(self.alice, quiet=True)
+        self.stick.move_to(self.area, quiet=True, move_type="drop")
+        elsewhere = ensure_area(self.area.cell + Hex(0, -1))
+        self.stick.move_to(elsewhere, quiet=True, move_type="teleport")
+        self.alice.move_to(elsewhere, quiet=True)
         self.assertFalse(self.stick.access(self.alice, "view"))
 
     def test_a_pile_left_behind_is_counted_and_can_be_approached(self):

@@ -141,6 +141,7 @@ def test_rest_for_a_while_then_get_up(player, admin):
 
 
 def test_sleep_until_dawn(player, admin):
+    admin.run("@setdatetime 1-1-1 12:00", expect="It is now")
     admin.py(f"{admin.obj(player.dbref)}.sleep.value = 20")
     asleep = player.send("sleep until dawn")
     assert "You mean to sleep for about 17 and a half hours" in asleep

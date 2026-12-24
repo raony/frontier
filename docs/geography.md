@@ -43,7 +43,7 @@ their compass direction). A generator turns it into an `AreaDraft` (name, descri
 local places). `TemplateGenerator` uses the biome tables in `biomes.py`, seeded by the
 cell so results are stable. A local LLM will replace it behind the same `draft(context)`.
 
-## Hunting
+## Hunting and snares
 
 `world/creatures/hunting.py`. A round of `Hunt` is 20 minutes looking for tracks; the
 chance of game is the region's density (`small_game`, `big_game`) x 0.12 (hare) or 0.05
@@ -54,6 +54,19 @@ notices nothing, the strike hits with 0.15 + 0.15 x skill, times the weapon's
 or 15% (big) off the region's game, which grows back in full over 60 or 150 days.
 A carcass is butchered into meat (1.2 kcal a gram) and a hide with something sharp.
 Simple tools are recipes in `world/making.py`.
+
+Snares (`world/creatures/snares.py`) are worked out when checked: each hour they stood is a
+chance of 0.012 x small game x (1 + skill / 2), shared by the snares of the area (divided by
+the square root of their number).
+
+## Memory
+
+`world/geography/memory.py` keeps what each person remembers of the land: ways walked, fresh
+water, marks and small things left lying (`proximity.left_behind`). A memory lasts
+10 game days (untrained), 30 (novice) or 120 (journeyman in `wilderness`) x perception; a
+master forgets nothing. Each time it is renewed, by walking the way or seeing the thing
+again, it lasts that much longer, up to 10 times; water and marks last three times as long.
+Walking practises `wilderness`, new ways far more than known ones.
 
 ## Travel
 
@@ -67,6 +80,9 @@ series of those walks. Moving any other way, resting, passing out or starting an
 action ends it. Exits with no `travel_minutes` (into a cave, old hand-built rooms) are
 crossed at once.
 
+- `pace slow|steady|forced` (`world/geography/pace.py`) multiplies the time of a mile (1.35,
+  1, 0.7), its strain (0.6, 1, 1.9) and what it burns an hour (0.65, 1, 1.7). Going slowly
+  also hides you better and notices more game.
 - A direction (`north`, `ne`, `sw`...) out in the open walks one mile into the
   neighbouring area, making the way there if nobody has gone before (`CmdStep`; an
   existing exit takes precedence). Areas are six-sided with flat north and south sides,

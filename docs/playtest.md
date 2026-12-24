@@ -108,3 +108,20 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   eaten raw for now and doesn't spoil yet.
 - Untrained you will mostly fail; a stone is good only for hares. Hunting the same region
   over and over thins out its game for weeks.
+
+## 14. Snares
+- `search for fibres`, `make cord`, `make snare`, then `set snare` out in the land. Come back
+  hours later, go up to it and `check snares`. Pick a snare up to take it down. One snare
+  catches a hare every few days, more with the hunting skill; set several.
+
+## 15. Remembering the land
+- You remember where you left things when you come back to an area, not only while you stay.
+- Memories fade: a way walked once lasts about ten game days for someone untrained
+  (40 real hours), much longer if you walk it again, and with the new `wilderness` skill,
+  which grows by walking. Marks and water last three times as long.
+
+## 16. Small things
+- Violent shivering numbs your fingers: you can hold only half as much.
+- Travelling due east or west no longer takes 15% longer than it should.
+- `pace slow`, `pace steady` or `pace forced` sets how hard you press on when walking: slow
+  is easier and notices more, forced is a third quicker and nearly twice as tiring.

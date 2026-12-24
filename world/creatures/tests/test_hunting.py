@@ -5,9 +5,9 @@ from unittest.mock import patch
 from evennia import create_object
 from evennia.utils.test_resources import EvenniaCommandTest
 
-from commands.hunting import CmdButcher, CmdHunt, CmdMake, CmdStalk
+from commands.hunting import CmdButcher, CmdHunt, CmdMake, CmdSetSnare, CmdStalk
 from world import gameclock
-from world.creatures import hunting, wildlife
+from world.creatures import hunting, snares, wildlife
 from world.geography import proximity
 from world.geography.lattice import Hex, region_center
 from world.geography.places import ensure_area
@@ -142,6 +142,57 @@ class TestDepletion(HuntingTestCase):
         with patch("world.creatures.wildlife.gameclock.now_seconds", return_value=later):
             self.assertAlmostEqual(wildlife.region_game(REGION)[0], small, places=2)
         self.assertIsNotNone(tile)
+
+
+class TestSnares(HuntingTestCase):
+    def set_one(self):
+        create_object("world.creatures.snares.Snare", key="snare", location=self.plains).move_to(self.char1, quiet=True)
+        self.call(CmdSetSnare(), "", "You start setting a snare.", cmdstring="set snare")
+        self.char1.actions.current.finish_step()
+        return snares.snares_in(self.plains)[-1]
+
+    def test_from_fibres_to_a_snare(self):
+        self.give("tools.Fibres", "bundle of fibres")
+        self.call(CmdMake(), "cord", "You start making a cord.")
+        self.char1.actions.current.finish_step()
+        self.call(CmdMake(), "snare", "You start making a snare.")
+        self.char1.actions.current.finish_step()
+        self.assertTrue(any(isinstance(item, snares.Snare) for item in self.char1.held_items.all))
+
+    def test_nothing_to_set(self):
+        self.call(CmdSetSnare(), "", "You have no snare to set.", cmdstring="set snare")
+
+    def test_a_set_snare_catches_over_time(self):
+        snare = self.set_one()
+        self.assertTrue(snare.is_set)
+        self.assertTrue(proximity.together(self.char1, snare))
+        self.assertEqual(snares.catch_chance(snare, 0), 0)
+        self.assertGreater(snares.catch_chance(snare, 48), snares.catch_chance(snare, 8))
+        with patch("world.creatures.snares.random.random", return_value=0.99):
+            self.call(CmdSetSnare(), "", "The snare is empty.", cmdstring="check snares")
+        snare.set_at -= 24 * 3600
+        with patch("world.creatures.snares.random.random", return_value=0.0):
+            self.call(CmdSetSnare(), "", "You find dead hare in a snare.", cmdstring="check snares")
+        self.assertTrue(proximity.together(self.char1, self.named("dead hare")[0]))
+        self.assertTrue(snare.is_set)
+
+    def test_skill_helps_and_crowding_does_not(self):
+        snare = self.set_one()
+        alone = snares.catch_chance(snare, 8)
+        self.set_one()
+        self.assertLess(snares.catch_chance(snare, 8), alone)
+        snare.setter_skill = 3
+        self.assertGreater(snares.catch_chance(snare, 8), alone)
+
+    def test_picked_up_it_is_no_longer_set(self):
+        snare = self.set_one()
+        snare.move_to(self.char1, quiet=True)
+        self.assertFalse(snare.is_set)
+
+    def test_far_from_it(self):
+        self.set_one()
+        proximity.step_away(self.char1)
+        self.call(CmdSetSnare(), "", "The snare is too far away.", cmdstring="check snares")
 
 
 class TestButcherAndMake(HuntingTestCase):

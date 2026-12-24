@@ -19,7 +19,8 @@ readily it notices things; agility how surely it strikes when hunting.
   practise their `skill`; `time` practises time keeping. Looking for things slowly trains
   perception too, up to 1.5 times the natural value.
 - Skills in use: `foraging`, `searching` (firewood, water, stones, lost things),
-  `time_keeping`, `hunting` (hunt, stalk, butcher), `crafting` (`make`).
+  `time_keeping`, `hunting` (hunt, stalk, butcher), `crafting` (`make`),
+  `wilderness` (how long you remember the land; grows with walking).
 - Player command: `skills` shows text-only levels (no numbers).
 - Builder commands: `createskill`, `setskill`.
 

@@ -13,7 +13,7 @@ HYPOTHERMIA = register(
                 "You are shivering.",
                 onset="You start to shiver.",
                 easing="Your shivering calms down.",
-                effects={"per_hour": {"tiredness": 1.0}, "abilities": {"agility": 0.9}},
+                effects={"per_hour": {"tiredness": 1.0}, "abilities": {"agility": 0.9}, "grip": 0.9},
             ),
             Stage(
                 "moderate",
@@ -23,6 +23,7 @@ HYPOTHERMIA = register(
                 effects={
                     "per_hour": {"tiredness": 2.0},
                     "abilities": {"agility": 0.6, "strength": 0.85, "endurance": 0.65, "perception": 0.9},
+                    "grip": 0.5,
                     "stupor": 16,
                 },
             ),

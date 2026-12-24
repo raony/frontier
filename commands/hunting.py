@@ -6,7 +6,9 @@ from typeclasses.tools import Carcass
 from world import gameclock
 from world.actions import ActionFailed
 from world.creatures.hunting import Butcher, Hunt, Stalk
+from world.creatures.snares import SetSnare, Snare, check, snares_in
 from world.geography import proximity
+from world.living.selfcare import carried
 from world.making import RECIPES, Make, find_recipe
 
 from .command import Command
@@ -97,6 +99,49 @@ class CmdButcher(Command):
         start_for(self, Butcher, "$You() $conj(start) butchering $you(carcass).", None, {"carcass": carcass}, carcass_id=carcass.id)
 
 
+class CmdSetSnare(Command):
+    """Set a snare for small game, or check the ones you set.
+
+    Usage:
+      set snare
+      check snares
+
+    Setting one takes a quarter of an hour. Come back hours later and check it: it may
+    hold a hare. Rich land, the hunting skill and leaving some room between snares help.
+    To take a snare down, just get it.
+    """
+
+    key = "set snare"
+    aliases = ["check snare", "check snares", "check"]
+    locks = "cmd:all()"
+
+    def func(self):
+        if self.cmdstring.lower().startswith("check"):
+            return self.check()
+        caller = self.caller
+        snare = next((obj for obj in carried(caller) if isinstance(obj, Snare)), None)
+        if snare is None:
+            return caller.msg("You have no snare to set.")
+        start_for(self, SetSnare, "$You() $conj(start) setting a snare.", None, snare_id=snare.id)
+
+    def check(self):
+        caller = self.caller
+        if not proximity.can_look(caller):
+            return caller.msg("It's too dark to see.")
+        seen = [snare for snare in snares_in(caller.location) if snare.access(caller, "view")]
+        if not seen:
+            return caller.msg("You see no snares set here.")
+        near = [snare for snare in seen if proximity.together(caller, snare)]
+        if not near:
+            return caller.msg("The snare is too far away. Approach it first.")
+        for snare in near:
+            carcass = check(snare)
+            if carcass:
+                self.send_room_message("$You() $conj(find) $you(carcass) in a snare.", mapping={"carcass": carcass})
+            else:
+                caller.msg("The snare is empty.")
+
+
 class CmdMake(Command):
     """Make something simple by hand.
 
@@ -134,4 +179,5 @@ class HuntingCmdSet(CmdSet):
         self.add(CmdHunt())
         self.add(CmdStalk())
         self.add(CmdButcher())
+        self.add(CmdSetSnare())
         self.add(CmdMake())
