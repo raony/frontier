@@ -6,7 +6,7 @@ from typeclasses.hextile import HexTile
 
 from .atlas import ATLAS, STARTER_MAP
 from .biomes import Biome, get_biome
-from .lattice import Hex, region_of, region_position
+from .lattice import Hex, region_of
 
 
 def region_tile(region: Hex) -> HexTile | None:
@@ -104,18 +104,15 @@ MAP_LETTERS = {"plains": "-", "forest": "f", "hills": "n", "mountains": "M", "ma
 
 
 def draw_map(here: Hex | None = None) -> str:
-    """The regions as letters, north up; `here` is shown as @."""
+    """The regions as letters, north roughly up; `here` is shown as @."""
     rows: dict[int, dict[int, str]] = {}
     for tile in HexTile.objects.all_family():
         region = Hex(int(tile.db.q or 0), int(tile.db.r or 0))
-        x, y = region_position(region)
         letter = "@" if region == here else MAP_LETTERS.get(tile.db.terrain, "?")
-        rows.setdefault(round(y * 2), {})[round(x / 0.866)] = letter
+        rows.setdefault(region.q + region.r, {})[region.q - region.r] = letter
     if not rows:
         return ""
     left = min(min(row) for row in rows.values())
-    lines = []
-    for y in sorted(rows, reverse=True):
-        row = rows[y]
-        lines.append("".join(row.get(x, " ") for x in range(left, max(row) + 1)))
-    return "\n".join(lines)
+    return "\n".join(
+        "".join(row.get(column, " ") for column in range(left, max(row) + 1)) for _south, row in sorted(rows.items())
+    )

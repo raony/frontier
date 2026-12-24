@@ -47,6 +47,7 @@ def test_clock_runs_six_times_faster_than_real_time(clock):
 
 
 def test_sunrise_is_announced_outdoors(player, clock):
+    clock.run("@setdatetime 1-1-1 12:00", expect="It is now")
     clock.set_time("05:59:54")
     assert "The sun rises from the eastern horizon." in player.read(expect="The sun rises", timeout=8)
 

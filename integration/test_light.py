@@ -40,6 +40,7 @@ def test_someone_elses_torch_lights_the_room(make_player, admin, cellar):
     admin.create("typeclasses.light.Tinderbox", "tinderbox", cellar)
     bearer.send("get torch")
     bearer.send("light torch")
+    companion.read(expect="lights torch")
     assert "Cellar" in companion.send("look")
 
 
