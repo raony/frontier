@@ -175,3 +175,15 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   peak and pass in days; rest, eat and drink to get over them sooner.
 - Try as owner: `py self.search("alice").illness.catch("stomach sickness", 0.7)`; it sets in after
   some hours (up to two or three real hours), `reset alice` clears it.
+
+## 24. Wounds
+- You can fall on a journey (above all in mountains, in the dark or at a forced pace), cut
+  yourself making a knife or butchering, burn a hand cooking, and freeze bare hands and feet.
+  `status` tells where it hurts; others see it when they look at you.
+- `treat` tends your worst wound, `treat left leg` a given one, `treat bob` someone else's.
+  Bandages: `make bandage` from a shirt you don't wear. Herbs: `search for herbs`, then `treat` uses
+  them. Wash wounds with clean water; a broken bone needs firewood and cord for a splint.
+- A deep cut kills within hours if nothing is done; a dirty one can fester for days and
+  bring a fever (`chew willow` helps).
+- Try as owner: `py self.search("alice").injuries.hurt("cut", 0.8, "left arm")` (kinds: cut, bite,
+  bruise, sprain, fracture, burn, frostbite).

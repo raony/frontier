@@ -19,6 +19,7 @@ from world.actions.seek import Seek, practise, skill_value
 from world.geography import proximity
 from world.geography.approach import Approach
 from world.geography.lattice import region_of
+from world.health.accidents import may_slip
 from world.utils import narrate
 
 from . import wildlife
@@ -243,6 +244,7 @@ class Butcher(Action):
         carcass = self.reachable_carcass()
         game = GAME[carcass.species]
         practise(actor, SKILL, game.minutes)
+        may_slip(actor, game.minutes, SKILL)
         pieces = [create_object("typeclasses.objects.Food", key=game.meat, location=None) for _ in range(game.pieces)]
         for piece in pieces:
             piece.weight.value = piece.volume.value = game.piece_grams

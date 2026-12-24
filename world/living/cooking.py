@@ -13,6 +13,7 @@ from evennia import AttributeProperty, search_object
 from world.actions import Action, ActionFailed
 from world.actions.seek import skill_value
 from world.geography import proximity
+from world.health.accidents import may_burn
 from world.utils import narrate
 
 from . import foods
@@ -128,6 +129,7 @@ class Cook(FiresideAction):
             narrate(actor, f"$You() $conj(take) {self.amount(len(pieces))} of {name} off the fire.")
         if burnt:
             actor.msg("You let some of it burn." if burnt < len(pieces) else "You let it burn.")
+            may_burn(actor)
         try:
             return self.at_begin()
         except ActionFailed:

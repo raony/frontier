@@ -61,6 +61,8 @@ class Walk(Action):
         return seconds
 
     def at_step(self) -> float | None:
+        from world.health.accidents import may_fall
+
         exit_obj = self.exit
         if exit_obj is None or exit_obj.location != self.actor.location:
             raise ActionFailed("You lose your way.")
@@ -68,7 +70,11 @@ class Walk(Action):
         self.traverse(exit_obj, destination)
         if self.actor.location != destination:
             raise ActionFailed("You can't go on.")
-        return self.at_arrival()
+        fell = may_fall(self.actor, destination)
+        following = self.at_arrival()
+        if fell and following is not None:
+            raise ActionFailed("You stop to see how badly you are hurt.")
+        return following
 
     def at_arrival(self) -> float | None:
         """Called after each crossing; return game seconds until the next one, or None."""

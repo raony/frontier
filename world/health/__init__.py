@@ -3,6 +3,7 @@
 from .conditions import BODY, CONDITIONS, PART, ConditionType, Stage, get_condition, register
 from .handler import HealthHandler, HealthMixin
 from .illness import IllnessHandler, IllnessMixin
+from .injuries import InjuryHandler, InjuryMixin
 
 __all__ = [
     "BODY",
@@ -13,6 +14,8 @@ __all__ = [
     "HealthMixin",
     "IllnessHandler",
     "IllnessMixin",
+    "InjuryHandler",
+    "InjuryMixin",
     "Stage",
     "get_condition",
     "register",

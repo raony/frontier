@@ -51,7 +51,4 @@ docs/health-and-temperature.md). Still to do:
 ## Ideas waiting for the owner's go-ahead
 - Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,
   rests, keeps warm) until the player returns. Until then they keep ticking unattended.
-- Frostbite on exposed extremities (per-part condition) and burns from fire.
-- More health conditions on the same framework: wounds, bleeding, fractures, each with its
-  own treatment.
 

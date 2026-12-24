@@ -25,6 +25,7 @@ WOKEN_BY = {
     "hunger": "Hunger gnaws at you.",
     "cold": "You are cold.",
     "heat": "You are hot and sticky.",
+    "bleeding": "Something warm and wet runs over your skin.",
 }
 NEED_LEVEL_FELT = 2
 
@@ -52,6 +53,9 @@ def discomforts(creature) -> dict[str, int]:
         level = getattr(creature, need).level
         if level >= NEED_LEVEL_FELT:
             found[need] = level
+    injuries = getattr(creature, "injuries", None)
+    if injuries is not None and injuries.is_bleeding:
+        found["bleeding"] = 1
     thermal = getattr(creature, "thermal", None)
     if thermal is not None:
         feeling = thermal.feeling

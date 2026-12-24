@@ -9,7 +9,7 @@ from world.body import BodyMixin
 from world.equipment import BurdenMixin, HolderMixin, WearerMixin
 from world.geography import proximity
 from world.geography.pace import pace_of
-from world.health import HealthMixin, IllnessMixin
+from world.health import HealthMixin, IllnessMixin, InjuryMixin
 from world.living.abilities import AbilitiesMixin
 from world.living.base import LivingMixin
 from world.temperature import ThermalMixin
@@ -28,6 +28,7 @@ class Creature(
     LivingMixin,
     HealthMixin,
     IllnessMixin,
+    InjuryMixin,
     ThermalMixin,
     BodyMixin,
     ObjectParent,
@@ -53,10 +54,7 @@ class Creature(
     @property
     def holding_strength(self) -> float:
         """Grams one grasp can hold."""
-        numbness = 1.0
-        for factor in self.health.effects("grip"):
-            numbness *= factor
-        return HOLD_PER_STRENGTH * self.grip * numbness * self.strength
+        return HOLD_PER_STRENGTH * self.grip * self.health.factor("grip") * self.strength
 
     @property
     def carry_capacity(self) -> float:
@@ -105,7 +103,7 @@ class Creature(
         mount = self.mount
         if mount:
             return mount.movement_time(minutes) * RIDING_PACE * pace_of(self).minutes
-        return minutes * self.body.movement_factor * pace_of(self).minutes
+        return minutes * self.body.movement_factor * self.health.factor("slowness") * pace_of(self).minutes
 
     def at_pre_move(self, destination, move_type="move", **kwargs):
         if move_type == "traverse" and self.is_unconscious:
@@ -166,6 +164,7 @@ class Creature(
         super().reset_survival_stats()
         self.health.clear()
         self.illness.reset()
+        self.injuries.reset()
         self.thermal.reset()
 
     def die(self):

@@ -24,6 +24,7 @@ SKILL_BONUS = 0.1
 MIN_QUALITY = 0.5
 FIBRE_QUALITY = 1.0
 CLAY_WATER = 2.0
+HERB_LORE = 0.1
 
 
 class LandFind:
@@ -198,7 +199,43 @@ class ClayFind(LooseFind):
         return water_quality(region_of(self.area.cell)) >= CLAY_WATER or bool(water_sources_in(self.area))
 
 
-LAND_FINDS = (FirewoodFind, WaterFind, StoneFind, FibreFind, BeddingFind, ClayFind)
+class HerbFind(LooseFind):
+    """Healing plants: the land decides which, and knowing plants (foraging) helps."""
+
+    words = ("herbs", "herb", "yarrow", "moss", "willow", "willow bark", "medicine", "healing herbs")
+    odds = 0.12
+    nothing_here = "No healing herbs grow here."
+    GROWS = {
+        "plains": ("yarrow",),
+        "hills": ("yarrow",),
+        "forest": ("dry moss", "willow bark"),
+        "marsh": ("dry moss", "willow bark"),
+    }
+    TYPES = {
+        "yarrow": "world.health.treatment.Yarrow",
+        "dry moss": "world.health.treatment.Moss",
+        "willow bark": "world.health.treatment.WillowBark",
+    }
+
+    def growing(self) -> tuple[str, ...]:
+        return self.GROWS.get(getattr(self.area, "biome_key", None), ())
+
+    def available(self) -> bool:
+        return bool(self.growing()) and getattr(self.area, "snow", 0) < 10
+
+    def base_chance(self) -> float:
+        return self.odds
+
+    def chance(self, actor, dark: bool = False) -> float:
+        return min(1.0, super().chance(actor, dark) + HERB_LORE * skill_value(actor, "foraging"))
+
+    def found(self, actor) -> None:
+        self.key = random.choice(self.growing())
+        self.typeclass = self.TYPES[self.key]
+        super().found(actor)
+
+
+LAND_FINDS = (FirewoodFind, WaterFind, StoneFind, FibreFind, BeddingFind, ClayFind, HerbFind)
 
 
 def water_sources_in(area) -> list:

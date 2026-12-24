@@ -14,6 +14,7 @@ from world.actions import Action, ActionFailed
 from world.actions.seek import skill_value
 from world.creatures.hunting import sharp_tool
 from world.geography import proximity
+from world.health.accidents import may_slip
 from world.living.cooking import fire_by
 from world.living.selfcare import carried
 from world.utils import a, narrate
@@ -30,16 +31,19 @@ class Recipe:
     minutes: int
     needs_sharp: bool = False
     needs_fire: bool = False
+    cutting: bool = False
+    makes: int = 1
 
 
 RECIPES = {
     recipe.key: recipe
     for recipe in (
-        Recipe("stone knife", "typeclasses.tools.StoneKnife", "a stone", "typeclasses.tools.Stone", 30),
+        Recipe("stone knife", "typeclasses.tools.StoneKnife", "a stone", "typeclasses.tools.Stone", 30, cutting=True),
         Recipe("cord", "typeclasses.tools.Cord", "a bundle of fibres", "typeclasses.tools.Fibres", 30),
         Recipe("snare", "world.creatures.snares.Snare", "a cord", "typeclasses.tools.Cord", 10),
         Recipe("clay pot", "world.physical.liquid.ClayPot", "a lump of clay", "typeclasses.tools.Clay", 120, needs_fire=True),
-        Recipe("spear", "typeclasses.tools.Spear", "a piece of firewood", "typeclasses.light.Firewood", 90, True),
+        Recipe("spear", "typeclasses.tools.Spear", "a piece of firewood", "typeclasses.light.Firewood", 90, True, cutting=True),
+        Recipe("bandage", "world.health.treatment.Bandage", "a shirt", "typeclasses.objects.Shirt", 10, makes=4),
     )
 }
 
@@ -50,10 +54,13 @@ def find_recipe(name: str) -> Recipe | None:
 
 
 def material_for(recipe: Recipe, maker):
-    """The first thing in reach that `recipe` can use up: carried, else lying by the maker."""
+    """The first thing in reach that `recipe` can use up: carried, else lying by the maker.
+    Clothes on the maker's back are left alone."""
+    equipment = getattr(maker, "equipment", None)
+    worn = equipment.all if equipment else []
     nearby = [obj for obj in maker.location.contents if obj != maker and proximity.together(maker, obj)]
     for obj in (*carried(maker), *nearby):
-        if obj.is_typeclass(recipe.uses_typeclass, exact=False):
+        if obj not in worn and obj.is_typeclass(recipe.uses_typeclass, exact=False):
             return obj
     return None
 
@@ -89,6 +96,21 @@ class Make(Action):
         actor, recipe = self.actor, self.recipe
         material = self.ensure_possible()
         material.delete()
+        for _ in range(recipe.makes):
+            made = self.make_one()
+        if hasattr(actor, "practise"):
+            actor.practise(SKILL, recipe.minutes / 60)
+        if recipe.cutting:
+            may_slip(actor, recipe.minutes, SKILL)
+        if recipe.makes > 1:
+            narrate(actor, f"$You() $conj(make) {recipe.makes} {recipe.key}s.")
+        else:
+            narrate(actor, "$You() $conj(make) $you(made).", made=a(made))
+        return None
+
+    def make_one(self):
+        """One of what the recipe gives, in a free hand or by the maker."""
+        actor, recipe = self.actor, self.recipe
         made = create_object(recipe.typeclass, key=recipe.key, location=None)
         held = getattr(actor, "held_items", None)
         made.move_to(actor if held is not None and held.available_slots else actor.location, quiet=True)
@@ -96,7 +118,4 @@ class Make(Action):
             made.move_to(actor.location, quiet=True)
             if proximity.uses_spots(actor.location):
                 proximity.join([made], actor)
-        if hasattr(actor, "practise"):
-            actor.practise(SKILL, recipe.minutes / 60)
-        narrate(actor, "$You() $conj(make) $you(made).", made=a(made))
-        return None
+        return made

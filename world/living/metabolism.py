@@ -4,6 +4,7 @@ from evennia.utils.utils import lazy_property
 
 from world import gameclock
 from world.climate.shelter import sleep_quality
+from world.health.accidents import feel_the_frost
 from world.health.illness import feel_the_cold
 from world.living import waking
 from world.living import conditions  # noqa: F401  (registers the needs' conditions)
@@ -483,7 +484,9 @@ class MetabolismMixin:
         illness = getattr(self, "illness", None)
         if illness is not None:
             feel_the_cold(self, hours)
+            feel_the_frost(self, hours)
             illness.tick(hours)
+            self.injuries.tick(hours)
         health = getattr(self, "health", None)
         if health is not None:
             health.tick(hours)

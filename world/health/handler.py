@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from evennia.utils.utils import lazy_property
 
 from .conditions import ConditionType, Stage, get_condition
@@ -25,7 +27,7 @@ class HealthHandler:
         result = []
         for record in self._records():
             condition = get_condition(record["key"])
-            result.append((condition, condition.stage(record["stage"]), record.get("part")))
+            result.append((condition, condition.stage(record["stage"], record.get("part")), record.get("part")))
         return result
 
     def stage_of(self, key: str, part: str | None = None) -> int | None:
@@ -48,11 +50,11 @@ class HealthHandler:
         self._save(records)
 
         if stage is None:
-            message = condition.cured
+            message = condition.cured.format(part=part)
         elif previous is None or stage > previous:
-            message = condition.stage(stage).onset
+            message = condition.stage(stage, part).onset
         else:
-            message = condition.stage(stage).easing
+            message = condition.stage(stage, part).easing
         if message and not getattr(self.obj, "is_asleep", False):
             self.obj.msg(message)
 
@@ -71,12 +73,13 @@ class HealthHandler:
     def has_effect(self, name: str) -> bool:
         return any(self.effects(name))
 
+    def factor(self, name: str) -> float:
+        """The product of an effect over every condition."""
+        return math.prod(self.effects(name))
+
     @property
     def movement_factor(self) -> float:
-        factor = 1.0
-        for value in self.effects("movement_factor"):
-            factor *= value
-        return factor
+        return self.factor("movement_factor")
 
     def labels(self) -> list[str]:
         return [stage.label for _condition, stage, _part in self.active() if stage.label]

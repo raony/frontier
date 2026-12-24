@@ -31,6 +31,7 @@ from .hex import CmdSetHex
 from .weight import CmdSetPhysical
 from .forage import CmdForage
 from .cooking import CookingCmdSet
+from .healing import HealingCmdSet
 from .hunting import HuntingCmdSet
 from world.living.commands.abilities import CmdAbilities, CmdSetAbility
 from world.physical.commands import CmdFill, CmdEmpty
@@ -71,6 +72,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdForage())
         self.add(HuntingCmdSet)
         self.add(CookingCmdSet)
+        self.add(HealingCmdSet)
         self.add(CmdSkills())
         self.add(CmdFill())
         self.add(CmdEmpty())

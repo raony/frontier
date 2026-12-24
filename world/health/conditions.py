@@ -8,7 +8,8 @@ the system that causes them (see world/temperature/conditions.py).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 
 BODY = "body"
 PART = "part"
@@ -26,6 +27,8 @@ class Stage:
     - per_hour: {"tiredness": 1.0, "hunger": 100, "thirst": 400} added each game hour,
       in each need's units (kcal, grams of water)
     - movement_factor: multiplier on the effort of moving
+    - slowness: multiplier on the time it takes
+    - grip: multiplier on what the hands can hold
     - abilities: {"endurance": 0.8, "agility": 0.6} multipliers on abilities
     - stupor: hours of sleep owed it feels like when trying to wake (see world.living.waking)
     - unconscious: True knocks the creature out
@@ -46,9 +49,21 @@ class ConditionType:
     stages: tuple[Stage, ...]
     scope: str = BODY
     cured: str = ""
+    by_part: Callable[[str, int], dict] | None = None
 
-    def stage(self, index: int) -> Stage:
-        return self.stages[index]
+    def stage(self, index: int, part: str | None = None) -> Stage:
+        """A stage, on a body part: its texts name the part ({part}), and `by_part` adds
+        what a condition there does."""
+        stage = self.stages[index]
+        if part is None:
+            return stage
+        return replace(
+            stage,
+            label=stage.label.format(part=part),
+            onset=stage.onset.format(part=part),
+            easing=stage.easing.format(part=part),
+            effects={**stage.effects, **(self.by_part(part, index) if self.by_part else {})},
+        )
 
 
 CONDITIONS: dict[str, ConditionType] = {}

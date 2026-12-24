@@ -110,6 +110,24 @@ worse); lying down makes it pass 1.5 times as fast, hunger and thirst slow it do
 - **fever** (long chills, above all when wet; infected wounds): weakness, thirst, tiredness,
   and sleep that is hard to wake from.
 
+### Wounds (`world/health/injuries.py`, `accidents.py`, `treatment.py`)
+
+A wound is a record on the creature: kind, body part, severity (0 to 1), bleeding, dirt,
+infection, bandaged, splinted. The conditions felt and seen follow from it; what a wound
+impairs depends on the part (a leg slows, a hand holds less, the head dulls the senses).
+
+- **Bleeding** clots by itself; a bandage cuts it to a tenth. A deep cut (severity 1) left
+  alone knocks out in about two game hours and kills in about four. Blood returns at 3% a day.
+- **Infection**: likelier the dirtier the wound, grows with its gravity and brings a fever
+  past 0.45; a bad dirty bite kills in three or four days, a scratch clears by itself.
+- **Healing** takes days to weeks, 1.5 times as fast lying down, half when starving, not at all
+  while infected; an unsplinted bone at 30%.
+- **How it happens**: falls while travelling (mountains, darkness, forced pace, exhaustion,
+  snow, load), a slip of the blade when crafting or butchering, burns while cooking, frostbite
+  on bare hands and feet below about -4 C with the wind; frozen through, the part is lost.
+- **`treat`** does what it can with what is in reach: bandage (from a shirt), yarrow or moss;
+  washing with the cleanest water; a splint of firewood and cord. `chew willow` eases a fever.
+
 ## Temperature
 
 The air of a place (`location.air`) follows the season and the weather out in the land
