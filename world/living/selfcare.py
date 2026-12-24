@@ -1,6 +1,8 @@
-"""Looking after yourself: a person drinks and eats from what they carry when
-thirsty or hungry, sits down to rest when tired and left idle, and goes back to sleep
-when something woke them in the night.
+"""Looking after yourself: a person drinks and eats when thirsty or hungry, from what
+they carry or the water they are by (filling their skins there), sits down to rest when
+tired and left idle, and goes back to sleep when something woke them in the night. With
+nothing left to drink at a long task they go to the nearest water they know and come
+back (`world.geography.fetch_water`).
 
 It runs on every metabolism tick, whether the player is busy, idle or away, so
 with enough supplies a character can be left at a long task. Strenuous work
@@ -9,9 +11,11 @@ takes its own rest breaks (see `world.actions.action`).
 
 from __future__ import annotations
 
-from world.actions.action import BREAK_TIRED
+from world.actions.action import BREAK_TIRED, resting_for_action
+from world.geography import proximity
 from world.living import waking
-from world.physical.liquid import LiquidContainerMixin
+from world.physical.liquid import LiquidContainer, LiquidContainerMixin, WaterSource
+from world.utils import narrate
 
 IDLE_SECONDS = 300
 
@@ -29,26 +33,68 @@ def carried(person) -> list:
     return found
 
 
-def drink_from_what_you_carry(person) -> bool:
-    """Thirsty, take a drink from water carried anywhere. True if anything was drunk."""
+def drink_from(person, liquid, vessel) -> bool:
+    """Drink as much of `liquid` as is wanted and fits. True if anything was drunk."""
     thirst = person.thirst
+    amount = min(liquid.weight.value, thirst.wanted, thirst.room)
+    if amount <= 0:
+        return False
+    person.drink(liquid.drain(amount))
+    narrate(person, "$You() $conj(take) a drink from $obj(vessel).", vessel=vessel)
+    return True
+
+
+def water_by(person):
+    """Fresh water right by the person."""
+    location = person.location
+    if location is None:
+        return None
+    return next(
+        (obj for obj in location.contents if isinstance(obj, WaterSource) and proximity.together(person, obj)), None
+    )
+
+
+def fill_skins(person, source) -> list:
+    """Top up everything carried that holds water. Returns what was filled."""
+    filled = [
+        vessel
+        for vessel in carried(person)
+        if isinstance(vessel, LiquidContainer) and not vessel.is_full and vessel.fill(source)
+    ]
+    for vessel in filled:
+        narrate(person, "$You() $conj(fill) $obj(vessel) from $obj(source).", vessel=vessel, source=source)
+    return filled
+
+
+def drink_from_what_is_at_hand(person) -> bool:
+    """Thirsty, drink from the water by you, else from water carried anywhere. True if
+    anything was drunk."""
+    if person.thirst.level < 1:
+        return False
+    source = water_by(person)
+    if source is not None:
+        drank = drink_from(person, source, source)
+        fill_skins(person, source)
+        return drank
     drank = False
     for container in carried(person):
-        if thirst.level < 1 or min(thirst.wanted, thirst.room) <= 0:
+        if person.thirst.level < 1:
             break
         if not isinstance(container, LiquidContainerMixin):
             continue
         liquid = container.liquid
-        if not liquid or not getattr(liquid, "potable", False) or liquid.weight.value <= 0:
-            continue
-        amount = min(liquid.weight.value, thirst.wanted, thirst.room)
-        person.drink(liquid.drain(amount))
-        drank = True
-        if person.location:
-            person.location.msg_contents(
-                "$You() $conj(take) a drink from $obj(container).", from_obj=person, mapping={"container": container}
-            )
+        if liquid and getattr(liquid, "potable", False):
+            drank = drink_from(person, liquid, container) or drank
     return drank
+
+
+def go_for_water(person) -> bool:
+    """Thirsty at a long task with nothing left to drink, go to the nearest known water."""
+    if person.thirst.level < 1:
+        return False
+    from world.geography.fetch_water import fetch_water
+
+    return fetch_water(person)
 
 
 def eat_from_what_you_carry(person) -> bool:
@@ -61,8 +107,7 @@ def eat_from_what_you_carry(person) -> bool:
         handler = getattr(food, "food", None)
         if handler is None or not hasattr(handler, "eat") or handler.calories <= 0 or not handler.can_eat(person):
             continue
-        if person.location:
-            person.location.msg_contents("$You() $conj(eat) some $obj(food).", from_obj=person, mapping={"food": food})
+        narrate(person, "$You() $conj(eat) some $obj(food).", food=food)
         while hunger.level >= 1 and handler.calories > 0 and handler.eat(person):
             ate = True
     return ate
@@ -91,14 +136,17 @@ def go_back_to_sleep(person) -> bool:
         waking.forget_broken_sleep(person)
         return False
     person.msg("You drift back to sleep.")
-    person.fall_asleep()
+    with resting_for_action(person):
+        person.fall_asleep()
     return True
 
 
 def look_after(person) -> None:
     if getattr(person, "is_dead", False) or not getattr(person, "is_aware", True):
         return
-    drink_from_what_you_carry(person)
+    drink_from_what_is_at_hand(person)
     eat_from_what_you_carry(person)
+    if go_for_water(person):
+        return
     if not go_back_to_sleep(person):
         rest_if_tired(person)

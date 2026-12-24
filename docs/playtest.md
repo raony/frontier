@@ -40,3 +40,20 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
 - `wake <someone>` shakes a sleeper next to you awake.
 - Asleep you no longer get messages about your needs; on waking you feel what ails you.
 - Try as owner: `py self.search("alice").sleep.value = 40`, then alice `sleep` and `wake`.
+
+## 4. You remember where you left things in an area
+- Drop some firewood, `step away` (or find water, approach someone...) and `look`: the pile
+  stays listed, "In the distance: firewood (4)", and `approach firewood` takes you back.
+  Before, it dropped out of sight. Only you see it, and leaving the area forgets it.
+
+## 5. Long tasks look after themselves
+- **Water.** On a timed task (`forage 6h`, `search for firewood until dusk`), thirsty and
+  with empty skins, the character goes to the nearest water they know ("You set off to
+  fetch water."), drinks, fills every skin, comes back to the pile they left and goes on.
+  They know water they found, marked or walked past by day, up to three hours away.
+  Standing by water they drink and refill on their own. `stop` calls off the trip and the
+  task.
+- **Sleep.** Drowsy at night (or sleepy at any hour) they stop, sleep and go on after waking.
+  This holds for journeys too.
+- Try: find water, fill nothing, go one area over, `forage 6h`, and as owner
+  `py self.search("alice").thirst.value = 1500`; within 100 real seconds they set off.

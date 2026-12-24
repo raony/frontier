@@ -12,7 +12,7 @@ from .biomes import get_biome
 from .generator import GENERATOR, build_context
 from .lattice import ABBREVIATIONS, Hex, step_name
 from . import proximity
-from .memory import known_routes, remember_route
+from .memory import known_routes, remember_route, remember_water
 
 CELL = "cell"
 GEOGRAPHY = "geography"
@@ -67,6 +67,7 @@ class Area(ExternalRoom):
             remember_route(obj, source_location, self)
         proximity.arrive(obj)
         proximity.look_about(obj, quiet=True)
+        self.show_water(obj)
         proximity.get_noticed(obj, quiet=True)
         self.alarm_wildlife(obj)
         if move_type in ("drop", "throw") and source_location is not None:
@@ -75,6 +76,14 @@ class Area(ExternalRoom):
                 proximity.join([obj], dropper)
             elif dropper.location == self:
                 proximity.watch(dropper, obj)
+
+    def show_water(self, newcomer) -> None:
+        """Someone who can see remembers the fresh water here."""
+        from .finds import water_sources_in
+
+        if proximity.tracks_sight(newcomer) and proximity.can_look(newcomer):
+            for source in water_sources_in(self):
+                remember_water(newcomer, source)
 
     def alarm_wildlife(self, newcomer) -> None:
         """Wild animals here may spot whoever just came in (a wild newcomer looks about
@@ -114,17 +123,21 @@ class Area(ExternalRoom):
             else:
                 groups.setdefault(spot, []).append(obj)
 
+        def counted(objs):
+            shown = [obj.get_display_name(looker, **kwargs) for obj in objs]
+            return [f"{name} ({shown.count(name)})" if shown.count(name) > 1 else name for name in dict.fromkeys(shown)]
+
         def names(objs):
-            return iter_to_str([obj.get_display_name(looker, **kwargs) for obj in objs])
+            return iter_to_str(counted(objs))
 
         lines = []
         if near:
             lines.append(f"|wHere with you:|n {names(near)}")
         for group in [group for group in groups.values() if len(group) == 1]:
             alone.extend(group)
-        distant = [names(group) + " together" for group in groups.values() if len(group) > 1] + [
-            obj.get_display_name(looker, **kwargs) for obj in alone
-        ]
+        distant = [
+            names(group) + (" together" if len(counted(group)) > 1 else "") for group in groups.values() if len(group) > 1
+        ] + counted(alone)
         if distant:
             lines.append("|wIn the distance:|n " + "; ".join(distant))
         return "\n".join(lines)

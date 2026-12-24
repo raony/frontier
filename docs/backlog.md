@@ -47,18 +47,12 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   come back); to be revisited.
 
 ## Wilderness memory (abilities and skills)
-- Remembering where you left your things: what you drop or pile up stays marked for you
-  while you are in the area ("In the distance: firewood (4)"), so you can `approach`
-  it again; lost only when you leave the area or someone takes it. Today a pile drops
-  out of sight as soon as you step away from it (found water, wandered off).
 - All of this depends on the person: a `wilderness` skill (with perception and other
   abilities) decides how well they remember where they put things, the ways they have
-  walked (`travel to`), their marks and landmarks. Someone poor at it doesn't even
+  walked (`travel to`), the things they left in an area, their marks, known water and landmarks. Someone poor at it doesn't even
   notice a region's key feature, so can't use it to find the way back later.
 
 ## Timed actions
-- Looking after yourself: sleep at night during long stints when sleepy, and go to
-  known water (a marked spring) when the skin runs dry.
 - Move other slow work onto `world.actions`: building a fire, crafting, cooking, eating a
   big meal, sleeping; give each its own duration.
 - What busy creatures may still do (look, talk) versus what interrupts them.

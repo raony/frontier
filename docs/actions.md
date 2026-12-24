@@ -73,10 +73,20 @@ finish (hands full, too dark).
   the action with `commands.spans.start_for`. `forage 4h`, `search for firewood until
   dusk`. `rest 2h` and `sleep until dawn` are states, not actions: `lie_until` gets you up
   on the first metabolism tick after the time.
+- **Sleep.** After a step, a creature that is drowsy (16 hours owed) at night, or sleepy
+  (24) at any hour, lies down to sleep and goes on with the work after waking. It is the
+  same kind of break (`on_break` with `sleeping`).
 - **Looking after yourself** (`world/living/selfcare.py`), on every metabolism tick of a
-  person who is awake: thirsty, they drink from water carried anywhere; hungry, they eat
-  from carried food until the hunger passes; tired with nothing to do and nobody at the
-  keyboard for `IDLE_SECONDS`, they sit down to rest.
+  person who is awake: thirsty, they drink from the water they are by (and fill their
+  skins) or from water carried anywhere; hungry, they eat from carried food until the
+  hunger passes; tired with nothing to do and nobody at the keyboard for `IDLE_SECONDS`,
+  they sit down to rest.
+- **Fetching water** (`world/geography/fetch_water.py`): thirsty on a stint with nothing
+  left to drink, a person puts the work aside (`Action.plan`), travels to the nearest fresh
+  water they know (up to `FARTHEST_MINUTES` of walking one way), drinks, fills every skin,
+  comes back to where they were (and to the pile they left there) and takes the work up
+  again (`Action.resume`). `stop` on the way drops both. People know the water they found,
+  marked or saw on entering an area in the light (`memory.known_water`).
 
 ## Adding an action
 

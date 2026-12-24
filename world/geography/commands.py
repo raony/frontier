@@ -225,9 +225,10 @@ class CmdApproach(Command):
         caller = self.caller
         if not self.args.strip():
             return caller.msg("Approach whom or what?")
-        target = caller.search(self.args.strip())
-        if not target:
-            return
+        found = caller.search(self.args.strip(), quiet=True)
+        if not found:
+            return caller.msg(f"You don't see {self.args.strip()}.")
+        target = next((obj for obj in found if not proximity.together(caller, obj)), found[0])
         if target == caller:
             return caller.msg("You are already by yourself.")
         if not proximity.uses_spots(caller.location):

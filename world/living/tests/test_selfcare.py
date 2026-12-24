@@ -30,7 +30,7 @@ class TestSelfCare(EvenniaTest):
     def test_thirsty_drinks_from_a_skin_in_the_pack(self):
         skin = self.water(800, self.backpack)
         self.person.thirst.value = 1000
-        self.assertTrue(selfcare.drink_from_what_you_carry(self.person))
+        self.assertTrue(selfcare.drink_from_what_is_at_hand(self.person))
         self.assertEqual(self.person.thirst.gut, 800)
         self.assertEqual(self.person.thirst.label, "quenched")
         self.assertIsNone(skin.liquid)
@@ -38,7 +38,7 @@ class TestSelfCare(EvenniaTest):
     def test_not_thirsty_saves_the_water(self):
         self.water(800, self.backpack)
         self.person.thirst.value = 300
-        self.assertFalse(selfcare.drink_from_what_you_carry(self.person))
+        self.assertFalse(selfcare.drink_from_what_is_at_hand(self.person))
 
     def test_hungry_eats_until_the_hunger_passes(self):
         nuts = self.food(1500, self.backpack)

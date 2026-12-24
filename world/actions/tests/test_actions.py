@@ -5,6 +5,7 @@ from evennia import AttributeProperty, create_object
 from evennia.commands.cmdhandler import _CMDSET_MERGE_CACHE
 from evennia.utils.test_resources import EvenniaTest
 
+from world import gameclock
 from world.actions import Action, ActionFailed, RoundFailed, Walk, real_seconds
 from world.actions.action import BAR_WIDTH, show_initial_progress
 
@@ -296,3 +297,62 @@ class TestStints(EvenniaTest):
         action = self.person.actions.start(Whittle, spoiled=(1,))
         self.round(action)
         self.assertIsNone(self.person.actions.current)
+
+
+class TestSleepingDuringWork(EvenniaTest):
+    """Drowsy at night, a creature sleeps and goes on in the morning."""
+
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="worker", location=self.room1)
+        self.person.stop_metabolism()
+        night = patch("world.living.metabolism.is_night", return_value=True)
+        self.night = night.start()
+        self.addCleanup(night.stop)
+
+    def test_sleeps_and_goes_back_to_work(self):
+        self.person.sleep.value = 17
+        action = self.person.actions.start(Count, goal=3)
+        action.finish_step()
+        self.assertTrue(self.person.is_asleep)
+        self.assertEqual(self.person.actions.current, action)
+        self.assertIn("Sleeping", action.prompt_label())
+        action.finish_step()
+        self.assertTrue(action.on_break)
+        self.person.sleep.value = 0
+        self.person.wake()
+        action.finish_step()
+        self.assertFalse(action.on_break)
+        self.assertFalse(self.person.is_resting)
+        action.finish_step()
+        self.assertEqual(action.reached, 2)
+
+    def test_by_day_only_when_really_sleepy(self):
+        self.night.return_value = False
+        self.person.sleep.value = 17
+        action = self.person.actions.start(Count, goal=3)
+        action.finish_step()
+        self.assertFalse(self.person.is_asleep)
+        self.person.sleep.value = 25
+        action.finish_step()
+        self.assertTrue(self.person.is_asleep)
+
+    def test_waking_yourself_goes_back_to_work(self):
+        self.person.sleep.value = 17
+        action = self.person.actions.start(Count, goal=3)
+        action.finish_step()
+        self.person.stop_resting()
+        action.finish_step()
+        self.assertFalse(action.on_break)
+
+
+class TestTakingUpWorkAgain(EvenniaTest):
+    def test_a_plan_starts_the_same_work(self):
+        person = create_object("world.living.people.Person", key="worker", location=self.room1)
+        person.stop_metabolism()
+        action = person.actions.start(Whittle, until=gameclock.now_seconds() + 36000)
+        plan = action.plan()
+        action.interrupt()
+        person.actions.resume(plan)
+        self.assertIsInstance(person.actions.current, Whittle)
+        self.assertEqual(person.actions.current.until, plan["attributes"]["until"])

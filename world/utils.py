@@ -81,3 +81,11 @@ def with_article(name: str, obj=None) -> str:
     if is_plural(obj):
         return f"some {name}"
     return _INFLECT.an(name)
+
+
+def narrate(actor, text: str, **mapping) -> None:
+    """Tell the room what `actor` does, naming things plainly (no weight or state)."""
+    if not actor.location:
+        return
+    named = {key: DisplayNameWrapper(obj, command_narration=True) for key, obj in mapping.items()}
+    actor.location.msg_contents(text, from_obj=actor, mapping=named)

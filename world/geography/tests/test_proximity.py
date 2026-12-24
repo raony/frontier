@@ -80,14 +80,33 @@ class TestSmallThings(ProximityTestCase):
         self.assertFalse(self.stick.access(self.alice, "view"))
         self.assertIsNone(self.alice.search("stick", quiet=True) or None)
 
-    def test_dropping_puts_it_by_you_and_walking_away_loses_it(self):
+    def test_dropping_puts_it_by_you_and_only_whoever_left_it_remembers(self):
         self.stick.move_to(self.alice, quiet=True)
         self.stick.move_to(self.area, quiet=True, move_type="drop")
         self.assertTrue(proximity.together(self.alice, self.stick))
         self.assertTrue(self.stick.access(self.alice, "view"))
         self.assertFalse(self.stick.access(self.bob, "view"))
         proximity.step_away(self.alice)
+        self.assertTrue(self.stick.access(self.alice, "view"))
+        self.assertFalse(self.stick.access(self.bob, "view"))
+        self.stick.move_to(self.bob, quiet=True)
+        self.stick.move_to(self.area, quiet=True)
+        self.assertIn("stick", self.alice.at_look(self.area))
+
+    def test_leaving_the_area_you_forget_where_it_lies(self):
+        self.stick.move_to(self.alice, quiet=True)
+        self.stick.move_to(self.area, quiet=True, move_type="drop")
+        self.alice.move_to(self.room1, quiet=True)
+        self.alice.move_to(self.area, quiet=True)
         self.assertFalse(self.stick.access(self.alice, "view"))
+
+    def test_a_pile_left_behind_is_counted_and_can_be_approached(self):
+        for _ in range(3):
+            log = create_object("typeclasses.light.Firewood", key="firewood", location=self.alice)
+            log.move_to(self.area, quiet=True, move_type="drop")
+        proximity.step_away(self.alice)
+        self.assertIn("(3)", self.alice.at_look(self.area))
+        self.assertNotIn("together", self.alice.at_look(self.area))
 
     def test_a_thrown_thing_stays_in_the_throwers_sight_until_they_move_on(self):
         self.stick.move_to(self.alice, quiet=True)

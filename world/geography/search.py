@@ -27,6 +27,7 @@ class Search(Seek):
     minutes = SEARCH_MINUTES
     effort = 1.0
     looking_for = AttributeProperty(default="")
+    plan_attributes = ("until", "looking_for")
 
     def wants_more(self) -> bool:
         """Firewood is gathered for as long as you like; a thing found is found."""

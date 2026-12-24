@@ -6,6 +6,7 @@ import heapq
 from collections.abc import Callable
 
 ROUTES = "known_routes"
+WATER = "known_water"
 MEMORY = "geography"
 
 
@@ -68,3 +69,36 @@ def leg_minutes(from_id: int, to_id: int) -> float:
     destination = search_object(f"#{to_id}")
     exit_obj = way_to(origin[0], destination[0]) if origin and destination else None
     return getattr(exit_obj, "travel_minutes", None) or WALKING_MINUTES
+
+
+def known_water(traveller) -> dict[int, int]:
+    """Fresh water the traveller has come across: area id -> id of the source."""
+    return dict(traveller.attributes.get(WATER, default={}, category=MEMORY))
+
+
+def remember_water(traveller, source) -> None:
+    known = known_water(traveller)
+    if source.location is not None and known.get(source.location.id) != source.id:
+        known[source.location.id] = source.id
+        traveller.attributes.add(WATER, known, category=MEMORY)
+
+
+def nearest_water(traveller) -> tuple[object, list[int], float] | None:
+    """The quickest known way to fresh water: (source, path of area ids, minutes)."""
+    from evennia import search_object
+
+    here = traveller.location
+    best = None
+    for area_id, source_id in known_water(traveller).items():
+        found = search_object(f"#{source_id}")
+        area = search_object(f"#{area_id}")
+        if not found or not area or found[0].location != area[0]:
+            continue
+        path = [] if area[0] == here else known_path(traveller, here, area[0], cost=leg_minutes)
+        if path is None:
+            continue
+        stops = [here.id, *path]
+        minutes = sum(leg_minutes(a, b) for a, b in zip(stops, stops[1:]))
+        if best is None or minutes < best[2]:
+            best = (found[0], path, minutes)
+    return best

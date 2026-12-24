@@ -15,6 +15,7 @@ from world.actions.seek import skill_value
 
 from . import proximity
 from .lattice import region_of
+from .memory import remember_water
 from .worldmap import water_quality
 
 DARK_FACTOR = 0.5
@@ -119,6 +120,7 @@ class WaterFind(LandFind):
             "world.physical.liquid.WaterSource", key=key, aliases=["water", *key.split()[-1:]], location=self.area
         )
         proximity.approach(actor, source)
+        remember_water(actor, source)
         self.area.msg_contents("$You() $conj(find) $obj(source).", from_obj=actor, mapping={"source": source})
 
 

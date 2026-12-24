@@ -14,6 +14,7 @@ from evennia import AttributeProperty, create_object, search_object
 from typeclasses.objects import Object
 
 from . import proximity
+from .memory import remember_water
 
 MARKS = "marks"
 MEMORY = "geography"
@@ -106,6 +107,8 @@ def put_mark(person, name: str, target=None):
         target.claim(person)
         if proximity.uses_spots(person.location):
             proximity.join([target], person)
+    if target.is_typeclass("world.physical.liquid.WaterSource", exact=False):
+        remember_water(person, target)
     found = marks(person)
     found[name] = {"area": person.location.id, "target": target.id}
     _save(person, found)

@@ -213,3 +213,43 @@ def test_mark_a_spot_and_travel_back_to_it(player, admin, outdoors):
     ) == "True"
     assert "You forget the mark camp." in player.send("unmark camp")
     assert "camp (your mark)" not in player.send("look")
+
+
+def test_goes_for_known_water_in_the_middle_of_a_long_task(player, admin, outdoors):
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.move_to({admin.obj(outdoors)}, quiet=True); {me}.stop_metabolism()")
+    admin.create("world.physical.liquid.Waterskin", "waterskin", player.dbref)
+    player.send("se")
+    player.read(expect="Exits:", timeout=20)
+    beyond = admin.eval(f"{me}.location.dbref")
+    admin.create("world.physical.liquid.WaterSource", "pool", beyond)
+    player.send("mark pool as well")
+    player.send("nw")
+    player.read(expect="Exits:", timeout=20)
+    log = admin.create("typeclasses.light.Firewood", "firewood", player.dbref)
+    player.send("drop firewood")
+    admin.py("import world.actions.seek as s; s.real_random = s.random; s.random = lambda: 1.0")
+    try:
+        player.send("search for firewood 20h")
+        admin.py(f"{me}.thirst.value = 1500; {me}.metabolism_tick(0.01)")
+        trip = player.read(expect="You go back to searching", timeout=60)
+        for told in ("You set off to fetch water.", "You take a drink from pool.", "You fill waterskin from pool."):
+            assert told in trip
+        assert "firewood" in player.send("look")
+        assert "You stop searching." in player.send("stop")
+    finally:
+        admin.py("import world.actions.seek as s; s.random = s.real_random")
+
+
+def test_what_you_leave_in_an_area_you_can_go_back_to(player, admin, outdoors):
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    for _ in range(2):
+        admin.create("typeclasses.light.Firewood", "firewood", player.dbref)
+        player.send("drop firewood")
+    player.send("step away")
+    seen = player.send("look")
+    assert "In the distance:" in seen
+    assert "(2)" in seen
+    player.send("approach firewood")
+    player.read(expect="You come up to", timeout=15)
+    assert "In the distance: firewood" not in player.send("look")

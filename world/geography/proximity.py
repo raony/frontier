@@ -14,7 +14,9 @@ while at least two things share it; whoever is left alone goes back to no spot.
   start something that takes time (other than approaching it).
 
 Small things (not `conspicuous`) can only be seen from their own spot, so an
-item left lying with no spot is lost to sight. Large things (fires, bushes) and
+item left lying with no spot is lost to sight, except to a person who left it there:
+they remember where it lies (attribute "left") until they leave the area or someone
+takes it. Large things (fires, bushes) and
 people are seen across the area. Elusive creatures (animals, `elusiveness`)
 have to be noticed first: each onlooker that `tracks_sight` keeps the ids it
 has made out (attribute "sighted"), starting afresh in every area it enters. Rooms that don't `use_spots` (old
@@ -30,6 +32,7 @@ CATEGORY = "proximity"
 KEY = "spot"
 WATCHING = "watching"
 SIGHTED = "sighted"
+LEFT = "left"
 NOTICE = 1.0
 MAX_NOTICE = 0.98
 OPEN_SIGHT = 0.9
@@ -127,6 +130,19 @@ def stop_watching(viewer, keep=()) -> None:
         viewer.attributes.remove(WATCHING, category=CATEGORY)
 
 
+def left_behind(viewer) -> list:
+    """Ids of the small things in its area `viewer` walked away from and could find again."""
+    return viewer.attributes.get(LEFT, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
+
+
+def remember_left(viewer, things: list) -> None:
+    ids = [obj.id for obj in things if not getattr(obj, "conspicuous", True)]
+    known = left_behind(viewer)
+    new = [obj_id for obj_id in ids if obj_id not in known]
+    if new:
+        viewer.attributes.add(LEFT, [*known, *new], category=CATEGORY)
+
+
 def sighted(viewer) -> list:
     """Ids of the elusive creatures `viewer` has made out in its area."""
     return viewer.attributes.get(SIGHTED, default=[], category=CATEGORY) if hasattr(viewer, "attributes") else []
@@ -219,7 +235,7 @@ def can_see(viewer, obj) -> bool:
         return True
     if elusive(ground) and tracks_sight(viewer):
         return ground.id in sighted(viewer)
-    return getattr(ground, "conspicuous", True) or ground.id in watching(viewer)
+    return getattr(ground, "conspicuous", True) or ground.id in (*watching(viewer), *left_behind(viewer))
 
 
 def look_about(viewer, quiet: bool = False) -> list:
@@ -265,6 +281,8 @@ def leave_spot(obj) -> None:
     location = obj.location
     _set_spot(obj, None)
     remaining = members(location, spot)
+    if tracks_sight(obj):
+        remember_left(obj, remaining)
     for other in remaining:
         catch_sight_of(obj, other)
         catch_sight_of(other, obj)
@@ -309,6 +327,7 @@ def arrive(obj) -> None:
     _set_spot(obj, None)
     stop_watching(obj)
     obj.attributes.remove(SIGHTED, category=CATEGORY)
+    obj.attributes.remove(LEFT, category=CATEGORY)
     if not uses_spots(obj.location):
         return
     present = [other for other in companions(obj) if other.location == obj.location]

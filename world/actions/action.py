@@ -19,6 +19,11 @@ Between steps of strenuous work a creature that has grown tired (BREAK_TIRED)
 sits down for a break, BREAK_MINUTES at a time, until it is rested (RESTED_BELOW)
 or stands up on its own, then goes on with the work.
 
+Work that goes on after nightfall stops for a sleep too, once the creature is drowsy,
+and at any hour once it is really sleepy; it goes on after waking. Something that has
+to be seen to first (fetching water) can put a stint aside with `plan()` and hand it on
+as its own `resume`, taken up again when it is done.
+
 Any action can be kept up for a while: given `until` (absolute game seconds) it is a
 stint, and each time it is done it begins another round (`at_begin` again) as long as
 one still fits in the time left. A round that comes to nothing (`RoundFailed`) doesn't
@@ -27,18 +32,23 @@ end a stint, any other `ActionFailed` does; `wants_more` lets an action stop ear
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 from django.conf import settings
 from evennia import AttributeProperty, DefaultScript
 from evennia.utils import delay
-from evennia.utils.utils import lazy_property
+from evennia.utils.utils import class_from_module, lazy_property
 
 from world import gameclock
+from world.living import waking
 from world.utils import null_func
 
 ACTION_KEY = "action"
 TIME_SCALE = 1.0
 BAR_WIDTH = 12
 BREAK_TIRED = 25
+SLEEP_AT_NIGHT = 16
+SLEEP_ANY_TIME = 24
 RESTED_BELOW = 10
 BREAK_MINUTES = 10
 ROUND_SLACK = 60
@@ -68,6 +78,9 @@ class Action(DefaultScript):
     on_break = AttributeProperty(default=False)
     resume_seconds = AttributeProperty(default=0.0)
     until = AttributeProperty(default=None)
+    sleeping = AttributeProperty(default=False)
+    resume = AttributeProperty(default=None)
+    plan_attributes: tuple[str, ...] = ("until",)
 
     def at_script_creation(self):
         self.key = ACTION_KEY
@@ -126,6 +139,20 @@ class Action(DefaultScript):
             self.actor.msg(str(failed))
         return self.next_round()
 
+    def plan(self) -> dict:
+        """What it takes to start this action again later (see `ActionHandler.resume`)."""
+        return {
+            "action": f"{type(self).__module__}.{type(self).__qualname__}",
+            "attributes": {name: getattr(self, name) for name in self.plan_attributes},
+        }
+
+    def finish(self) -> None:
+        """Done; take up what was put aside for this, if anything."""
+        actor, plan = self.actor, self.resume
+        self.delete()
+        if plan:
+            actor.actions.resume(plan)
+
     def at_interrupt(self) -> None:
         """Called when the action is cut short."""
 
@@ -138,7 +165,9 @@ class Action(DefaultScript):
         return self.noun.capitalize()
 
     def prompt_label(self) -> str:
-        return "Resting" if self.on_break else self.progress_label()
+        if self.on_break:
+            return "Sleeping" if self.sleeping else "Resting"
+        return self.progress_label()
 
     def progress_bar(self) -> str:
         position = round(self.tick / self.step_ticks * (BAR_WIDTH - 1)) if self.step_ticks else 0
@@ -163,7 +192,11 @@ class Action(DefaultScript):
         location = actor.location
         if location is None or location.id != self.location_id:
             return False
-        states = ("is_dead", "is_unconscious", "is_asleep") if self.on_break else ("is_dead", "is_unconscious", "is_resting")
+        states = ["is_dead", "is_unconscious"]
+        if not self.on_break:
+            states.append("is_resting")
+        elif not self.sleeping:
+            states.append("is_asleep")
         return not any(getattr(actor, state, False) for state in states)
 
     def finish_step(self) -> None:
@@ -189,7 +222,9 @@ class Action(DefaultScript):
         if self.pk is None:
             return
         if seconds is None:
-            return self.delete()
+            return self.finish()
+        if self.needs_sleep():
+            return self.take_sleep(seconds)
         if self.needs_break():
             return self.take_break(seconds)
         self.wait(seconds)
@@ -198,16 +233,31 @@ class Action(DefaultScript):
         tiredness = getattr(self.actor, "tiredness", None)
         return self.strenuous and tiredness is not None and tiredness.value >= BREAK_TIRED
 
+    def needs_sleep(self) -> bool:
+        from world.living.metabolism import is_night
+
+        sleep = getattr(self.actor, "sleep", None)
+        return sleep is not None and sleep.value >= (SLEEP_AT_NIGHT if is_night() else SLEEP_ANY_TIME)
+
+    def take_sleep(self, resume_seconds: float) -> None:
+        """Lie down for the night; the work goes on after waking."""
+        actor = self.actor
+        self.on_break = True
+        self.sleeping = True
+        self.resume_seconds = resume_seconds
+        if actor.location:
+            actor.location.msg_contents(f"$You() $conj(stop) {self.noun} to sleep.", from_obj=actor)
+        with resting_for_action(actor):
+            actor.fall_asleep()
+        self.wait(BREAK_MINUTES * 60)
+
     def take_break(self, resume_seconds: float) -> None:
         """Sit down for a while; the work goes on once rested."""
         actor = self.actor
         self.on_break = True
         self.resume_seconds = resume_seconds
-        actor.ndb.resting_for_action = True
-        try:
+        with resting_for_action(actor):
             actor.start_resting()
-        finally:
-            actor.ndb.resting_for_action = False
         if actor.location:
             actor.location.msg_contents(f"$You() $conj(stop) {self.noun} to rest a while.", from_obj=actor)
         self.wait(BREAK_MINUTES * 60)
@@ -216,9 +266,12 @@ class Action(DefaultScript):
         actor = self.actor
         tiredness = getattr(actor, "tiredness", None)
         rested = tiredness is None or tiredness.value < RESTED_BELOW
+        if self.sleeping:
+            rested = not actor.is_asleep and not waking.sleep_was_broken(actor)
         if not rested and getattr(actor, "is_resting", False):
             return self.wait(BREAK_MINUTES * 60)
         self.on_break = False
+        self.sleeping = False
         if getattr(actor, "is_resting", False):
             actor.stop_resting()
         if actor.location:
@@ -242,6 +295,16 @@ class Action(DefaultScript):
             actor.ndb.moving_for_action = False
         if self.pk is not None and actor.location:
             self.location_id = actor.location.id
+
+
+@contextmanager
+def resting_for_action(actor):
+    """Lying down as part of what the actor is doing doesn't interrupt it."""
+    actor.ndb.resting_for_action = True
+    try:
+        yield
+    finally:
+        actor.ndb.resting_for_action = False
 
 
 def show_initial_progress(action) -> None:
@@ -286,6 +349,23 @@ class ActionHandler:
         action.wait(seconds)
         delay(0, show_initial_progress, action)
         return action
+
+    def resume(self, plan: dict) -> None:
+        """Take up again something put aside (`Action.plan`), if there is still time for it."""
+        action_class = class_from_module(plan["action"])
+        attributes = dict(plan["attributes"])
+        location = self.obj.location
+        until = attributes.get("until")
+        if until is not None and until <= gameclock.now_seconds() + ROUND_SLACK:
+            if location:
+                location.msg_contents(f"$You() $conj(finish) {action_class.noun}.", from_obj=self.obj)
+            return
+        try:
+            self.start(action_class, **attributes)
+        except ActionFailed as failed:
+            return self.obj.msg(str(failed))
+        if location:
+            location.msg_contents(f"$You() $conj(go) back to {action_class.noun}.", from_obj=self.obj)
 
     def get_up(self) -> None:
         obj = self.obj

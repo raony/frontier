@@ -86,7 +86,9 @@ kill...) needs a *spot* (`proximity.py`): a label shared by things that have met
 - `approach <target>` (an action of `APPROACH_MINUTES`) brings you and your party (what
   you lead or ride, pets following you) into the target's spot, making one if needed.
   `step away` moves you off; leaving the area or picking the last thing up dissolves it.
-- Dropping something puts it in a spot with you; walk off and it is lost to sight.
+- Dropping something puts it in a spot with you; walk off and only you
+  remember where it lies (attribute `left`, shown "In the distance: firewood (4)"),
+  until you leave the area or someone takes it.
 - Throwing something across the area leaves it with no spot, but you keep it in sight
   until you move, change spot or start something that takes time (approaching it is
   fine).
