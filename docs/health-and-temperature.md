@@ -14,6 +14,7 @@ ordered `Stage`s. Each stage has
   - `abilities`: multiplies abilities (`{"endurance": 0.8, "agility": 0.6}`); every
     condition's factors multiply, down to a floor of 0.25 of the natural value;
   - `movement_factor`: multiplies the effort of moving;
+  - `stupor`: hours of sleep owed it adds when trying to wake;
   - `unconscious`: knocks the creature out (it cannot stand or walk) until the stage passes;
   - `lethal`: kills on the next tick.
 
@@ -57,6 +58,20 @@ more. `drink` drinks up to the whole deficit or as much as the
 stomach holds; `sleep` needs some sleep owed (6), and by day you wake once below 8.
 Asleep or out cold you notice nothing around you (no sights, no sounds, no `look`) and
 the only command left is `wake` (`UnawareCmdSet`; out of character commands still work).
+
+### Waking (`world/living/waking.py`)
+
+- **At will** (`wake`, `stand`, or the time given to `sleep`): only with less than 24 hours
+  of sleep owed. Worn out, you have to sleep some of it off first.
+- **Discomfort**: while the body copes, thirst or hunger reaching "very", or feeling cold or
+  hot, wakes a sleeper it hadn't troubled when they dropped off, up to 36 hours owed. Left
+  idle, a person drinks or eats what they carry and drifts back to sleep.
+- **Shaken** by someone close (`wake <someone>`): up to 48 hours owed.
+- **Stupor**: severe conditions dull the mind. Their stages carry a `stupor` effect, hours
+  taken off all of the above (severe dehydration and moderate hypothermia 16, wasting 8,
+  dying of hunger 20, heat exhaustion 8), so someone who falls asleep that far gone may
+  never wake.
+- Needs and conditions say nothing while you sleep; on waking you feel what ails you.
 
 ## Temperature
 

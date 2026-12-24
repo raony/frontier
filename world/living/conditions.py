@@ -32,7 +32,10 @@ DEHYDRATION = register(
                 "You are dizzy and confused; your heart races.",
                 onset="The world swims; you can hardly think straight.",
                 easing="You can think again, a little.",
-                effects={"abilities": {"endurance": 0.4, "strength": 0.6, "perception": 0.6, "agility": 0.6}},
+                effects={
+                    "abilities": {"endurance": 0.4, "strength": 0.6, "perception": 0.6, "agility": 0.6},
+                    "stupor": 16,
+                },
             ),
             Stage(
                 "collapse",
@@ -69,13 +72,19 @@ STARVATION = register(
                 "You are wasting away; your limbs are thin and shaky.",
                 onset="Your limbs shake; you are wasting away.",
                 easing="Your limbs stop shaking.",
-                effects={"abilities": {"strength": 0.5, "endurance": 0.5, "agility": 0.8, "perception": 0.85}},
+                effects={
+                    "abilities": {"strength": 0.5, "endurance": 0.5, "agility": 0.8, "perception": 0.85},
+                    "stupor": 8,
+                },
             ),
             Stage(
                 "dying",
                 "You are starving to death.",
                 onset="You can barely lift your head; you are starving to death.",
-                effects={"abilities": {"strength": 0.3, "endurance": 0.3, "agility": 0.6, "perception": 0.7}},
+                effects={
+                    "abilities": {"strength": 0.3, "endurance": 0.3, "agility": 0.6, "perception": 0.7},
+                    "stupor": 20,
+                },
             ),
         ),
     )

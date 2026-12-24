@@ -3,6 +3,7 @@ from evennia import TICKER_HANDLER, AttributeProperty
 from evennia.utils.utils import lazy_property
 
 from world import gameclock
+from world.living import waking
 from world.living import conditions  # noqa: F401  (registers the needs' conditions)
 from world.utils import null_func
 
@@ -107,7 +108,7 @@ class MetabolismHandler:
         self.update_condition()
 
     def notify(self):
-        if 0 < self.level < len(self.messages):
+        if 0 < self.level < len(self.messages) and not getattr(self.obj, "is_asleep", False):
             self.obj.msg(self.messages[self.level])
 
     def status(self):
@@ -395,6 +396,7 @@ class MetabolismMixin:
             return
         self.start_resting()
         self.tags.add("asleep", category="living_state")
+        waking.note_discomforts(self)
         self.update_awareness()
         if not self.location:
             return
@@ -412,6 +414,9 @@ class MetabolismMixin:
         self.update_awareness()
         if self.location:
             self.location.msg_contents("$You() $conj(wake) up.", from_obj=self)
+        health = getattr(self, "health", None)
+        for ailment in health.labels() if health is not None and not self.is_dead else ():
+            self.msg(ailment)
 
     @property
     def is_unconscious(self) -> bool:
@@ -461,6 +466,10 @@ class MetabolismMixin:
         if health is not None:
             health.tick(hours)
         self.attributes.add("moved_since_tick", False, category="metabolism")
+        if self.is_dead or self.is_unconscious:
+            return
+        if self.is_asleep:
+            waking.stir(self)
         self.get_up_in_time()
 
     def update_awareness(self) -> None:
@@ -475,12 +484,15 @@ class MetabolismMixin:
         moment = self.attributes.get("lie_until", category="metabolism")
         if moment is None or gameclock.now_seconds() < moment or self.is_unconscious:
             return
+        if self.is_asleep and not waking.can_wake(self):
+            return
         self.stop_resting()
         if self.location:
             self.location.msg_contents("$You() $conj(stand) up.", from_obj=self)
 
     def stop_resting(self):
         self.attributes.remove("lie_until", category="metabolism")
+        waking.forget_broken_sleep(self)
         self.wake()
         self.tags.remove("resting", category="living_state")
 

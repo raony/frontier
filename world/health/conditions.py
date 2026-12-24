@@ -27,6 +27,7 @@ class Stage:
       in each need's units (kcal, grams of water)
     - movement_factor: multiplier on the effort of moving
     - abilities: {"endurance": 0.8, "agility": 0.6} multipliers on abilities
+    - stupor: hours of sleep owed it feels like when trying to wake (see world.living.waking)
     - unconscious: True knocks the creature out
     - lethal: True kills
     """

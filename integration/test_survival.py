@@ -158,6 +158,30 @@ def test_sleep_and_wake(player, admin):
     assert woke.index("You wake up.") < woke.index("You stand up.")
 
 
+def test_worn_out_you_cannot_wake_at_will(player, admin):
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.stop_metabolism(); {me}.sleep.value = 40")
+    player.send("sleep")
+    assert "You are too tired to wake." in player.send("wake")
+    admin.py(f"{me}.sleep.value = 20")
+    assert "You wake up." in player.send("wake")
+
+
+def test_thirst_wakes_you_and_a_friend_can_shake_you_awake(player, admin, room, make_player):
+    me = admin.obj(player.dbref)
+    admin.py(f"{me}.stop_metabolism(); {me}.sleep.value = 20")
+    player.send("sleep")
+    admin.py(f"{me}.thirst.value = 2000; {me}.metabolism_tick(0.01)")
+    woke = player.read(quiet=0.5)
+    assert "You wake up." in woke
+    assert "Your mouth is parched." in woke
+    admin.py(f"{me}.sleep.value = 30")
+    player.send("sleep")
+    friend = make_player(room)
+    friend.send(f"wake {player.name}")
+    assert "You wake up." in player.read(quiet=0.5)
+
+
 def test_asleep_you_notice_nothing_and_can_only_wake(player, admin, room, make_player):
     me = admin.obj(player.dbref)
     admin.py(f"{me}.stop_metabolism(); {me}.sleep.value = 20")

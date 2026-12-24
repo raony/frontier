@@ -1,5 +1,6 @@
 """Looking after yourself: a person drinks and eats from what they carry when
-thirsty or hungry, and sits down to rest when tired and left idle.
+thirsty or hungry, sits down to rest when tired and left idle, and goes back to sleep
+when something woke them in the night.
 
 It runs on every metabolism tick, whether the player is busy, idle or away, so
 with enough supplies a character can be left at a long task. Strenuous work
@@ -9,6 +10,7 @@ takes its own rest breaks (see `world.actions.action`).
 from __future__ import annotations
 
 from world.actions.action import BREAK_TIRED
+from world.living import waking
 from world.physical.liquid import LiquidContainerMixin
 
 IDLE_SECONDS = 300
@@ -81,9 +83,22 @@ def rest_if_tired(person) -> bool:
     return True
 
 
+def go_back_to_sleep(person) -> bool:
+    """Woken by some discomfort and left idle, drop off again. True if they did."""
+    if not waking.sleep_was_broken(person) or not person.is_resting or not is_idle(person):
+        return False
+    if person.sleep.value < person.sleep.CAN_SLEEP_FROM:
+        waking.forget_broken_sleep(person)
+        return False
+    person.msg("You drift back to sleep.")
+    person.fall_asleep()
+    return True
+
+
 def look_after(person) -> None:
     if getattr(person, "is_dead", False) or not getattr(person, "is_aware", True):
         return
     drink_from_what_you_carry(person)
     eat_from_what_you_carry(person)
-    rest_if_tired(person)
+    if not go_back_to_sleep(person):
+        rest_if_tired(person)

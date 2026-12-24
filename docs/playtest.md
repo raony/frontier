@@ -28,3 +28,15 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   yourself. `rest` again while lying down, with a time, sets the time.
 - `sleep until dawn` or `sleep 6h`: you are up when the time comes (within ten game
   minutes), or awake earlier if you have slept enough.
+
+## 3. Waking is harder
+- Ordinary tired (drowsy): `sleep`, then `wake` works. Worn out ("sleepy" or worse, 24 hours
+  of sleep owed or more): "You are too tired to wake." until you have slept some of it off.
+- Thirst, hunger, cold or heat that sets in while you sleep wakes you ("You wake up." "Your
+  mouth is parched."). Leave the character alone for five real minutes and they drink or eat
+  what they carry and "drift back to sleep".
+- Severe dehydration, hypothermia or starvation do the opposite: "You try to wake, but your
+  mind won't clear." Falling asleep that far gone can kill.
+- `wake <someone>` shakes a sleeper next to you awake.
+- Asleep you no longer get messages about your needs; on waking you feel what ails you.
+- Try as owner: `py self.search("alice").sleep.value = 40`, then alice `sleep` and `wake`.

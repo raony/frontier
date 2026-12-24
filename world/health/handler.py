@@ -53,7 +53,7 @@ class HealthHandler:
             message = condition.stage(stage).onset
         else:
             message = condition.stage(stage).easing
-        if message:
+        if message and not getattr(self.obj, "is_asleep", False):
             self.obj.msg(message)
 
         now_unconscious = self.has_effect("unconscious")

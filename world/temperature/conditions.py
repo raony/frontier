@@ -23,6 +23,7 @@ HYPOTHERMIA = register(
                 effects={
                     "per_hour": {"tiredness": 2.0, "hunger": 250},
                     "abilities": {"agility": 0.6, "strength": 0.85, "endurance": 0.65, "perception": 0.9},
+                    "stupor": 16,
                 },
             ),
             Stage(
@@ -50,6 +51,7 @@ HYPERTHERMIA = register(
                 effects={
                     "per_hour": {"tiredness": 2.0, "thirst": 400},
                     "abilities": {"endurance": 0.75, "strength": 0.9, "perception": 0.9},
+                    "stupor": 8,
                 },
             ),
             Stage(
