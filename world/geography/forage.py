@@ -1,7 +1,7 @@
 """What an area yields off the land: food for foraging, deadwood for firewood.
 
 Each kind of yield (a `Stock`) has a quality from the area's region (0 to 3: set on
-its HexTile, else from its biome). An area gives `per_quality` x quality finds before
+its HexTile, else from its biome); food also depends on the season (`forage_now`, `IN_SEASON`). An area gives `per_quality` x quality finds before
 it is picked clean; what was taken comes back over `regrowth_hours` of game time.
 Quality rounds to a tier (1 to 3) for how easy and how rich a find is; below
 MIN_QUALITY there is nothing to be had.
@@ -13,10 +13,38 @@ from dataclasses import dataclass
 
 from evennia.utils import gametime
 
+from world.climate import seasons
+from world.climate.weather import snow_depth
+
 from .lattice import region_of
-from .worldmap import forage_quality, wood_quality
+from .worldmap import forage_quality, region_biome, wood_quality
+
+SNOW_THAT_BURIES = 30.0
+IN_SEASON = {
+    "wild berries": (seasons.SUMMER, seasons.AUTUMN),
+    "wild onions": (seasons.SPRING, seasons.SUMMER),
+    "wild greens": (seasons.SPRING, seasons.SUMMER),
+    "wild garlic": (seasons.SPRING,),
+    "bird eggs": (seasons.SPRING,),
+    "sorrel leaves": (seasons.SPRING, seasons.SUMMER),
+    "mushrooms": (seasons.SPRING, seasons.AUTUMN),
+    "hazelnuts": (seasons.AUTUMN, seasons.WINTER),
+    "beech nuts": (seasons.AUTUMN, seasons.WINTER),
+    "rose hips": (seasons.AUTUMN, seasons.WINTER),
+    "burdock roots": (seasons.AUTUMN, seasons.WINTER),
+    "pine nuts": (seasons.AUTUMN, seasons.WINTER),
+}
 
 MIN_QUALITY = 0.5
+
+
+def forage_now(region) -> float:
+    """The region's forage at this time of the year, with the snow that lies on it."""
+    quality, biome = forage_quality(region), region_biome(region)
+    if biome is None:
+        return quality
+    buried = min(1.0, snow_depth(region, biome) / SNOW_THAT_BURIES)
+    return quality * biome.by_season[seasons.SEASONS.index(seasons.season())] * (1 - buried)
 
 
 @dataclass(frozen=True)
@@ -27,7 +55,7 @@ class Stock:
     regrowth_hours: float
 
 
-FORAGE = Stock("forage", forage_quality, per_quality=4, regrowth_hours=48)
+FORAGE = Stock("forage", forage_now, per_quality=4, regrowth_hours=48)
 WOOD = Stock("wood", wood_quality, per_quality=4, regrowth_hours=96)
 FINDS_PER_QUALITY = FORAGE.per_quality
 REGROWTH_GAME_HOURS = FORAGE.regrowth_hours
@@ -94,7 +122,8 @@ class LandForage(LandYield):
     @property
     def yields(self) -> tuple[str, ...]:
         biome = getattr(self.area, "biome", None)
-        return biome.forage_yields if biome else ()
+        now = seasons.season()
+        return tuple(name for name in biome.forage_yields if now in IN_SEASON.get(name, seasons.SEASONS)) if biome else ()
 
     @property
     def edible(self) -> bool:

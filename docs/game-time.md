@@ -24,7 +24,8 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
 - `gameclock.now() -> GameDateTime`
 - `gameclock.set_now(GameDateTime(...))`, `gameclock.set_time_of_day(h, m, s)`: also
   restart the watch on the sky from the new moment.
-- `gameclock.sunlight_level()`: 0 at night, 100 by day, linear ramps 05-07 and 18-20.
+- `gameclock.sunlight_level()`: 0 at night, 100 by day, linear ramps 05-07 and 18-20 when
+  day and night are equal; `daylight_shift()` moves them with the season (up to two hours).
 - `gameclock.describe_sun()`
 
 ## What depends on the clock
@@ -35,7 +36,7 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
   are dark at night unless the moon lights them. Indoor `Room`s have no light of their own.
 - `world/ingame_time.py` tells everyone awake outdoors what the sky does (`SKY_MOMENTS`):
   first light 05:30, sunrise 06:00, sun low 17:00, sunset 18:00, dusk 19:00, nightfall
-  19:36 (when it gets too dark to see). One persistent ticker compares the clock with its
+  19:36 (when it gets too dark to see); hours of the equinox, shifted by the season. One persistent ticker compares the clock with its
   last look every `SKY_CHECK_SECONDS`; nothing is scheduled ahead, so no moment is lost to
   a late timer, a reload or a change of the clock.
 - The moon (`world/moon.py`): a month is one cycle, new on the 1st, full on the 16th. It

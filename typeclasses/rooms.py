@@ -29,16 +29,27 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
 
     temperature = AttributeProperty(default=20.0, category="environment")
 
-    def get_display_footer(self, looker, **kwargs):
-        """Mention the air when it is anything but mild."""
-        from world.temperature import ambient_temperature, describe_air
+    @property
+    def air(self) -> float:
+        """The temperature of the air (C), fires aside."""
+        return self.temperature
 
-        footer = super().get_display_footer(looker, **kwargs)
-        word = describe_air(ambient_temperature(self))
-        if word == "mild":
-            return footer
-        air = f"It is {word} here."
-        return f"{footer}\n{air}" if footer else air
+    @air.setter
+    def air(self, celsius: float | None) -> None:
+        self.temperature = 20.0 if celsius is None else celsius
+
+    def describe_weather(self) -> str:
+        """What the sky is doing, for places under it."""
+        return ""
+
+    def get_display_footer(self, looker, **kwargs):
+        """The weather, and the air when it is anything but mild."""
+        from world.temperature import air_around, describe_air
+
+        word = describe_air(air_around(looker, self))
+        air = "" if word == "mild" else f"It is {word} here."
+        weather = " ".join(part for part in (self.describe_weather(), air) if part)
+        return "\n".join(part for part in (super().get_display_footer(looker, **kwargs), weather) if part)
 
     def accepts(self, liquid) -> bool:
         """Spilled liquids of different kinds lie side by side on the floor."""
@@ -80,44 +91,27 @@ class Room(LiquidContainerMixin, ObjectParent, DefaultRoom):
             return None
         return (int(tile.db.q or 0), int(tile.db.r or 0), int(tile.db.s or 0))
 
-    def get_hex_weather(self) -> str:
-        """Return current macro weather from the linked hex.
 
-        Placeholder: Until a dedicated weather system is added on `HexTile`,
-        this uses a simple mapping from terrain to a representative weather.
-        """
-        tile = self.get_hex_tile()
-        if tile is None:
-            return "clear"
-        terrain = (getattr(tile.db, "terrain", "") or "").lower()
-        terrain_to_weather = {
-            "plain": "clear",
-            "plains": "clear",
-            "forest": "overcast",
-            "mountain": "windy",
-            "hills": "breezy",
-            "swamp": "humid",
-            "desert": "dry",
-            "tundra": "snow",
-            "coast": "breezy",
-            "ocean": "stormy",
-        }
-        return terrain_to_weather.get(terrain, "clear")
+SUN_LOST_IN_CLOUDS = 0.3
 
 
 class SkylightManager:
-    """Read-only light source: the sun by day, the moon by night, dimmer under trees."""
+    """Read-only light source: the sun by day, the moon by night, dimmer under trees and
+    clouds."""
 
     def __init__(self, room):
         self.room = room
 
     @property
     def level(self) -> int:
-        moonlight = moon.moonlight_level()
+        weather = getattr(self.room, "weather", None)
+        clouds = weather.clouds if weather is not None else 0.0
+        sunlight = round(gameclock.sunlight_level() * (1 - SUN_LOST_IN_CLOUDS * clouds))
+        moonlight = round(moon.moonlight_level() * (1 - clouds))
         biome = getattr(self.room, "biome", None)
         if biome is not None and not biome.open_sight:
             moonlight = round(moonlight * moon.UNDER_TREES)
-        return max(gameclock.sunlight_level(), moonlight)
+        return max(sunlight, moonlight)
 
 
 class ExternalRoom(Room):

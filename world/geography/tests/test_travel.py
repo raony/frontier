@@ -37,7 +37,6 @@ class TestAreas(GeographyTestCase):
         self.assertEqual(ensure_area(START), self.start)
         self.assertEqual(area_at(START), self.start)
         self.assertEqual(self.start.biome_key, "plains")
-        self.assertEqual(self.start.temperature, 18)
 
     def test_region_centre_shows_its_feature(self):
         self.assertIn("a lone oak on a low rise", self.start.db.desc)

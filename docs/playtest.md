@@ -11,11 +11,12 @@ well again, `py import world.actions.action as a; a.TIME_SCALE = 0.05` makes eve
 Before, a single sunset message at 18:00 could come late, and nothing told you it was
 getting dark. Now, awake and outdoors (also while busy), you are told of first light
 (05:30), sunrise (06:00), the sun getting low (17:00), sunset (18:00), dusk (19:00) and
-nightfall (19:36, when it gets too dark to see).
+nightfall (19:36, when it gets too dark to see). Those hours are for the start of the year;
+see 17, days now get longer and shorter.
 
-- Try: start `search for firewood`, then as owner `@settime 17:59:50`.
+- Try as owner: `@setdatetime 1-1-1 17:59:50`, while the other character does something.
 - Expect within seconds: "The sun sets beyond the western horizon."
-- `@settime 19:35:50` gives "Night falls." and `look` is then too dark.
+- `@setdatetime 1-1-1 19:35:50` gives "Night falls." and `look` is then too dark.
 
 ## 2. Do anything for a while
 One shared mechanism now, so every repeatable action takes a time at the end: a length
@@ -125,3 +126,20 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
 - Travelling due east or west no longer takes 15% longer than it should.
 - `pace slow`, `pace steady` or `pace forced` sets how hard you press on when walking: slow
   is easier and notices more, forced is a third quicker and nearly twice as tiring.
+
+## 17. Seasons
+- The year starts with spring: months 1-3 spring, 4-6 summer, 7-9 autumn, 10-12 winter (a
+  season is 15 real days). `date` names it: "late spring".
+- Summer days run from about 4:00 to 20:00, winter days from 8:00 to 16:00.
+- Foraging: best in autumn (nuts, berries, mushrooms), eggs and greens in spring, very
+  little in winter. The air is warm in summer and below freezing on winter nights.
+- Try as owner: `@setdatetime 1-11-15 12:00`, then `look`, `status`, `forage 4h`.
+
+## 18. Weather
+- `look` and the new `weather` command tell the sky, rain, snow, wind and snow on the ground;
+  outdoors you are told when it changes ("It starts to rain.").
+- Wind and cold bite: in light clothes a clear spring night is chilly, a storm freezing.
+- Steady rain stops you building a fire in the open; a downpour puts it out.
+- Only whoever is right by a campfire is warmed by it now, not the whole square mile.
+- Try as owner: `@weather storm` (also clear, cloudy, drizzle, rain, windy), then `@weather
+  free`. `@temperature free` gives an area back to the climate after `@temperature -5`.

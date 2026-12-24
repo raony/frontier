@@ -284,7 +284,7 @@ class TestMetabolismMixin(EvenniaTest):
 
     def test_faster_metabolism_burns_food_and_water_faster(self):
         self.living_obj.metabolism = 2.0
-        with patch.object(type(self.living_obj.thermal), "ambient", self.living_obj.thermal.comfort):
+        with patch.object(type(self.living_obj.thermal), "felt_air", self.living_obj.thermal.comfort):
             self.living_obj.metabolism_tick(1)
         self.assertAlmostEqual(self.living_obj.thirst.value, 160)
         self.assertAlmostEqual(self.living_obj.hunger.value, 170)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from evennia import create_object
 
 from world.actions import Action, ActionFailed
+from world.climate.watch import drowns
 from world.geography import proximity
 
 BUILD_MINUTES = 10
@@ -26,6 +27,8 @@ class BuildFire(Action):
             raise ActionFailed("You need firewood.")
         if not has_fire(actor):
             raise ActionFailed("You have nothing to light it with.")
+        if drowns(actor, embers=True):
+            raise ActionFailed("The rain drowns every spark; you need somewhere dry.")
         return wood
 
     def at_begin(self) -> float:

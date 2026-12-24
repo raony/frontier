@@ -167,7 +167,7 @@ class TestParseSpan(EvenniaTestCase):
 
 class TestSplitSpan(EvenniaTestCase):
     def setUp(self):
-        clock = patch("world.gameclock.now_seconds", return_value=5 * 86400 + 15 * 3600)
+        clock = patch("world.gameclock.now_seconds", return_value=15 * 3600)
         clock.start()
         self.addCleanup(clock.stop)
 

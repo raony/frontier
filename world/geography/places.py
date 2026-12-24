@@ -8,6 +8,8 @@ from evennia.utils.utils import iter_to_str
 from typeclasses.exits import Exit
 from typeclasses.rooms import ExternalRoom, Room
 
+from world.climate.outdoors import UnderTheSkyMixin
+
 from .biomes import get_biome
 from .generator import GENERATOR, build_context
 from .lattice import ABBREVIATIONS, Hex, step_name
@@ -19,7 +21,7 @@ GEOGRAPHY = "geography"
 SHORT = {word: short for short, word in ABBREVIATIONS.items()}
 
 
-class Area(ExternalRoom):
+class Area(UnderTheSkyMixin, ExternalRoom):
     """An outdoor area about a mile across, generated the first time anyone gets there."""
 
     cell_key = AttributeProperty(default=None, category=GEOGRAPHY)
@@ -166,19 +168,42 @@ class LocalPlace(Room):
         return found[0] if found else None
 
 
-class OutdoorLocalPlace(LocalPlace, ExternalRoom):
-    """A local place under the open sky: lit by the sun."""
+class OutdoorLocalPlace(UnderTheSkyMixin, LocalPlace, ExternalRoom):
+    """A local place under the open sky: lit by the sun, with the weather of the area it
+    lies in, or what gets in of it."""
+
+    @property
+    def climate_area(self):
+        parent = self.parent
+        return getattr(parent, "climate_area", parent)
+
+    @property
+    def let_in(self) -> tuple[float, float]:
+        biome = getattr(self.climate_area, "biome", None)
+        kind = next((kind for kind in biome.places if kind.key == self.kind_key), None) if biome else None
+        return (kind.rain, kind.wind) if kind else (1.0, 1.0)
 
 
 KNOWN_WAY_FACTOR = 0.8
+SNOW_THAT_DOUBLES = 40.0
+SLOWEST_IN_SNOW = 2.0
 
 
 class AreaExit(Exit):
     """A mile's way between neighbouring areas: the effort and time of the land it leads
-    into, a little quicker for someone who has walked it before."""
+    into, a little quicker for someone who has walked it before and slower in snow."""
+
+    @property
+    def snow_factor(self) -> float:
+        snow = getattr(self.destination, "snow", 0.0)
+        return min(SLOWEST_IN_SNOW, 1 + snow / SNOW_THAT_DOUBLES)
+
+    @property
+    def effort(self) -> float:
+        return super().effort * self.snow_factor
 
     def travel_seconds(self, mover) -> float:
-        seconds = super().travel_seconds(mover)
+        seconds = super().travel_seconds(mover) * self.snow_factor
         if self.destination.id in known_routes(mover).get(self.location.id, []):
             seconds *= KNOWN_WAY_FACTOR
         return seconds
@@ -204,7 +229,6 @@ def ensure_area(cell: Hex) -> Area | None:
     area.cell_key = cell.key()
     area.region_key = context.region.key()
     area.biome_key = context.biome.key
-    area.temperature = context.biome.temperature
     area.tags.add(cell.key(), category=CELL)
     for place in draft.places:
         add_local_place(area, place.kind, place.name, place.desc)
@@ -217,7 +241,8 @@ def add_local_place(parent, kind, name: str, desc: str) -> LocalPlace:
     place.db.desc = desc
     place.parent_id = parent.id
     place.kind_key = kind.key
-    place.temperature = kind.temperature if kind.temperature is not None else parent.temperature
+    if kind.temperature is not None:
+        place.temperature = kind.temperature
     create_object(Exit, key=kind.key, aliases=[f"enter {kind.key}"], location=parent, destination=place)
     create_object(Exit, key="out", aliases=["leave", "exit"], location=place, destination=parent)
     return place

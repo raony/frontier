@@ -14,6 +14,8 @@ from evennia.scripts.models import ScriptDB
 from evennia.utils.search import search_typeclass
 
 from world import gameclock, moon
+from world.climate.outdoors import weather_at
+from world.climate.watch import start_watching_the_weather
 
 SKY_CHECK_SECONDS = 3
 SKY_TICKER = "sky"
@@ -33,14 +35,24 @@ SKY_MOMENTS = (
     (19.6, NIGHTFALL),
 )
 
+BEHIND_CLOUDS = {
+    "The eastern sky pales; there is light enough to see by.": "The clouds turn grey; there is light enough to see by.",
+    "The sun rises from the eastern horizon.": "Behind the clouds the sun comes up.",
+    "The sun sinks low in the west; it will set within the hour.": "The light behind the clouds is fading; sunset is near.",
+    "The sun sets beyond the western horizon.": "Somewhere behind the clouds the sun sets.",
+}
+
 _last_look: float | None = None
 
 
 def moment_between(before: float, after: float) -> str | None:
     """The latest sky moment in the stretch (before, after] of absolute game seconds."""
     day_start = after - after % DAY_SECONDS
+    today = gameclock.GameDateTime.from_seconds(after)
     moments = [
-        (day + hour * 3600, text) for day in (day_start - DAY_SECONDS, day_start) for hour, text in SKY_MOMENTS
+        (day + gameclock.sun_hour(hour, today) * 3600, text)
+        for day in (day_start - DAY_SECONDS, day_start)
+        for hour, text in SKY_MOMENTS
     ]
     passed = [text for at, text in sorted(moments) if before < at <= after]
     return passed[-1] if passed else None
@@ -65,10 +77,15 @@ def moonlight_change(before: float, after: float) -> str | None:
     return None
 
 
+def overcast(room) -> bool:
+    weather = weather_at(room)
+    return weather is not None and weather.overcast
+
+
 def announce_outdoors(text: str) -> None:
     """Tell everyone under the open sky who is awake to see it."""
     for room in search_typeclass("typeclasses.rooms.ExternalRoom", include_children=True):
-        room.msg_contents(text, from_obj=room)
+        room.msg_contents(BEHIND_CLOUDS.get(text, text) if overcast(room) else text, from_obj=room)
 
 
 def watch_the_sky(*args, **kwargs) -> None:
@@ -95,4 +112,5 @@ def start_time_events() -> None:
     for script in ScriptDB.objects.filter(db_key__in=RETIRED_SCRIPTS):
         script.delete()
     _last_look = gameclock.now_seconds()
+    start_watching_the_weather()
     TICKER_HANDLER.add(SKY_CHECK_SECONDS, watch_the_sky, idstring=SKY_TICKER, persistent=True)

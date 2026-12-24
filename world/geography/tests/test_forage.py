@@ -70,9 +70,9 @@ class TestLandForage(LandForageTestCase):
 class TestForagingTheLand(LandForageTestCase):
     def test_finds_what_the_land_yields(self):
         told = self.forage()
-        self.assertRegex(told, r"You find (wild berries|wild onions)")
+        self.assertRegex(told, r"You find (wild berries|wild onions|wild greens)")
         food = self.alice.contents[0]
-        self.assertIn(food.key, ("wild berries", "wild onions"))
+        self.assertIn(food.key, ("wild berries", "wild onions", "wild greens"))
         self.assertEqual(self.plains.land_forage.used, 1)
 
     def test_bad_luck(self):

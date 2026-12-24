@@ -22,11 +22,12 @@ from .gametime import CmdDate, CmdTime
 from world.body.commands import CmdRestoreBody, CmdSever
 from world.actions.commands import ActionCmdSet
 from world.geography.commands import GeographyCmdSet
+from world.climate.commands import ClimateCmdSet
 from world.light.commands import LightCmdSet
 from world.temperature.commands import CmdTemperature
 from world.creatures.commands import CmdDismount, CmdLead, CmdMount, CmdRelease
 from .external import CmdMakeExternal
-from .hex import CmdSetHex, CmdWeather
+from .hex import CmdSetHex
 from .weight import CmdSetPhysical
 from .forage import CmdForage
 from .hunting import HuntingCmdSet
@@ -63,7 +64,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdRestoreBody())
         self.add(CmdMakeExternal())
         self.add(CmdSetHex())
-        self.add(CmdWeather())
+        self.add(ClimateCmdSet)
         self.add(CmdSetPhysical())
         self.add(CmdTemperature())
         self.add(CmdForage())

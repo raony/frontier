@@ -137,6 +137,7 @@ def admin_session(mud_server):
     client = mud_server.connect()
     client.login(ADMIN_USER, ADMIN_PASSWORD)
     client.send("@settime 12:00", expect="It is now")
+    client.send("@weather clear", expect="weather")
     yield client
     client.quit()
 

@@ -12,7 +12,7 @@ from world.geography.places import Area
 DAY = 24 * 3600
 
 
-def at(hour: float, day: int = 3) -> float:
+def at(hour: float, day: int = 0) -> float:
     return day * DAY + hour * 3600
 
 
@@ -26,7 +26,7 @@ class TestMoments(EvenniaTest):
         self.assertEqual(ingame_time.moment_between(at(17.5), at(20)), "Night falls.")
 
     def test_across_midnight(self):
-        self.assertEqual(ingame_time.moment_between(at(19.5), at(1, day=4)), "Night falls.")
+        self.assertEqual(ingame_time.moment_between(at(19.5), at(1, day=1)), "Night falls.")
 
 
 class TestWatchingTheSky(EvenniaTest):

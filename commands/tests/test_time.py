@@ -94,9 +94,9 @@ class TestDate(EvenniaCommandTest):
     def test_describe_date(self):
         self.assertEqual(
             describe_date(GameDateTime(1, 1, 12, 15, 46, 0)),
-            "It is the 12th day of the 1st month, year 1.",
+            "It is the 12th day of the 1st month, year 1: early spring.",
         )
 
     @patch("commands.gametime.gameclock.now", return_value=GameDateTime(2, 3, 21, 23, 0, 0))
     def test_date_command_works_indoors(self, now):
-        self.call(CmdDate(), "", "It is the 21st day of the 3rd month, year 2.")
+        self.call(CmdDate(), "", "It is the 21st day of the 3rd month, year 2: late spring.")

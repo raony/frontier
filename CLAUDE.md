@@ -62,6 +62,7 @@ Every change gets unit tests, an integration test and a manual check.
 - `docs/playtest.md` - what is new since the owner's last playtest and how to try it
 - `docs/architecture.md` - target architecture (body, handlers, systems)
 - `docs/game-time.md` - in-game clock model, how to set it and how to test it
+- `docs/climate.md` - seasons, weather, outdoor air
 - `docs/actions.md` - timed actions (travel, forage): one at a time, interruptible
 - `docs/geography.md` - region map, generated areas, local places, travel
 - `docs/health-and-temperature.md` - conditions instead of HP, body heat, clothing layers

@@ -26,6 +26,12 @@ HANDFUL_KCAL = {
     "pine nuts": 190,
     "cattail roots": 80,
     "mussels": 80,
+    "wild greens": 15,
+    "wild garlic": 15,
+    "bird eggs": 90,
+    "beech nuts": 180,
+    "rose hips": 40,
+    "burdock roots": 80,
 }
 DEFAULT_KCAL = 40
 
@@ -132,6 +138,9 @@ class CmdForage(Command):
     again and again until the time is up, putting what you find away in your
     pack, resting when you grow tired and drinking and eating from what you
     carry. An area picked clean grows back over a couple of days.
+
+    What grows depends on the season: autumn is the richest, and winter leaves
+    little to find, least of all under snow.
     """
 
     key = "forage"

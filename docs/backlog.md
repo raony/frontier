@@ -10,7 +10,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Nested local places beyond one level; rooms inside caves.
 - Bigger world map and a way for builders to draw it; place the old Meadow/Creek rooms
   and new players' start on it.
-- Clouds dimming the moon (needs weather).
 
 ## Proximity follow-ups
 - Better weapons (bow, sling, fire-hardened and stone-tipped spears); throwing at a chosen
@@ -19,8 +18,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Players hiding from each other with the same sighting mechanism (people are always
   seen for now).
 - Predators, fed by the game of the regions around them.
-- Seasons: forage (and what it yields) changing through the year. Changes how hard it is to
-  live off the land, so agree with the owner on which season the calendar starts in.
 - Water quality: stagnant water (marsh pools) that makes you sick unless boiled.
 - Cutting trees for wood (needs an axe), beyond deadwood.
 - Fleeing animals could run into a neighbouring area.
@@ -60,8 +57,6 @@ docs/health-and-temperature.md). Still to do:
   rests, keeps warm) until the player returns. Until then they keep ticking unattended.
 - Wetness: rain, wading and sweat soak clothing and skin, cutting their insulation;
   drying by a fire.
-- Climate: outdoor air from the hex biome, the season and the time of day instead of a
-  static room temperature; shelter and indoor spaces.
 - Frostbite on exposed extremities (per-part condition) and burns from fire.
 - Cooking on a campfire.
 - More health conditions on the same framework: wounds, bleeding, fractures, illness,

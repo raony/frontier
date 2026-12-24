@@ -4,8 +4,8 @@
   lying 1.0, standing 1.3, walking over open plains 3.7) and its `metabolism`; in the
   cold, shivering adds up to SHIVER basal rates, paid for in kilocalories.
 - Lost as dry heat: through the skin, which opens or closes its vessels, then through
-  fur and clothing (clo) and the still air around them. Someone too warm loosens their
-  clothes, which then keep in LOOSENED of what they do when closed.
+  fur and clothing (clo) and the layer of air around them, thinner in wind. Someone
+  too warm loosens their clothes, which then keep in LOOSENED of what they do closed.
 - Lost by sweat: as much as is needed, up to what clothing lets out and the air takes
   up, paid for in water. Animals pant or sweat through their coat (`cooling`).
 
@@ -21,8 +21,10 @@ from dataclasses import dataclass
 
 from evennia.utils.utils import lazy_property
 
+from world.climate.outdoors import reaching
+
 from . import conditions  # noqa: F401  (registers the condition types)
-from .ambient import ambient_temperature
+from .ambient import air_around, felt_temperature
 
 CATEGORY = "thermal"
 NORMAL_CORE = 37.0
@@ -31,6 +33,9 @@ BASAL_PER_MASS = 4.08
 SKIN_PER_MASS = 0.1
 CLO = 0.155
 STILL_AIR = 0.11
+RADIATION = 4.5
+CONVECTION = 8.3
+WIND_AT_THE_BODY = 0.5
 SKIN_OPEN = 0.02
 SKIN_CLOSED = 0.12
 SHIVER = 1.0
@@ -48,6 +53,7 @@ MOST_EXERTION = 2.0
 SETTLING_HOURS = 0.5
 STEP_HOURS = 1 / 6
 DEPLETED = 0.7
+ROUNDING = 1e-6
 AIR_SPAN = (-80.0, 60.0)
 CHILLY = 0.15
 WARM = 0.7
@@ -71,6 +77,17 @@ def hyperthermia_stage(core: float) -> int | None:
         if core >= threshold:
             stage = index
     return stage
+
+
+def air_layer(wind: float) -> float:
+    """What the air around the body insulates (m2 K / W): less the more it moves."""
+    return min(STILL_AIR, 1 / (RADIATION + CONVECTION * (WIND_AT_THE_BODY * wind) ** 0.6))
+
+
+def wind_on(creature) -> float:
+    """The wind (m/s) that gets to `creature`."""
+    weather = reaching(creature)
+    return weather.wind if weather is not None else 0.0
 
 
 @dataclass(frozen=True)
@@ -109,7 +126,13 @@ class ThermalHandler:
 
     @property
     def ambient(self) -> float:
-        return ambient_temperature(self.obj.location)
+        """The air around the body."""
+        return air_around(self.obj)
+
+    @property
+    def felt_air(self) -> float:
+        """The air and the sun on the body, which is what its heat goes by."""
+        return felt_temperature(self.obj)
 
     def part_insulation(self) -> dict[str, float]:
         """Local insulation (clo) on each body part, from everything worn over it."""
@@ -183,12 +206,13 @@ class ThermalHandler:
         return most / 2 if self._need(self.obj, "thirst") >= DEPLETED else most
 
     def balance(self, air: float | None = None, core: float | None = None) -> Balance:
-        air = self.ambient if air is None else air
+        air = self.felt_air if air is None else air
+        around = air_layer(wind_on(self.obj))
         core = self.core if core is None else core
         fur, clothing = CLO * self.obj.natural_insulation, CLO * self.clothing
         gradient = (core - air) * self.skin
-        closed = gradient / (SKIN_CLOSED + fur + clothing + STILL_AIR)
-        opened = gradient / (SKIN_OPEN + fur + LOOSENED * clothing + STILL_AIR)
+        closed = gradient / (SKIN_CLOSED + fur + clothing + around)
+        opened = gradient / (SKIN_OPEN + fur + LOOSENED * clothing + around)
         flows = sorted((closed, opened))
         shiver = self.basal * SHIVER if core >= SHIVERS_ABOVE else 0.0
         if self._need(self.obj, "hunger") >= DEPLETED:
@@ -219,7 +243,7 @@ class ThermalHandler:
         """The coldest and hottest air the body can keep up with, by shivering or sweating."""
         return (
             self._air_where(lambda air: self.surplus(air) < 0),
-            self._air_where(lambda air: self.surplus(air) <= 0),
+            self._air_where(lambda air: self.surplus(air) < ROUNDING),
         )
 
     @property
@@ -253,7 +277,7 @@ class ThermalHandler:
         shivered = sweated = 0.0
         steps = max(1, math.ceil(hours / STEP_HOURS - 1e-6))
         step = hours / steps
-        air = self.ambient
+        air = self.felt_air
         for _ in range(steps):
             balance = self.balance(air, core)
             settling = capacity * (NORMAL_CORE - core) / max(SETTLING_HOURS, step)

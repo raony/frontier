@@ -80,9 +80,10 @@ the only command left is `wake` (`UnawareCmdSet`; out of character commands stil
 
 ## Temperature
 
-There is no climate yet: each room has a static air temperature in degrees Celsius
-(`room.temperature`, default 20, set with `@temperature <celsius>`). A burning campfire adds
-its `heat` (10 degrees) to the place it burns in. A piece of firewood burns in flames for
+The air of a place (`location.air`) follows the season and the weather out in the land
+(see `docs/climate.md`) and is static in hand-built rooms (`room.temperature`, default 20,
+set with `@temperature <celsius>`). A burning campfire adds
+its `heat` (10 degrees) for whoever is right by it. A piece of firewood burns in flames for
 half an hour; then the fire dies down to embers (6 degrees, light 20, barely enough to see
 by) for twice as long as the flames burnt, up to six hours. Feeding embers brings the
 flames back. Players never see numbers: the room
@@ -101,7 +102,8 @@ watts (`world/temperature/thermal.py`) between the heat it makes and the heat it
   a core of 32 C, and half as well when starving (hunger 70% of the way to death).
 - **Lost dry**: (core - air) x skin (0.1 m2 x mass^(2/3)) through three resistances in a
   row: the skin (its vessels open or close, 0.02 to 0.12), fur and clothing (0.155 per clo),
-  and the still air around them (0.11). Clothing is averaged over the skin by each body
+  and the layer of air around them (0.11 in calm air, half that in a
+  3 m/s breeze, a third in a strong wind). Clothing is averaged over the skin by each body
   part's `area`; someone too warm loosens it, halving what it keeps in.
 - **Lost by sweat**: up to 400 W per m2 of skin, less under clothing and in air above 25 C,
   paid in water (1 g per 0.675 Wh); half as much when parched (thirst 70% of the way).

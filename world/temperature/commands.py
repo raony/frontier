@@ -2,7 +2,9 @@
 
 from commands.command import Command
 
-from .ambient import DEFAULT_TEMPERATURE, ambient_temperature, heat_from_sources
+from .ambient import air_around, base_temperature, felt_temperature, heat_from_sources
+
+from .thermal import wind_on
 
 
 class CmdTemperature(Command):
@@ -11,9 +13,11 @@ class CmdTemperature(Command):
     Usage:
       @temperature
       @temperature <celsius>
+      @temperature free
 
     Without an argument, shows this place's air temperature and your own body
-    heat. With a number, sets the base temperature of the room (fires add to it).
+    heat. With a number, sets the base temperature of the room (fires add to it) and
+    keeps it there; `free` hands it back to the season and the weather.
     """
 
     key = "@temperature"
@@ -28,18 +32,20 @@ class CmdTemperature(Command):
             return caller.msg("You are nowhere.")
 
         if self.args.strip():
+            word = self.args.strip().lower()
             try:
-                value = float(self.args.strip())
+                value = None if word == "free" else float(word)
             except ValueError:
-                return caller.msg("Usage: @temperature <celsius>")
-            if not hasattr(room, "temperature"):
+                return caller.msg("Usage: @temperature <celsius>, or @temperature free")
+            if not hasattr(room, "air"):
                 return caller.msg("This place has no temperature of its own.")
-            room.temperature = value
-            caller.msg(f"Set the air of {self.get_display_name(room)} to {value:.1f} C.")
+            room.air = value
+            caller.msg(f"Set the air of {self.get_display_name(room)} to {room.air:.1f} C.")
 
         lines = [
-            f"Air: {ambient_temperature(room):.1f} C "
-            f"(base {getattr(room, 'temperature', DEFAULT_TEMPERATURE):.1f} C, fires +{heat_from_sources(room):.1f} C)"
+            f"Air: {air_around(caller):.1f} C "
+            f"(base {base_temperature(room):.1f} C, fires +{heat_from_sources(room, caller):.1f} C), "
+            f"feels like {felt_temperature(caller):.1f} C, wind {wind_on(caller):.1f} m/s"
         ]
         thermal = getattr(caller, "thermal", None)
         if thermal is not None:

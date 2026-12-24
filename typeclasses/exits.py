@@ -57,6 +57,11 @@ class Exit(ObjectParent, DefaultExit):
     tiredness_cost = AttributeProperty(default=0)
     travel_minutes = AttributeProperty(default=0)
 
+    @property
+    def effort(self) -> float:
+        """The tiredness of crossing as the ground is now."""
+        return self.tiredness_cost or 0
+
     def travel_seconds(self, mover) -> float:
         """Game seconds `mover` takes to cross: `travel_minutes`, at the mover's pace."""
         minutes = self.travel_minutes or 0
@@ -65,9 +70,9 @@ class Exit(ObjectParent, DefaultExit):
         return minutes * 60
 
     def at_post_traverse(self, traversing_object, source_location, **kwargs):
-        """Tire the traveller by `tiredness_cost`, scaled by what it carries."""
+        """Tire the traveller by `effort`, scaled by what it carries."""
         super().at_post_traverse(traversing_object, source_location, **kwargs)
-        cost = self.tiredness_cost or 0
+        cost = self.effort
         if cost and hasattr(traversing_object, "tiredness"):
             if hasattr(traversing_object, "movement_cost"):
                 cost = traversing_object.movement_cost(cost)

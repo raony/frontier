@@ -106,6 +106,22 @@ def set_time_of_day(hour: int, minute: int = 0, second: int = 0) -> None:
     set_now(GameDateTime(current.year, current.month, current.day, hour, minute, second))
 
 
+def year_share(at: GameDateTime | None = None) -> float:
+    """How far into the year it is, 0 to 1."""
+    at = at or now()
+    units = _units()
+    return ((at.month - 1) * units["month"] + (at.day - 1) * units["day"]) / units["year"]
+
+
+LONGEST_SHIFT_HOURS = 2.0
+
+
+def daylight_shift(at: GameDateTime | None = None) -> float:
+    """Hours the sun rises earlier and sets later than at the year's start, when day and
+    night are equal: most as summer begins (month 4), least (negative) as winter does."""
+    return LONGEST_SHIFT_HOURS * math.sin(2 * math.pi * year_share(at))
+
+
 DAWN_START_HOUR = 5
 DAWN_END_HOUR = 7
 DUSK_START_HOUR = 18
@@ -114,29 +130,28 @@ DUSK_END_HOUR = 20
 
 def sunlight_level(at: GameDateTime | None = None) -> int:
     """Sunlight from 0 (night) to 100 (day), ramping linearly at dawn and dusk."""
-    hour = (at or now()).fractional_hour
-    if hour < DAWN_START_HOUR or hour >= DUSK_END_HOUR:
-        return 0
-    if hour < DAWN_END_HOUR:
-        return round(100 * (hour - DAWN_START_HOUR) / (DAWN_END_HOUR - DAWN_START_HOUR))
-    if hour >= DUSK_START_HOUR:
-        return round(100 * (DUSK_END_HOUR - hour) / (DUSK_END_HOUR - DUSK_START_HOUR))
-    return 100
+    at = at or now()
+    hour, shift = at.fractional_hour, daylight_shift(at)
+    since_dawn = hour - (DAWN_START_HOUR - shift)
+    till_dark = DUSK_END_HOUR + shift - hour
+    ramp = min(since_dawn / (DAWN_END_HOUR - DAWN_START_HOUR), till_dark / (DUSK_END_HOUR - DUSK_START_HOUR))
+    return round(100 * min(1.0, max(0.0, ramp)))
 
 
 def describe_sun(at: GameDateTime | None = None) -> str:
-    hour = (at or now()).hour
-    if hour < DAWN_START_HOUR or hour >= DUSK_END_HOUR:
+    at = at or now()
+    hour, shift = at.fractional_hour, daylight_shift(at)
+    if hour < DAWN_START_HOUR - shift or hour >= DUSK_END_HOUR + shift:
         return "The sun is below the horizon."
-    if hour < DAWN_END_HOUR:
+    if hour < DAWN_END_HOUR - shift:
         return "The sun is rising over the eastern horizon."
+    if hour >= DUSK_START_HOUR + shift:
+        return "The sun is setting beyond the western horizon."
     if hour < 10:
         return "The sun hangs low in the morning sky."
     if hour < 14:
         return "The sun stands high overhead."
-    if hour < DUSK_START_HOUR:
-        return "The sun drifts west in the afternoon."
-    return "The sun is setting beyond the western horizon."
+    return "The sun drifts west in the afternoon."
 
 
 def describe_span(seconds: float) -> str:
@@ -202,11 +217,22 @@ TRAILING_SPAN = re.compile(
 )
 
 
+FIXED_MOMENTS = ("morning", "noon", "midday", "midnight")
+
+
+def sun_hour(hour: float, at: GameDateTime | None = None) -> float:
+    """The hour the sun is today where it is at `hour` when day and night are equal."""
+    return hour - daylight_shift(at) if hour < 12 else hour + daylight_shift(at)
+
+
 def seconds_until(moment: str) -> float | None:
     """Game seconds from now to the next dawn, noon, dusk...; None for an unknown word."""
-    hour = MOMENTS.get(moment.strip().lower())
+    moment = moment.strip().lower()
+    hour = MOMENTS.get(moment)
     if hour is None:
         return None
+    if moment not in FIXED_MOMENTS:
+        hour = sun_hour(hour, GameDateTime.from_seconds(now_seconds()))
     left = (hour * 3600 - now_seconds()) % (24 * 3600)
     return left or 24 * 3600
 

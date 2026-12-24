@@ -1,7 +1,9 @@
 """Biomes: what a region is like, and what walking through it means.
 
-`temperature` is the static air temperature of its outdoor areas (no climate
-yet). `forage` (0 to 3) is how much the land yields, which also feeds game;
+`temperature` is the mean of its air over the year (C), `season_swing` how much warmer
+summer and colder winter are, `day_swing` afternoon and night (`world.climate`). `rain`
+multiplies how much of the time it rains and `wind` how hard it blows; `canopy` is how
+much of the rain the trees catch. `by_season` multiplies the forage from spring to winter. `forage` (0 to 3) is how much the land yields, which also feeds game;
 `small_game` and `big_game` name the wild animals that can turn up there;
 `forage_yields` what foraging turns up. `wood` (0 to 3) is how much
 deadwood lies about for firewood (driftwood on a beach). `water` (0 to 3) is
@@ -27,6 +29,8 @@ class LocalPlaceKind:
     chance: float
     outdoor: bool = True
     temperature: float | None = None
+    rain: float = 1.0
+    wind: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -52,6 +56,12 @@ class Biome:
     wood: float = 0.0
     water: float = 0.0
     water_sources: tuple[str, ...] = ()
+    season_swing: float = 9.0
+    day_swing: float = 5.0
+    rain: float = 1.0
+    wind: float = 1.0
+    canopy: float = 0.0
+    by_season: tuple[float, float, float, float] = (0.8, 1.0, 1.2, 0.4)
 
     @property
     def mile_minutes(self) -> float:
@@ -84,13 +94,16 @@ register(Biome(
     water=1.0,
     water_sources=("a creek",),
     wood=1.0,
-    forage_yields=("wild berries", "wild onions"),
+    forage_yields=("wild berries", "wild onions", "wild greens", "bird eggs", "burdock roots"),
     forage=2.0,
     small_game=("hare",),
     big_game=("deer",),
     plural="the plains",
     aliases=("plain", "grassland", "grasslands", "meadows"),
-    temperature=18,
+    temperature=12,
+    season_swing=10,
+    rain=0.9,
+    wind=1.1,
     pace=1.0,
     effort=6,
     names=("Open Grassland", "Rolling Plain", "Tall Grass", "Windswept Meadow", "Wildflower Field"),
@@ -107,7 +120,7 @@ register(Biome(
     ),
     horizon="open grassland stretches away",
     view="the grass runs on, open and rolling",
-    places=(LocalPlaceKind("hollow", "a grassy hollow", "A shallow hollow shelters you from the wind; the grass here is lush and soft.", 0.2),),
+    places=(LocalPlaceKind("hollow", "a grassy hollow", "A shallow hollow shelters you from the wind; the grass here is lush and soft.", 0.2, wind=0.3),),
 ))
 
 register(Biome(
@@ -115,13 +128,17 @@ register(Biome(
     water=2.0,
     water_sources=("a brook", "a spring"),
     wood=3.0,
-    forage_yields=("hazelnuts", "mushrooms", "wild berries"),
+    forage_yields=("hazelnuts", "mushrooms", "wild berries", "wild garlic", "bird eggs", "beech nuts"),
     forage=3.0,
     small_game=("hare",),
     big_game=("deer",),
     plural="the forest",
     aliases=("forests", "woods", "wood", "trees"),
-    temperature=15,
+    temperature=11,
+    day_swing=3.5,
+    rain=1.1,
+    wind=0.45,
+    canopy=0.4,
     pace=1.5,
     effort=7,
     names=("Deep Woods", "Old Oak Wood", "Shadowed Forest", "Birch Stand", "Mossy Woodland"),
@@ -139,7 +156,7 @@ register(Biome(
     horizon="the dark line of a forest rises",
     view="trees stand close together, dark under the canopy",
     open_sight=False,
-    places=(LocalPlaceKind("thicket", "a dense thicket", "Brambles and young trees close in around a small, hidden clearing.", 0.3),),
+    places=(LocalPlaceKind("thicket", "a dense thicket", "Brambles and young trees close in around a small, hidden clearing.", 0.3, rain=0.6, wind=0.2),),
 ))
 
 register(Biome(
@@ -147,13 +164,15 @@ register(Biome(
     water=1.5,
     water_sources=("a spring",),
     wood=1.5,
-    forage_yields=("wild berries", "sorrel leaves"),
+    forage_yields=("wild berries", "sorrel leaves", "wild greens", "rose hips"),
     forage=2.0,
     small_game=("hare",),
     big_game=("deer",),
     plural="the hills",
     aliases=("hill", "highlands", "downs"),
-    temperature=13,
+    temperature=9,
+    rain=1.1,
+    wind=1.4,
     pace=1.5,
     effort=9,
     names=("Rolling Hills", "Stony Rise", "Heather Slope", "Windy Hilltop"),
@@ -168,7 +187,7 @@ register(Biome(
     ),
     horizon="hills roll away",
     view="the ground rises and falls in grassy hills",
-    places=(LocalPlaceKind("overhang", "a rock overhang", "A ledge of rock juts out from the hillside, leaving a dry, sheltered hollow beneath.", 0.25),),
+    places=(LocalPlaceKind("overhang", "a rock overhang", "A ledge of rock juts out from the hillside, leaving a dry, sheltered hollow beneath.", 0.25, rain=0.0, wind=0.4),),
 ))
 
 register(Biome(
@@ -176,13 +195,15 @@ register(Biome(
     water=2.0,
     water_sources=("a mountain stream",),
     wood=1.0,
-    forage_yields=("pine nuts",),
+    forage_yields=("pine nuts", "wild greens"),
     forage=1.0,
     small_game=("hare",),
     big_game=(),
     plural="the mountains",
     aliases=("mountain", "peaks", "peak"),
-    temperature=4,
+    temperature=1,
+    rain=1.4,
+    wind=1.6,
     pace=2.5,
     effort=11,
     names=("Rocky Slope", "Mountainside", "Scree Field", "High Pass", "Steep Ravine"),
@@ -207,13 +228,16 @@ register(Biome(
     water=3.0,
     water_sources=("a pool of dark water",),
     wood=0.5,
-    forage_yields=("cattail roots",),
+    by_season=(0.9, 1.0, 1.0, 0.8),
+    forage_yields=("cattail roots", "bird eggs"),
     forage=2.0,
     small_game=(),
     big_game=(),
     plural="the marsh",
     aliases=("marshes", "swamp", "bog", "wetlands"),
-    temperature=19,
+    temperature=12,
+    day_swing=4,
+    rain=1.1,
     pace=2.0,
     effort=10,
     names=("Reedy Marsh", "Sedge Bog", "Still Pools"),
@@ -231,13 +255,17 @@ register(Biome(
     water=0.3,
     water_sources=("a freshwater seep",),
     wood=1.0,
-    forage_yields=("mussels",),
+    by_season=(1.0, 1.0, 1.0, 1.0),
+    forage_yields=("mussels", "bird eggs"),
     forage=0.5,
     small_game=(),
     big_game=(),
     plural="the coast",
     aliases=("coast", "shore", "beaches", "sand"),
-    temperature=20,
+    temperature=13,
+    season_swing=7,
+    day_swing=3,
+    wind=1.4,
     pace=1.2,
     effort=7,
     names=("Sandy Shore", "Dune Grass", "Pebble Beach", "Tide Line"),
@@ -262,7 +290,10 @@ register(Biome(
     big_game=(),
     plural="the sea",
     aliases=("ocean", "water"),
-    temperature=14,
+    temperature=12,
+    season_swing=6,
+    day_swing=1,
+    wind=1.6,
     pace=1.0,
     effort=0,
     horizon="the sea glitters",

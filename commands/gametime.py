@@ -2,8 +2,11 @@
 
 from commands.command import Command
 from world import gameclock, moon
+from world.climate.outdoors import weather_at
+from world.climate.seasons import describe_season
 
 SKY_READING_HOURS = 1.0
+WORSE_UNDER_CLOUDS = {"master": "journeyman", "journeyman": "novice", "novice": "untrained"}
 
 
 def estimate_time(at: gameclock.GameDateTime, level: str) -> str | None:
@@ -17,13 +20,21 @@ def estimate_time(at: gameclock.GameDateTime, level: str) -> str | None:
     return f"You reckon it's about {hour:02}:{minute:02}."
 
 
+def behind_clouds(at: gameclock.GameDateTime) -> str:
+    light = gameclock.sunlight_level(at)
+    if light == 0:
+        return "Clouds cover the night sky."
+    return "Clouds hide the sun." if light == 100 else "Clouds hide the sky; the light is dim."
+
+
 class CmdTime(Command):
     """Look at the sky to tell the time of day.
 
     Usage:
       time
 
-    Characters trained in time keeping can estimate the hour.
+    Characters trained in time keeping can estimate the hour, less well when
+    clouds hide the sky.
     """
 
     key = "time"
@@ -36,15 +47,17 @@ class CmdTime(Command):
             return caller.msg("You can't see the sky from here.")
 
         current = gameclock.now()
-        lines = [gameclock.describe_sun(current)]
-        if moon.moon_is_seen(current):
+        weather = weather_at(caller.location)
+        overcast = weather is not None and weather.overcast
+        lines = [behind_clouds(current) if overcast else gameclock.describe_sun(current)]
+        if not overcast and moon.moon_is_seen(current):
             seen = moon.describe_moon(current)
             lines.append(f"{seen[0].upper()}{seen[1:]} is up.")
-        elif gameclock.sunlight_level(current) == 0:
+        elif not overcast and gameclock.sunlight_level(current) == 0:
             lines.append("There is no moon in the sky.")
         level = caller.get_skill_level_label("time_keeping") if hasattr(caller, "get_skill_level_label") else None
         self.practise_reading_the_sky(caller)
-        estimate = estimate_time(current, level)
+        estimate = estimate_time(current, WORSE_UNDER_CLOUDS.get(level, level) if overcast else level)
         if estimate:
             lines.append(estimate)
         caller.msg("\n".join(lines))
@@ -70,7 +83,7 @@ def ordinal(number: int) -> str:
 
 
 def describe_date(at: gameclock.GameDateTime) -> str:
-    return f"It is the {ordinal(at.day)} day of the {ordinal(at.month)} month, year {at.year}."
+    return f"It is the {ordinal(at.day)} day of the {ordinal(at.month)} month, year {at.year}: {describe_season(at)}."
 
 
 class CmdDate(Command):
