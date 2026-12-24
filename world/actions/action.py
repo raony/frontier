@@ -18,6 +18,11 @@ prompt in place show it moving.
 Between steps of strenuous work a creature that has grown tired (BREAK_TIRED)
 sits down for a break, BREAK_MINUTES at a time, until it is rested (RESTED_BELOW)
 or stands up on its own, then goes on with the work.
+
+Any action can be kept up for a while: given `until` (absolute game seconds) it is a
+stint, and each time it is done it begins another round (`at_begin` again) as long as
+one still fits in the time left. A round that comes to nothing (`RoundFailed`) doesn't
+end a stint, any other `ActionFailed` does; `wants_more` lets an action stop early.
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ from evennia import AttributeProperty, DefaultScript
 from evennia.utils import delay
 from evennia.utils.utils import lazy_property
 
+from world import gameclock
 from world.utils import null_func
 
 ACTION_KEY = "action"
@@ -35,10 +41,15 @@ BAR_WIDTH = 12
 BREAK_TIRED = 25
 RESTED_BELOW = 10
 BREAK_MINUTES = 10
+ROUND_SLACK = 60
 
 
 class ActionFailed(Exception):
     """The action can't start or go on; the message tells the actor why."""
+
+
+class RoundFailed(ActionFailed):
+    """This round came to nothing, though another might not: a stint goes on."""
 
 
 def real_seconds(game_seconds: float) -> int:
@@ -56,6 +67,7 @@ class Action(DefaultScript):
     tick = AttributeProperty(default=0)
     on_break = AttributeProperty(default=False)
     resume_seconds = AttributeProperty(default=0.0)
+    until = AttributeProperty(default=None)
 
     def at_script_creation(self):
         self.key = ACTION_KEY
@@ -75,6 +87,44 @@ class Action(DefaultScript):
     def at_step(self) -> float | None:
         """Do one step of work; return game seconds until the next step, or None when done."""
         raise NotImplementedError
+
+    @property
+    def on_stint(self) -> bool:
+        """Kept up for a while, round after round."""
+        return self.until is not None
+
+    def time_left(self) -> float:
+        return self.until - gameclock.now_seconds() if self.on_stint else 0.0
+
+    def fits(self, seconds: float) -> bool:
+        """Whether a round of `seconds` still fits in the stint, give or take a minute."""
+        return self.time_left() >= seconds - ROUND_SLACK
+
+    def wants_more(self) -> bool:
+        """On a stint, whether to begin another round after one that went well."""
+        return True
+
+    def next_round(self) -> float | None:
+        """Game seconds of another round if it fits in the time left, else None."""
+        seconds = self.at_begin()
+        if self.fits(seconds):
+            return seconds
+        actor = self.actor
+        if actor.location:
+            actor.location.msg_contents(f"$You() $conj(finish) {self.noun}.", from_obj=actor)
+        return None
+
+    def do_step(self) -> float | None:
+        """A step, and on a stint the round after it when it was the last one."""
+        try:
+            seconds = self.at_step()
+            if seconds is not None or not self.on_stint or self.pk is None or not self.wants_more():
+                return seconds
+        except RoundFailed as failed:
+            if not self.on_stint:
+                raise
+            self.actor.msg(str(failed))
+        return self.next_round()
 
     def at_interrupt(self) -> None:
         """Called when the action is cut short."""
@@ -132,7 +182,7 @@ class Action(DefaultScript):
         if self.on_break:
             return self.after_break_spell()
         try:
-            seconds = self.at_step()
+            seconds = self.do_step()
         except ActionFailed as failed:
             self.actor.msg(str(failed))
             return self.delete()
@@ -227,6 +277,8 @@ class ActionHandler:
             setattr(action, name, value)
         try:
             seconds = action.at_begin()
+            if action.on_stint and not action.fits(seconds):
+                raise ActionFailed(f"That alone takes {gameclock.describe_span(seconds)}.")
         except ActionFailed:
             action.delete()
             raise

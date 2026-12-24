@@ -16,3 +16,15 @@ nightfall (19:36, when it gets too dark to see).
 - Try: start `search for firewood`, then as owner `@settime 17:59:50`.
 - Expect within seconds: "The sun sets beyond the western horizon."
 - `@settime 19:35:50` gives "Night falls." and `look` is then too dark.
+
+## 2. Do anything for a while
+One shared mechanism now, so every repeatable action takes a time at the end: a length
+(`2h`, `90m`, `for 3 hours`) or a moment (`until dusk`, `until dawn`, `until noon`,
+`until sunset`, `until dark`, `until midnight`).
+
+- `forage until dusk`, `search for firewood 2h` (fills your hands, then piles the wood at
+  your feet), `search for water 4h` (stops as soon as it finds some).
+- `rest 2h`: "You mean to rest for about 2 hours (20 min real time).", then you get up by
+  yourself. `rest` again while lying down, with a time, sets the time.
+- `sleep until dawn` or `sleep 6h`: you are up when the time comes (within ten game
+  minutes), or awake earlier if you have slept enough.

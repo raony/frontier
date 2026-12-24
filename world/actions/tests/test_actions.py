@@ -5,7 +5,7 @@ from evennia import AttributeProperty, create_object
 from evennia.commands.cmdhandler import _CMDSET_MERGE_CACHE
 from evennia.utils.test_resources import EvenniaTest
 
-from world.actions import Action, ActionFailed, Walk, real_seconds
+from world.actions import Action, ActionFailed, RoundFailed, Walk, real_seconds
 from world.actions.action import BAR_WIDTH, show_initial_progress
 
 
@@ -224,4 +224,75 @@ class TestBreaks(EvenniaTest):
         action.finish_step()
         self.person.sleep.value = 20
         self.person.fall_asleep()
+        self.assertIsNone(self.person.actions.current)
+
+
+class Whittle(Action):
+    """One round a minute; the rounds in `spoiled` come to nothing."""
+
+    noun = "whittling"
+    made = AttributeProperty(default=0)
+    rounds = AttributeProperty(default=0)
+    spoiled = AttributeProperty(default=())
+    enough = AttributeProperty(default=None)
+
+    def at_begin(self):
+        return 600
+
+    def at_step(self):
+        self.rounds += 1
+        if self.rounds in self.spoiled:
+            raise RoundFailed("The stick snaps.")
+        self.made += 1
+        return None
+
+    def wants_more(self):
+        return self.enough is None or self.made < self.enough
+
+
+class TestStints(EvenniaTest):
+    """Any action can be kept up for a while, round after round."""
+
+    def setUp(self):
+        super().setUp()
+        self.person = create_object("world.living.people.Person", key="worker", location=self.room1)
+        self.person.stop_metabolism()
+        clock = patch("world.gameclock.now_seconds", return_value=0.0)
+        self.now = clock.start()
+        self.addCleanup(clock.stop)
+
+    def round(self, action):
+        self.now.return_value += 600
+        action.finish_step()
+
+    def test_without_a_time_one_round_is_all(self):
+        action = self.person.actions.start(Whittle)
+        self.round(action)
+        self.assertIsNone(self.person.actions.current)
+
+    def test_round_after_round_until_the_time_is_up(self):
+        action = self.person.actions.start(Whittle, until=1800.0, spoiled=(2,))
+        with patch.object(self.person, "msg") as msg:
+            self.round(action)
+            self.round(action)
+        self.assertIn("The stick snaps.", [call.args[0] for call in msg.call_args_list if call.args])
+        self.assertEqual(self.person.actions.current, action)
+        with patch.object(self.room1, "msg_contents") as told:
+            self.round(action)
+        self.assertIsNone(self.person.actions.current)
+        self.assertIn("$You() $conj(finish) whittling.", [call.args[0] for call in told.call_args_list])
+
+    def test_stops_early_when_it_wants_no_more(self):
+        action = self.person.actions.start(Whittle, until=36000.0, enough=1)
+        self.round(action)
+        self.assertIsNone(self.person.actions.current)
+
+    def test_less_time_than_one_round_is_refused(self):
+        with self.assertRaisesRegex(ActionFailed, "That alone takes about 10 minutes."):
+            self.person.actions.start(Whittle, until=120.0)
+        self.assertIsNone(self.person.actions.current)
+
+    def test_a_spoiled_round_alone_just_fails(self):
+        action = self.person.actions.start(Whittle, spoiled=(1,))
+        self.round(action)
         self.assertIsNone(self.person.actions.current)

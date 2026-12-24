@@ -161,6 +161,22 @@ def test_water_and_firewood_from_the_land(player, admin, outdoors):
         admin.py(REAL_FINDS)
 
 
+def test_gathering_firewood_for_a_while(player, admin, outdoors):
+    admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
+    me = admin.obj(player.dbref)
+    admin.py(SURE_FINDS)
+    try:
+        started = player.send("search for firewood 2h")
+        assert "You start searching the area for firewood." in started
+        assert "You mean to keep at it for about 2 hours (20 min real time)." in started
+        player.read(expect="of firewood", timeout=15)
+        player.read(expect="of firewood", timeout=15)
+        admin.py(f"from world import gameclock; {me}.actions.current.until = gameclock.now_seconds()")
+        assert "You finish searching." in player.read(expect="You finish searching", timeout=15)
+    finally:
+        admin.py(REAL_FINDS)
+
+
 def test_a_single_step_into_the_next_area(player, admin, outdoors):
     admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
     assert "There's no way due east from here" in player.send("east")

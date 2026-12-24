@@ -27,6 +27,7 @@ class LandFind:
     implement `available`, `base_chance` and `found`."""
 
     words: tuple[str, ...] = ()
+    gathered = False
     nothing_here = "There's none of that to be found here."
 
     def __init__(self, area):
@@ -53,6 +54,7 @@ class LandFind:
 class FirewoodFind(LandFind):
     """Deadwood lying about: an armful of one to three pieces, as rich as the land."""
 
+    gathered = True
     words = ("firewood", "wood", "deadwood", "sticks", "branches", "kindling")
     nothing_here = "There's no deadwood left lying about here; give it time."
 

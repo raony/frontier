@@ -13,10 +13,10 @@ from world.actions import ActionFailed
 from world.actions.seek import Seek, skill_value
 
 from .command import Command
+from .spans import start_for
 
 FORAGE_MINUTES = 10
 EFFORT = 2
-LONGEST_STINT_HOURS = 24
 HANDFUL_KCAL = {
     "wild berries": 30,
     "wild onions": 20,
@@ -123,7 +123,7 @@ class CmdForage(Command):
 
     Usage:
       forage
-      forage <time>        keep at it for a while: forage 4h, forage 90m
+      forage <time>        keep at it for a while: forage 4h, forage until dusk
 
     One search takes about ten minutes of game time; `stop` gives up. Success
     depends on your foraging skill and how rich the land is. What you find
@@ -140,21 +140,7 @@ class CmdForage(Command):
         caller = self.caller
         if not hasattr(caller, "actions"):
             return caller.msg("You can't forage.")
-        args = self.args.strip()
-        attributes = {}
-        if args:
-            seconds = gameclock.parse_span(args)
-            if seconds is None:
-                return caller.msg("Forage for how long? For example: forage 4h, forage 90m.")
-            if seconds < FORAGE_MINUTES * 60:
-                return caller.msg(f"One search alone takes about {FORAGE_MINUTES} minutes.")
-            if seconds > LONGEST_STINT_HOURS * 3600:
-                return caller.msg("You can't plan that far ahead; a day at most.")
-            attributes["until"] = gameclock.now_seconds() + seconds
-        try:
-            caller.actions.start(Forage, **attributes)
-        except ActionFailed as failed:
-            return caller.msg(str(failed))
-        self.send_room_message("$You() $conj(start) searching the area for something to eat.")
-        if args:
-            caller.msg(f"You mean to keep at it for {gameclock.describe_span_and_real(seconds)}.")
+        rest, seconds = gameclock.split_span(self.args)
+        if rest:
+            return caller.msg("Forage for how long? For example: forage 4h, forage until dusk.")
+        start_for(self, Forage, "$You() $conj(start) searching the area for something to eat.", seconds)

@@ -134,3 +134,38 @@ class TestSearchCommandFinds(EvenniaCommandTest):
     def test_water_already_found_is_in_sight(self):
         create_object("world.physical.liquid.WaterSource", key="creek", aliases=["water"], location=self.area)
         self.call(CmdSearch(), "for water", "You can see creek from here.")
+
+
+class TestSearchingForAWhile(EvenniaCommandTest):
+    character_typeclass = "typeclasses.characters.Character"
+
+    def setUp(self):
+        super().setUp()
+        keep_daylight(self)
+        seed_starter_map()
+        self.forest = ensure_area(region_center(FOREST))
+        self.char1.move_to(self.forest, quiet=True, move_type="teleport")
+        self.char1.stop_metabolism()
+        clock = patch("world.gameclock.now_seconds", return_value=0.0)
+        self.now = clock.start()
+        self.addCleanup(clock.stop)
+
+    def round(self):
+        self.now.return_value += 600
+        with patch("world.actions.seek.random", return_value=0.0), patch("world.geography.finds.random.randint", return_value=2):
+            self.char1.actions.current.finish_step()
+
+    def test_firewood_piles_up_at_your_feet(self):
+        self.call(CmdSearch(), "for firewood 20m", "You start searching the area for firewood.|You mean to keep at it")
+        self.round()
+        self.round()
+        self.assertIsNone(self.char1.actions.current)
+        pile = [obj for obj in self.forest.contents if obj.tags.has("firewood", category="light")]
+        self.assertEqual(len(pile), 2)
+        self.assertTrue(all(proximity.together(self.char1, wood) for wood in pile))
+
+    def test_water_found_ends_the_search(self):
+        self.call(CmdSearch(), "for water 4h", "You start searching the area for water.")
+        self.round()
+        self.assertEqual(len(water_sources_in(self.forest)), 1)
+        self.assertIsNone(self.char1.actions.current)

@@ -6,6 +6,7 @@ from evennia.utils.utils import list_to_string, string_suggestions
 from evennia.commands.default.general import CmdLook as DefaultCmdLook
 
 from commands.command import Command
+from commands.spans import start_for
 
 from .biomes import biome_named
 from .lattice import COMPASS, Hex, angle_between, bearing, cell_position, region_center, step_name
@@ -267,12 +268,15 @@ class CmdSearch(Command):
       search [for] <thing>
       search for firewood
       search for water
+      search for <thing> <time>     search for firewood 2h, search until dusk
 
     Out in the open, small things left lying apart are soon lost to sight. A
     search takes about ten minutes; open land makes it easier than forest. If
     you find something you end up right by it. Firewood and fresh water come
     from the land itself, more of them where it is rich; you can feel about for
-    them even in the dark, though it is harder.
+    them even in the dark, though it is harder. Given a time you keep searching
+    until it is up, or until you find what you lost; firewood you go on
+    gathering, piling it at your feet when your hands are full.
     """
 
     key = "search"
@@ -280,7 +284,7 @@ class CmdSearch(Command):
 
     def func(self):
         caller = self.caller
-        wanted = self.args.strip()
+        wanted, seconds = gameclock.split_span(self.args)
         if wanted.lower().startswith("for "):
             wanted = wanted[4:].strip()
         if wanted and land_find_for(caller.location, wanted) is None:
@@ -292,12 +296,8 @@ class CmdSearch(Command):
             source = next((obj for obj in visible if obj.is_typeclass("world.physical.liquid.WaterSource", exact=False)), None)
             if source:
                 return caller.msg(f"You can see {self.get_display_name(source)} from here.")
-        try:
-            caller.actions.start(Search, looking_for=wanted)
-        except ActionFailed as failed:
-            return caller.msg(str(failed))
         target = f" for {wanted}" if wanted else ""
-        self.send_room_message(f"$You() $conj(start) searching the area{target}.")
+        start_for(self, Search, f"$You() $conj(start) searching the area{target}.", seconds, looking_for=wanted)
 
 
 class CmdStep(Command):

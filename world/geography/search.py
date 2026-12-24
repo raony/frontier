@@ -28,6 +28,11 @@ class Search(Seek):
     effort = 1.0
     looking_for = AttributeProperty(default="")
 
+    def wants_more(self) -> bool:
+        """Firewood is gathered for as long as you like; a thing found is found."""
+        land = land_find_for(self.actor.location, self.looking_for)
+        return land is not None and land.gathered
+
     @property
     def in_the_dark(self) -> bool:
         vision = getattr(self.actor, "vision", None)

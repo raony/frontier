@@ -130,6 +130,23 @@ def test_rest_and_stand(player):
     assert "You stand up" in player.send("stand")
 
 
+def test_rest_for_a_while_then_get_up(player, admin):
+    me = admin.obj(player.dbref)
+    rested = player.send("rest 2h")
+    assert "You lie down to rest." in rested
+    assert "You mean to rest for about 2 hours (20 min real time)." in rested
+    admin.py(f"from world import gameclock; {me}.lie_until(gameclock.now_seconds() - 1); {me}.metabolism_tick(0.01)")
+    assert "You stand up." in player.read(quiet=0.5)
+    assert "You are already standing." in player.send("stand")
+
+
+def test_sleep_until_dawn(player, admin):
+    admin.py(f"{admin.obj(player.dbref)}.sleep.value = 20")
+    asleep = player.send("sleep until dawn")
+    assert "You mean to sleep for about 17 and a half hours" in asleep
+    assert "fall asleep." in asleep
+
+
 def test_sleep_and_wake(player, admin):
     me = admin.obj(player.dbref)
     assert "You aren't sleepy enough" in player.send("sleep")

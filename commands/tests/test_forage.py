@@ -117,8 +117,8 @@ class TestForageForAWhile(EvenniaCommandTest):
         self.assertIsNone(self.char1.actions.current)
 
     def test_how_long(self):
-        self.call(CmdForage(), "a while", "Forage for how long? For example: forage 4h, forage 90m.")
-        self.call(CmdForage(), "5m", "One search alone takes about 10 minutes.")
+        self.call(CmdForage(), "a while", "Forage for how long? For example: forage 4h, forage until dusk.")
+        self.call(CmdForage(), "5m", "That alone takes about 10 minutes.")
         self.call(CmdForage(), "30h", "You can't plan that far ahead; a day at most.")
         self.assertIsNone(self.char1.actions.current)
 

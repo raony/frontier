@@ -62,9 +62,17 @@ finish (hands full, too dark).
   `RESTED_BELOW` (10, "fresh") or until it stands up on its own, then goes back to the
   work. Journeys rest the same way between legs. A break isn't strenuous, and the prompt
   shows "Resting".
-- **Stints.** A `Seek` given `until` (absolute game seconds) searches again and again
-  until that time: finding nothing doesn't end it; running out of things to find, full
-  hands or the dark do. `forage 4h` starts one and puts what it finds in the pack.
+- **Stints.** Any action can be kept up for a while. Given `until` (absolute game
+  seconds) it starts another round (`at_begin` again) each time one is done, as long as
+  a round still fits in the time left, then says "You finish <noun>.". An action only has
+  to describe one round. `raise RoundFailed(...)` for a round that came to nothing but
+  may go better next time; any other `ActionFailed` (hands full, picked clean) ends the
+  stint. Override `wants_more` to stop early (a lost thing found is found).
+- **Commands take the time off the end of their arguments** with
+  `gameclock.split_span` (`2h`, `for 90 minutes`, `until dusk`, `until dawn`...) and start
+  the action with `commands.spans.start_for`. `forage 4h`, `search for firewood until
+  dusk`. `rest 2h` and `sleep until dawn` are states, not actions: `lie_until` gets you up
+  on the first metabolism tick after the time.
 - **Looking after yourself** (`world/living/selfcare.py`), on every metabolism tick of a
   person who is awake: thirsty, they drink from water carried anywhere; hungry, they eat
   from carried food until the hunger passes; tired with nothing to do and nobody at the

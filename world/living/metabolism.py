@@ -461,11 +461,26 @@ class MetabolismMixin:
         if health is not None:
             health.tick(hours)
         self.attributes.add("moved_since_tick", False, category="metabolism")
+        self.get_up_in_time()
 
     def update_awareness(self) -> None:
         """Overridden by living beings that carry commands (LivingMixin)."""
 
+    def lie_until(self, moment: float) -> None:
+        """Get up by yourself at `moment` (absolute game seconds)."""
+        self.attributes.add("lie_until", moment, category="metabolism")
+
+    def get_up_in_time(self) -> None:
+        """Get up when the time you meant to rest or sleep is over."""
+        moment = self.attributes.get("lie_until", category="metabolism")
+        if moment is None or gameclock.now_seconds() < moment or self.is_unconscious:
+            return
+        self.stop_resting()
+        if self.location:
+            self.location.msg_contents("$You() $conj(stand) up.", from_obj=self)
+
     def stop_resting(self):
+        self.attributes.remove("lie_until", category="metabolism")
         self.wake()
         self.tags.remove("resting", category="living_state")
 

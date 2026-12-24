@@ -163,3 +163,22 @@ class TestParseSpan(EvenniaTestCase):
         self.assertEqual(gameclock.parse_span("30 minutes"), 30 * 60)
         self.assertIsNone(gameclock.parse_span("berries"))
         self.assertIsNone(gameclock.parse_span(""))
+
+
+class TestSplitSpan(EvenniaTestCase):
+    def setUp(self):
+        clock = patch("world.gameclock.now_seconds", return_value=5 * 86400 + 15 * 3600)
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def test_takes_the_time_off_the_end(self):
+        self.assertEqual(gameclock.split_span("for firewood 2h"), ("for firewood", 7200))
+        self.assertEqual(gameclock.split_span("for firewood for 90 minutes"), ("for firewood", 5400))
+        self.assertEqual(gameclock.split_span("4h"), ("", 14400))
+        self.assertEqual(gameclock.split_span("for firewood"), ("for firewood", None))
+        self.assertEqual(gameclock.split_span(""), ("", None))
+
+    def test_until_a_moment_of_the_day(self):
+        self.assertEqual(gameclock.split_span("until dusk"), ("", 4 * 3600))
+        self.assertEqual(gameclock.split_span("for wood until sunrise"), ("for wood", 15 * 3600))
+        self.assertEqual(gameclock.split_span("until I drop"), ("until I drop", None))

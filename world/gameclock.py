@@ -182,6 +182,50 @@ def parse_span(text: str) -> float | None:
     return amount * (3600 if match.group(2).lower().startswith("h") else 60)
 
 
+MOMENTS = {
+    "dawn": 5.5,
+    "first light": 5.5,
+    "sunrise": 6.0,
+    "morning": 7.0,
+    "noon": 12.0,
+    "midday": 12.0,
+    "sunset": 18.0,
+    "dusk": 19.0,
+    "nightfall": 19.6,
+    "night": 19.6,
+    "dark": 19.6,
+    "midnight": 24.0,
+}
+UNTIL = re.compile(r"^(.*?)\s*\b(?:until|till)\s+(?:the\s+)?(.+)$", re.IGNORECASE)
+TRAILING_SPAN = re.compile(
+    r"^(.*?)\s*\b((?:for\s+)?\d+(?:[.,]\d+)?\s*(?:h|hrs?|hours?|m|mins?|minutes?))$", re.IGNORECASE
+)
+
+
+def seconds_until(moment: str) -> float | None:
+    """Game seconds from now to the next dawn, noon, dusk...; None for an unknown word."""
+    hour = MOMENTS.get(moment.strip().lower())
+    if hour is None:
+        return None
+    left = (hour * 3600 - now_seconds()) % (24 * 3600)
+    return left or 24 * 3600
+
+
+def split_span(text: str) -> tuple[str, float | None]:
+    """Take a length of time off the end of `text`: 'for firewood 2h' gives
+    ('for firewood', 7200.0) and 'until dusk' the seconds left until then. Without one
+    the text comes back whole, with None."""
+    text = text.strip()
+    until = UNTIL.match(text)
+    if until:
+        seconds = seconds_until(until.group(2))
+        return (until.group(1).strip(), seconds) if seconds is not None else (text, None)
+    span = TRAILING_SPAN.match(text)
+    if span:
+        return span.group(1).strip(), parse_span(span.group(2))
+    return text, None
+
+
 def now_seconds() -> float:
     """The current game time as absolute game seconds."""
     return gametime.gametime(absolute=True)
