@@ -1,71 +1,70 @@
-"""In-game time events using Evennia's custom gametime contrib.
+"""What the sky tells people outdoors as the day goes by: dawn, sunrise, sunset, nightfall.
 
-Schedules daily sunrise and sunset messages using the custom calendar.
-
-Based on Evennia docs (custom gametime schedule):
-https://www.evennia.com/docs/latest/Howtos/Howto-Game-Time.html?highlight=time#a-game-time-with-a-custom-calendar
+A shared ticker compares the in-game clock with the last time it looked and
+announces the moment that has gone by. Nothing is scheduled ahead, so a late timer,
+a server reload or a changed clock can delay a message by seconds but never lose
+the ones that follow.
 """
 
 from __future__ import annotations
 
-from evennia.contrib.base_systems import custom_gametime
+from evennia import TICKER_HANDLER
 from evennia.scripts.models import ScriptDB
 from evennia.utils.search import search_typeclass
 
+from world import gameclock
 
-SUNRISE_KEY = "at sunrise"
-SUNSET_KEY = "at sunset"
+SKY_CHECK_SECONDS = 3
+SKY_TICKER = "sky"
+DAY_SECONDS = 24 * 3600
+LONGEST_LOOK_BACK = 3600
+RETIRED_SCRIPTS = ("at sunrise", "at sunset")
 
+SKY_MOMENTS = (
+    (5.5, "The eastern sky pales; there is light enough to see by."),
+    (6.0, "The sun rises from the eastern horizon."),
+    (17.0, "The sun sinks low in the west; it will set within the hour."),
+    (18.0, "The sun sets beyond the western horizon."),
+    (19.0, "Dusk deepens; soon it will be too dark to see."),
+    (19.6, "Night falls."),
+)
 
-def _broadcast_external(text: str) -> None:
-    """Send message to all rooms of type `typeclasses.rooms.ExternalRoom`.
-
-    Uses Evennia's object search by typeclass, including subclasses when exact=False.
-    """
-    rooms = search_typeclass("typeclasses.rooms.ExternalRoom", include_children=True)
-
-    for room in rooms:
-        try:
-            room.msg_contents(text)
-        except Exception:
-            continue
-
-
-def at_sunrise():
-    """Announce sunrise to external rooms only."""
-    _broadcast_external("The sun rises from the eastern horizon.")
+_last_look: float | None = None
 
 
-def at_sunset():
-    """Announce sunset to external rooms only."""
-    _broadcast_external("The sun sets beyond the western horizon.")
+def moment_between(before: float, after: float) -> str | None:
+    """The latest sky moment in the stretch (before, after] of absolute game seconds."""
+    day_start = after - after % DAY_SECONDS
+    moments = [
+        (day + hour * 3600, text) for day in (day_start - DAY_SECONDS, day_start) for hour, text in SKY_MOMENTS
+    ]
+    passed = [text for at, text in sorted(moments) if before < at <= after]
+    return passed[-1] if passed else None
 
 
-def start_time_events():
-    """Ensure daily sunrise and sunset events are scheduled once.
+def announce_outdoors(text: str) -> None:
+    """Tell everyone under the open sky who is awake to see it."""
+    for room in search_typeclass("typeclasses.rooms.ExternalRoom", include_children=True):
+        room.msg_contents(text, from_obj=room)
 
-    Uses custom_gametime.schedule with repeat=True so events fire every in-game day
-    at the specified hour/min/sec according to the custom calendar/time factor.
-    """
 
-    def _unschedule(key: str) -> None:
-        for script in ScriptDB.objects.filter(db_key=key):
-            try:
-                script.stop()
-            except Exception:
-                pass
-            try:
-                script.delete()
-            except Exception:
-                pass
+def watch_the_sky(*args, **kwargs) -> None:
+    """Announce what has changed in the sky since the last look."""
+    global _last_look
+    now = gameclock.now_seconds()
+    before = _last_look
+    _last_look = now
+    if before is None or now <= before:
+        return
+    text = moment_between(max(before, now - LONGEST_LOOK_BACK), now)
+    if text:
+        announce_outdoors(text)
 
-    # Drop any existing sunrise/sunset schedules to avoid duplicates and stale timers
-    _unschedule(SUNRISE_KEY)
-    _unschedule(SUNSET_KEY)
 
-    # Schedule fresh daily events
-    script = custom_gametime.schedule(at_sunrise, repeat=True, hour=6, min=0, sec=0)
-    script.key = SUNRISE_KEY
-
-    script = custom_gametime.schedule(at_sunset, repeat=True, hour=18, min=0, sec=0)
-    script.key = SUNSET_KEY
+def start_time_events() -> None:
+    """Start watching the sky from this moment on (at server start and when the clock is set)."""
+    global _last_look
+    for script in ScriptDB.objects.filter(db_key__in=RETIRED_SCRIPTS):
+        script.delete()
+    _last_look = gameclock.now_seconds()
+    TICKER_HANDLER.add(SKY_CHECK_SECONDS, watch_the_sky, idstring=SKY_TICKER, persistent=True)

@@ -23,7 +23,7 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
 
 - `gameclock.now() -> GameDateTime`
 - `gameclock.set_now(GameDateTime(...))`, `gameclock.set_time_of_day(h, m, s)`: also
-  reschedule the sunrise/sunset events, whose timers depend on the current time.
+  restart the watch on the sky from the new moment.
 - `gameclock.sunlight_level()`: 0 at night, 100 by day, linear ramps 05-07 and 18-20.
 - `gameclock.describe_sun()`
 
@@ -33,8 +33,11 @@ game seconds = TIME_GAME_EPOCH + (runtime - gametime_offset) * TIME_FACTOR
   guess) and the date with `date`, which works anywhere: people keep count of the days.
 - `ExternalRoom` is a light source whose level is the sunlight level, so outdoor rooms
   are dark at night. Indoor `Room`s have no light of their own.
-- `world/ingame_time.py` schedules sunrise (06:00) and sunset (18:00) broadcasts to
-  outdoor rooms via `custom_gametime.schedule`; rescheduled on every server start.
+- `world/ingame_time.py` tells everyone awake outdoors what the sky does (`SKY_MOMENTS`):
+  first light 05:30, sunrise 06:00, sun low 17:00, sunset 18:00, dusk 19:00, nightfall
+  19:36 (when it gets too dark to see). One persistent ticker compares the clock with its
+  last look every `SKY_CHECK_SECONDS`; nothing is scheduled ahead, so no moment is lost to
+  a late timer, a reload or a change of the clock.
 - Metabolism ticks every `TICK_GAME_MINUTES` (10) of game time, through one shared
   `TICKER_HANDLER` subscription per creature (started at creation and on revival, removed
   on death). It runs on real time, so it is consistent with the clock but not affected by

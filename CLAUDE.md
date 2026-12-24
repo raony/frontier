@@ -59,6 +59,7 @@ Every change gets unit tests, an integration test and a manual check.
 - `docs/game-goal.md` - survival game design goals
 - `docs/world-architecture.md` - `world/` package layout (living, physical, equipment)
 - `docs/backlog.md` - working backlog (keep it current)
+- `docs/playtest.md` - what is new since the owner's last playtest and how to try it
 - `docs/architecture.md` - target architecture (body, handlers, systems)
 - `docs/game-time.md` - in-game clock model, how to set it and how to test it
 - `docs/actions.md` - timed actions (travel, forage): one at a time, interruptible

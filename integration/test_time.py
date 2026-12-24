@@ -48,9 +48,20 @@ def test_sunrise_is_announced_outdoors(player, clock):
 
 def test_sunset_is_not_heard_indoors(make_player, clock):
     player = make_player(clock.dark_room("Cellar"))
-    clock.set_time("18:59:54")
-    time.sleep(3)
+    clock.set_time("17:59:54")
+    time.sleep(5)
     assert "The sun sets" not in player.read(quiet=0.5)
+
+
+def test_nightfall_is_announced_out_in_the_land_while_busy(player, clock):
+    clock.run("@worldmap")
+    start = clock.eval("__import__('world.geography.places', fromlist=['x']).area_at(__import__('world.geography.lattice', fromlist=['x']).Hex(0, 0)).dbref")
+    clock.teleport(player.dbref, start)
+    player.send("search for firewood")
+    clock.set_time("17:59:54")
+    assert "The sun sets beyond" in player.read(expect="The sun sets", timeout=10)
+    clock.set_time("19:35:54")
+    assert "Night falls." in player.read(expect="Night falls", timeout=10)
 
 
 def test_clock_survives_server_reload(mud_server, clock):
