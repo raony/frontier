@@ -21,6 +21,7 @@ readily it notices things; agility how surely it strikes when hunting.
 - Skills in use: `foraging`, `searching` (firewood, water, stones, lost things),
   `time_keeping`, `hunting` (hunt, stalk, butcher), `crafting` (`make`),
   `cooking` (burning less), `healing` (quicker and more thorough treatment),
+  `fighting` (hitting wolves and bears, scaring them off),
   `wilderness` (how long you remember the land; grows with walking).
 - Player command: `skills` shows text-only levels (no numbers).
 - Builder commands: `createskill`, `setskill`.

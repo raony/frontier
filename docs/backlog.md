@@ -17,7 +17,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 - Tanning hides into clothing.
 - Players hiding from each other with the same sighting mechanism (people are always
   seen for now).
-- Predators, fed by the game of the regions around them.
 - Cutting trees for wood (needs an axe), beyond deadwood.
 - Fleeing animals could run into a neighbouring area.
 - Large things that are not fixtures (carts) and how far off things can be seen.
@@ -40,7 +39,6 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 Needs are in real units now, with stomachs and conditions that weaken abilities (see
 docs/health-and-temperature.md). Still to do:
 - Noticing it coming: skills to read the early signs (dark urine, headache).
-- Predators rousing sleepers.
 
 ## Body heat realism
 - Air humidity limiting sweat.

@@ -195,6 +195,11 @@ heat).
   `small_game` (its own forage) and `big_game` (the average forage of the region and its
   neighbours). `survey_game()` (run by `seed_starter_map`) stores them; builders can
   change them on the tile.
+- On the same tick something may come after them (`predators.py`): wolves in packs or a bear,
+  by the biome's `predators` and the region's big game, more at night, with blood or raw meat
+  about, much less by a fire. The leader's `Prowl` action watches every 3 game minutes, comes
+  closer when `boldness` allows, then attacks a round a minute until its prey is gone, its
+  `courage` fails or it is dead. They are not kept once they leave.
 - Every 30 game minutes (a ticker per person, id "wildlife"), a person out in an area
   looks about and may come upon game: big game first, at `big_game` x 0.03, then small
   game at `small_game` x 0.08, both x perception x `game_seeking` (1.0; hunting will

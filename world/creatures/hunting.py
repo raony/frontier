@@ -53,6 +53,8 @@ class Game:
 GAME = {
     "hare": Game(wildlife.SMALL, "raw hare meat", 3, 500, "hare skin", 200, 15, 0.8),
     "deer": Game(wildlife.BIG, "raw venison", 14, 2000, "deer hide", 4000, 90, 1.0),
+    "wolf": Game(wildlife.BIG, "raw wolf meat", 6, 2000, "wolf pelt", 3000, 60, 0.6),
+    "bear": Game(wildlife.BIG, "raw bear meat", 30, 2000, "bear hide", 12000, 150, 0.35),
 }
 
 
@@ -166,14 +168,14 @@ class Hunt(Seek):
         practise(actor, SKILL, STALK_MINUTES)
         name = quarry.get_display_name(actor, command_narration=True)
         if quarry.notices_close(actor):
-            quarry.flee()
+            quarry.at_struck_at(actor)
             raise RoundFailed(f"The {name} noticed you before you got close enough.")
         weapon = weapon_in_hand(actor)
         game = GAME.get(quarry.key)
         if game is None or (game.size == wildlife.BIG and not weapon.fells_big_game):
             raise ActionFailed(f"You can't bring down the {name} with what you hold.")
         if random.random() >= hit_chance(actor, weapon, game):
-            quarry.flee()
+            quarry.at_struck_at(actor)
             raise RoundFailed(f"You strike at the {name} and miss.")
         self.bring_down(quarry)
         return None

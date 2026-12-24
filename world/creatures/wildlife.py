@@ -148,7 +148,7 @@ def fade_unseen_in(location, excluding=None) -> None:
 
 
 class GameFinderMixin:
-    """People out in the land now and then come upon wild animals."""
+    """People out in the land now and then come upon wild animals, or are come upon."""
 
     tracks_sight = True
 
@@ -178,8 +178,11 @@ class GameFinderMixin:
         self.attributes.remove("ticker_interval", category=CATEGORY)
 
     def at_wildlife_tick(self, **kwargs) -> None:
+        from .predators import come_prowling
+
         proximity.look_about(self)
         come_upon_game(self)
+        come_prowling(self)
 
     def at_object_creation(self):
         super().at_object_creation()

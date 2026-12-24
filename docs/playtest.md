@@ -187,3 +187,13 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   bring a fever (`chew willow` helps).
 - Try as owner: `py self.search("alice").injuries.hurt("cut", 0.8, "left arm")` (kinds: cut, bite,
   bruise, sprain, fracture, burn, frostbite).
+
+## 25. Wolves and bears
+- Out in the land something may catch your scent, more at night and with raw meat or blood
+  about. Wolves come in packs, bears alone (not in winter). They watch, come closer, then attack.
+- What helps: a burning fire by you (they hardly dare), a dog (it warns you and wakes you),
+  company, a spear in hand, `scare` before they attack, raw meat dropped and left behind.
+- `fight` trades blows (you fight back by yourself when attacked), `flee` runs for the nearest way
+  out. Wolves mostly leave you with bites to treat; a bear can kill.
+- Try as owner, with a character out in the land:
+  `py import world.creatures.predators as p; c = self.search("alice", global_search=True); p.bring(c.location, "wolf", c)`

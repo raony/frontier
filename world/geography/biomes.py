@@ -4,7 +4,8 @@
 summer and colder winter are, `day_swing` afternoon and night (`world.climate`). `rain`
 multiplies how much of the time it rains and `wind` how hard it blows; `canopy` is how
 much of the rain the trees catch, `wading` how wet walking there gets your legs. `by_season` multiplies the forage from spring to winter. `forage` (0 to 3) is how much the land yields, which also feeds game;
-`small_game` and `big_game` name the wild animals that can turn up there;
+`small_game` and `big_game` name the wild animals that can turn up there and
+`predators` those that hunt people;
 `forage_yields` what foraging turns up. `wood` (0 to 3) is how much
 deadwood lies about for firewood (driftwood on a beach). `water` (0 to 3) is
 how readily fresh water is found, and `water_sources` what it is found as. `pace`
@@ -52,6 +53,7 @@ class Biome:
     forage: float = 0.0
     small_game: tuple[str, ...] = ()
     big_game: tuple[str, ...] = ()
+    predators: tuple[str, ...] = ()
     forage_yields: tuple[str, ...] = ()
     wood: float = 0.0
     water: float = 0.0
@@ -92,6 +94,7 @@ def biome_named(word: str) -> Biome | None:
 
 register(Biome(
     key="plains",
+    predators=("wolf",),
     water=1.0,
     water_sources=("a creek",),
     wood=1.0,
@@ -126,6 +129,7 @@ register(Biome(
 
 register(Biome(
     key="forest",
+    predators=("wolf", "bear"),
     water=2.0,
     water_sources=("a brook", "a spring"),
     wood=3.0,
@@ -162,6 +166,7 @@ register(Biome(
 
 register(Biome(
     key="hills",
+    predators=("wolf", "bear"),
     water=1.5,
     water_sources=("a spring",),
     wood=1.5,
@@ -193,6 +198,7 @@ register(Biome(
 
 register(Biome(
     key="mountains",
+    predators=("wolf", "bear"),
     water=2.0,
     water_sources=("a mountain stream",),
     wood=1.0,

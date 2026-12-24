@@ -32,6 +32,7 @@ from .weight import CmdSetPhysical
 from .forage import CmdForage
 from .cooking import CookingCmdSet
 from .healing import HealingCmdSet
+from .fighting import FightingCmdSet
 from .hunting import HuntingCmdSet
 from world.living.commands.abilities import CmdAbilities, CmdSetAbility
 from world.physical.commands import CmdFill, CmdEmpty
@@ -73,6 +74,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(HuntingCmdSet)
         self.add(CookingCmdSet)
         self.add(HealingCmdSet)
+        self.add(FightingCmdSet)
         self.add(CmdSkills())
         self.add(CmdFill())
         self.add(CmdEmpty())

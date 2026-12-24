@@ -2,7 +2,7 @@
 
 Sleep holds on by the hours of sleep still owed: someone wakes at will only below
 WAKE_BELOW, so whoever drops off worn out has to sleep some of it off first. A
-stimulus (feeling uncomfortable, being shaken) gets through deeper sleep.
+stimulus (feeling uncomfortable, being shaken, pain) gets through deeper sleep.
 
 Thirst, hunger, cold and heat cut both ways. While the body copes they are discomforts:
 one that sets in or gets worse in your sleep wakes you. Once they turn severe their
@@ -16,6 +16,7 @@ WAKE_BELOW = 24
 AT_WILL = 0
 DISCOMFORT = 12
 SHAKEN = 24
+PAIN = 72
 NOTED = "discomforts"
 BROKEN = "sleep_broken"
 CATEGORY = "metabolism"

@@ -116,6 +116,10 @@ class AnimalBehaviourMixin:
             return
         self.actions.start(Flee)
 
+    def at_struck_at(self, hunter) -> None:
+        """A hunter missed it, or came too close unseen."""
+        self.flee()
+
     def slip_out_of_sight(self, factor: float = 1.0) -> None:
         """Each onlooker who isn't right by it may lose sight of it: easily for small, wary
         animals and in cover, much more so when it runs (`factor`), less so for a keen eye."""

@@ -14,10 +14,11 @@ CARCASS_KEEPS_DAYS = 2.0
 
 
 class Tool(Item):
-    """`hunting_power` is how well it brings game down (1.0 a good spear, 0 not at all);
+    """`fighting_power` is how hard it hits in a fight (1.0 a spear). `hunting_power` is how well it brings game down (1.0 a good spear, 0 not at all);
     `fells_big_game` whether it can kill more than small animals. A `sharp` one cuts."""
 
     sharp = False
+    fighting_power = 0.3
     hunting_power = AttributeProperty(default=0.0, category=CATEGORY)
     fells_big_game = AttributeProperty(default=False, category=CATEGORY)
 
@@ -37,11 +38,13 @@ class Stone(Tool):
 
 class StoneKnife(Tool):
     sharp = True
+    fighting_power = 0.5
     default_weight = 200
     default_volume = 100
 
 
 class Spear(Tool):
+    fighting_power = 1.0
     default_weight = 1200
     default_volume = 1500
     hunting_power = AttributeProperty(default=1.0, category=CATEGORY)
