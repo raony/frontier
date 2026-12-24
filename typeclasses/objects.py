@@ -345,6 +345,7 @@ class Sweater(WearableItem):
     default_weight = 600
     default_volume = 1500
     wear_location = AttributeProperty(default="upper body", category="equipment")
+    kept_when_wet = 0.65
     wear_layer = AttributeProperty(default="mid", category="equipment")
     insulation = AttributeProperty(default=0.9, category="equipment")
 
@@ -354,6 +355,8 @@ class Coat(WearableItem):
 
     default_weight = 1800
     default_volume = 4000
+    kept_when_wet = 0.5
+    repels = 0.4
     wear_location = AttributeProperty(default="upper body", category="equipment")
     insulation = AttributeProperty(default=1.6, category="equipment")
 

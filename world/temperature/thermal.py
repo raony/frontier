@@ -6,6 +6,8 @@
 - Lost as dry heat: through the skin, which opens or closes its vessels, then through
   fur and clothing (clo) and the layer of air around them, thinner in wind. Someone
   too warm loosens their clothes, which then keep in LOOSENED of what they do closed.
+- Lost to the ground when lying on it out in the land (`on_the_ground`), and to water
+  drying off wet skin and clothes (`world.temperature.wetness`).
 - Lost by sweat: as much as is needed, up to what clothing lets out and the air takes
   up, paid for in water. Animals pant or sweat through their coat (`cooling`).
 
@@ -21,10 +23,11 @@ from dataclasses import dataclass
 
 from evennia.utils.utils import lazy_property
 
-from world.climate.outdoors import reaching
+from world.climate.outdoors import reaching, weather_at
 
 from . import conditions  # noqa: F401  (registers the condition types)
 from .ambient import air_around, felt_temperature
+from .wetness import WetnessMixin
 
 CATEGORY = "thermal"
 NORMAL_CORE = 37.0
@@ -33,6 +36,9 @@ BASAL_PER_MASS = 4.08
 SKIN_PER_MASS = 0.1
 CLO = 0.155
 STILL_AIR = 0.11
+LYING_SHARE = 0.25
+BARE_GROUND = 0.03
+WET_FUR_LOSES = 0.6
 RADIATION = 4.5
 CONVECTION = 8.3
 WIND_AT_THE_BODY = 0.5
@@ -135,7 +141,7 @@ class ThermalHandler:
         return felt_temperature(self.obj)
 
     def part_insulation(self) -> dict[str, float]:
-        """Local insulation (clo) on each body part, from everything worn over it."""
+        """Local insulation (clo) on each body part, from everything worn over it, as wet as it is."""
         body = self.obj.body
         slot_to_part = {slot: part.key for part in body.parts for slot in part.wear_slots}
         local = {part.key: 0.0 for part in body.parts}
@@ -143,7 +149,7 @@ class ThermalHandler:
         for item in equipment.all if equipment else []:
             covered = {slot_to_part[slot] for slot in equipment.get_slots_for(item) if slot in slot_to_part}
             for part_key in covered:
-                local[part_key] += getattr(item, "insulation", 0.0) or 0.0
+                local[part_key] += getattr(item, "warmth", 0.0) or 0.0
         return local
 
     @property
@@ -159,7 +165,12 @@ class ThermalHandler:
     @property
     def insulation(self) -> float:
         """Whole-body insulation in clo: natural fur or fat plus clothing."""
-        return self.obj.natural_insulation + self.clothing
+        return self.fur + self.clothing
+
+    @property
+    def fur(self) -> float:
+        """Fur or fat (clo), which keeps in less when wet."""
+        return self.obj.natural_insulation * (1 - WET_FUR_LOSES * self.obj.wet.skin)
 
     @property
     def activity(self) -> str:
@@ -209,15 +220,28 @@ class ThermalHandler:
         air = self.felt_air if air is None else air
         around = air_layer(wind_on(self.obj))
         core = self.core if core is None else core
-        fur, clothing = CLO * self.obj.natural_insulation, CLO * self.clothing
+        fur, clothing = CLO * self.fur, CLO * self.clothing
         gradient = (core - air) * self.skin
-        closed = gradient / (SKIN_CLOSED + fur + clothing + around)
-        opened = gradient / (SKIN_OPEN + fur + LOOSENED * clothing + around)
-        flows = sorted((closed, opened))
+        lying, under = self.on_the_ground()
+
+        def flow(resistance):
+            return gradient * ((1 - lying) / (resistance + around) + lying / (resistance + under))
+
+        chill = self.obj.wet.chill if air < core else 0.0
+        flows = sorted((flow(SKIN_CLOSED + fur + clothing) + chill, flow(SKIN_OPEN + fur + LOOSENED * clothing) + chill))
         shiver = self.basal * SHIVER if core >= SHIVERS_ABOVE else 0.0
         if self._need(self.obj, "hunger") >= DEPLETED:
             shiver /= 2
         return Balance(self.heat_production, flows[0], flows[1], shiver, self.most_sweat(air))
+
+    def on_the_ground(self) -> tuple[float, float]:
+        """Lying out in the land: the share of the skin on the ground, and what lies
+        between them (m2 K / W)."""
+        from world.climate.shelter import bedding_under
+
+        if self.activity != "resting" or weather_at(self.obj.location) is None:
+            return 0.0, STILL_AIR
+        return LYING_SHARE, BARE_GROUND + CLO * bedding_under(self.obj)
 
     @staticmethod
     def _need(obj, name) -> float:
@@ -287,6 +311,7 @@ class ThermalHandler:
             sweated += sweat * step
         self.core = core
         self.pay_for(shivered, sweated)
+        self.obj.wet.tick(hours, sweated / WATT_HOURS_PER_GRAM if self.obj.cooling is None else 0.0)
 
     def pay_for(self, shivered: float, sweated: float) -> None:
         """Shivering (watt hours) burns food, sweating water."""
@@ -305,9 +330,10 @@ class ThermalHandler:
 
     def reset(self) -> None:
         self.core = NORMAL_CORE
+        self.obj.wet.reset()
 
 
-class ThermalMixin:
+class ThermalMixin(WetnessMixin):
     """Body heat for a creature with a body. Tune per species:
 
     - natural_insulation: fur or blubber, in clo

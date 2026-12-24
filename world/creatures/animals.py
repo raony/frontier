@@ -14,6 +14,7 @@ class Dog(AnimalBehaviourMixin, Creature):
     grip = 0.75
     natural_insulation = 2.5
     cooling = 5.0
+    sheds_water = 0.6
     follows_owner = True
     fetches = True
     feeds_off_the_land = 0.5
@@ -35,6 +36,7 @@ class Horse(AnimalBehaviourMixin, Creature):
     base_abilities = {"strength": 5.0, "endurance": 4.0, "agility": 1.2, "perception": 1.2}
     natural_insulation = 1.0
     cooling = 5.0
+    sheds_water = 0.6
     wanders = True
     elusiveness = 0.03
     default_weight = 500000
@@ -48,6 +50,7 @@ class Hare(AnimalBehaviourMixin, Creature):
     base_abilities = {"strength": 0.1, "endurance": 2.0, "agility": 2.5, "perception": 1.5}
     natural_insulation = 2.0
     cooling = 5.0
+    sheds_water = 0.6
     wanders = True
     wild = True
     elusiveness = 0.7
@@ -62,6 +65,7 @@ class Deer(AnimalBehaviourMixin, Creature):
     base_abilities = {"strength": 1.5, "endurance": 3.0, "agility": 2.0, "perception": 1.4}
     natural_insulation = 2.5
     cooling = 5.0
+    sheds_water = 0.6
     wanders = True
     wild = True
     elusiveness = 0.35

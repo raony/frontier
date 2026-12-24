@@ -143,3 +143,16 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
 - Only whoever is right by a campfire is warmed by it now, not the whole square mile.
 - Try as owner: `@weather storm` (also clear, cloudy, drizzle, rain, windy), then `@weather
   free`. `@temperature free` gives an area back to the climate after `@temperature -5`.
+
+## 19. Getting wet
+- Rain soaks your clothes from the outside in, sweat from the inside out, and walking into a
+  marsh wets your legs. Wet clothes warm far less; `status`, `inventory` and `look` show "damp",
+  "wet", "soaking wet". They dry in hours on you, in an hour or two by a fire (also laid by it).
+- Try as owner: `@weather storm`, wait three or four real minutes outdoors, `status`; then
+  `@weather clear` and sit by a fire.
+
+## 20. Camping
+- `build shelter`: a lean-to from four pieces of wood (two in the forest), an hour of game time.
+  It keeps the rain and most of the wind off you and off a fire built by it.
+- `search for bedding` gives a heap of dry grass; drop it by you and sleep on it: warmer and
+  better sleep than on the bare ground ("The bare ground is hard and cold.").

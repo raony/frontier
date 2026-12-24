@@ -3,6 +3,7 @@ from evennia import TICKER_HANDLER, AttributeProperty
 from evennia.utils.utils import lazy_property
 
 from world import gameclock
+from world.climate.shelter import sleep_quality
 from world.living import waking
 from world.living import conditions  # noqa: F401  (registers the needs' conditions)
 from world.utils import null_func
@@ -323,7 +324,7 @@ class SleepManager(MetabolismHandler):
     """Sleep owed, in hours of being awake: only sleeping pays it back.
 
     It grows an hour an hour awake, more on a day of hard work. Sleep is deep at
-    night (NIGHT_SLEEP an hour) and shallow by day, when you wake early (below
+    night (NIGHT_SLEEP an hour) and shallow by day, worse on bare ground or in the rain, when you wake early (below
     LIGHT_SLEEP). Kept awake to the maximum, you fall asleep on the spot.
     """
 
@@ -359,7 +360,7 @@ class SleepManager(MetabolismHandler):
     def tick(self, hours=1.0):
         if self.obj.is_asleep:
             night = is_night()
-            self.decrease((self.NIGHT_SLEEP if night else self.DAY_SLEEP) * hours)
+            self.decrease((self.NIGHT_SLEEP if night else self.DAY_SLEEP) * sleep_quality(self.obj) * hours)
             if self.value <= 0 or (not night and self.value < self.LIGHT_SLEEP):
                 self.obj.wake()
             return

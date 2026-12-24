@@ -37,6 +37,8 @@ class CmdStatus(Command):
             lines.append(f"  Load: {caller.burden.label}")
         if hasattr(caller, "thermal"):
             lines.append(f"  Air: {describe_air(caller.thermal.ambient)}, and you feel {caller.thermal.feeling}")
+        if hasattr(caller, "wet") and caller.wet.label:
+            lines.append(f"  {caller.wet.label}")
         if hasattr(caller, "health"):
             lines.extend(f"  {label}" for label in caller.health.labels())
         caller.msg("\n".join(lines))

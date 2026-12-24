@@ -15,7 +15,7 @@ from world.actions.seek import skill_value
 from world.creatures.hunting import sharp_tool
 from world.geography import proximity
 from world.living.selfcare import carried
-from world.utils import narrate
+from world.utils import a, narrate
 
 SKILL = "crafting"
 
@@ -93,5 +93,5 @@ class Make(Action):
                 proximity.join([made], actor)
         if hasattr(actor, "practise"):
             actor.practise(SKILL, recipe.minutes / 60)
-        narrate(actor, "$You() $conj(make) $you(made).", made=made)
+        narrate(actor, "$You() $conj(make) $you(made).", made=a(made))
         return None

@@ -5,6 +5,7 @@ from __future__ import annotations
 from evennia import AttributeProperty
 from evennia.utils.utils import lazy_property
 
+from world.temperature.wetness import SoakableMixin
 from world.utils import null_func
 
 from .exceptions import AlreadyEquippedError, CannotWearError, CoveredError, MissingBodyPartError, NotInInventoryError
@@ -24,7 +25,7 @@ def describe_warmth(insulation: float) -> str:
     return ""
 
 
-class WearableMixin:
+class WearableMixin(SoakableMixin):
     """An item worn at a wear location (head, feet, ...) of a body plan.
 
     `wear_layer` is base (next to the skin), mid or outer: one item per layer

@@ -12,7 +12,7 @@ import random
 from evennia import create_object
 
 from world.actions.seek import skill_value
-from world.utils import narrate
+from world.utils import a, narrate
 
 from . import proximity
 from .lattice import region_of
@@ -148,7 +148,7 @@ class LooseFind(LandFind):
         else:
             thing.move_to(actor.location, quiet=True)
             proximity.join([thing], actor)
-        narrate(actor, "$You() $conj(find) $you(thing).", thing=thing)
+        narrate(actor, "$You() $conj(find) $you(thing).", thing=a(thing))
 
 
 class StoneFind(LooseFind):
@@ -171,7 +171,20 @@ class FibreFind(LooseFind):
         return forage_quality(region_of(self.area.cell)) >= FIBRE_QUALITY
 
 
-LAND_FINDS = (FirewoodFind, WaterFind, StoneFind, FibreFind)
+class BeddingFind(LooseFind):
+    """Dry grass, bracken or leaves, to lie on."""
+
+    words = ("bedding", "dry grass", "grass", "leaves", "dry leaves", "straw", "bracken")
+    key = "heap of dry grass"
+    typeclass = "world.climate.shelter.Bedding"
+    odds = 0.8
+    nothing_here = "Nothing soft grows here."
+
+    def available(self) -> bool:
+        return forage_quality(region_of(self.area.cell)) >= FIBRE_QUALITY
+
+
+LAND_FINDS = (FirewoodFind, WaterFind, StoneFind, FibreFind, BeddingFind)
 
 
 def water_sources_in(area) -> list:

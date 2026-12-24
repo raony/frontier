@@ -45,3 +45,23 @@ def test_indoors_there_is_no_weather(player, admin):
     inside = admin.dark_room("Cellar")
     admin.teleport(player.dbref, inside)
     assert "You can't tell the weather from here." in player.send("weather")
+
+
+def test_camping_in_the_rain(outdoors, admin):
+    for _ in range(5):
+        admin.create("typeclasses.light.Firewood", "firewood", outdoors.dbref)
+    admin.create("typeclasses.light.Tinderbox", "tinderbox", outdoors.dbref)
+    admin.py("import world.actions.action as t; t.TIME_SCALE = 0.005")
+    try:
+        admin.run("@weather rain", expect="held")
+        me = admin.obj(outdoors.dbref)
+        admin.py(f"[{me}.wet.tick(1/6) for _ in range(12)]")
+        assert "You are soaked to the skin." in outdoors.read(expect="soaked")
+        outdoors.send("build shelter")
+        outdoors.read(expect="You build a lean-to", timeout=20)
+        outdoors.send("build fire")
+        outdoors.read(expect="You build a campfire", timeout=20)
+        admin.py(f"[{me}.wet.tick(1/6) for _ in range(12)]")
+        assert "You are dry again." in outdoors.read(expect="dry again")
+    finally:
+        admin.py("import world.actions.action as t; t.TIME_SCALE = 1.0")

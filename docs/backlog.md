@@ -43,11 +43,10 @@ Working list for the maintainer. Top item is in progress. Remove items when done
 Needs are in real units now, with stomachs and conditions that weaken abilities (see
 docs/health-and-temperature.md). Still to do:
 - Noticing it coming: skills to read the early signs (dark urine, headache).
-- Sleep: where you sleep matters (shelter, bedding, cold ground); predators rousing
-  sleepers.
+- Predators rousing sleepers.
 
 ## Body heat realism
-- Air humidity limiting sweat, and sweat soaking clothes (both need wetness).
+- Air humidity limiting sweat.
 - Per-material clothing: how well it lets sweat through (fur and wool less than linen).
 - Hyperthermia thresholds: a core of 38.5-39 C is normal during exercise; heat exhaustion
   comes from water and salt loss plus strain, heat stroke above ~40 C with confusion.
@@ -55,8 +54,6 @@ docs/health-and-temperature.md). Still to do:
 ## Ideas waiting for the owner's go-ahead
 - Logged-out characters stay in the world and an AI keeps them alive (eats, drinks,
   rests, keeps warm) until the player returns. Until then they keep ticking unattended.
-- Wetness: rain, wading and sweat soak clothing and skin, cutting their insulation;
-  drying by a fire.
 - Frostbite on exposed extremities (per-part condition) and burns from fire.
 - Cooking on a campfire.
 - More health conditions on the same framework: wounds, bleeding, fractures, illness,

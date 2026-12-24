@@ -17,6 +17,7 @@ from . import proximity
 from .memory import known_routes, remember_route, remember_water
 
 CELL = "cell"
+WADING_SLOTS = ("left foot", "right foot", "left leg", "right leg")
 GEOGRAPHY = "geography"
 SHORT = {word: short for short, word in ABBREVIATIONS.items()}
 
@@ -67,6 +68,8 @@ class Area(UnderTheSkyMixin, ExternalRoom):
         super().at_object_receive(obj, source_location, move_type=move_type, **kwargs)
         if move_type == "traverse" and isinstance(source_location, Area) and source_location != self:
             remember_route(obj, source_location, self)
+        if move_type == "traverse":
+            self.wade(obj)
         proximity.arrive(obj)
         proximity.look_about(obj, quiet=True)
         self.show_water(obj)
@@ -82,6 +85,12 @@ class Area(UnderTheSkyMixin, ExternalRoom):
                 proximity.join([obj], dropper)
             elif dropper.location == self:
                 proximity.watch(dropper, obj)
+
+    def wade(self, walker) -> None:
+        """Marshy ground wets the feet and legs of whoever walks in."""
+        wading = getattr(self.biome, "wading", 0.0)
+        if wading and hasattr(walker, "wet") and not getattr(walker, "mount", None):
+            walker.wet.soak(wading, slots=WADING_SLOTS)
 
     def show_water(self, newcomer) -> None:
         """Someone who can see remembers the fresh water here."""

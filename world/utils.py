@@ -83,6 +83,11 @@ def with_article(name: str, obj=None) -> str:
     return _INFLECT.an(name)
 
 
+def a(obj) -> DisplayNameWrapper:
+    """`obj` named with its article in a message: 'a stone', 'some berries'."""
+    return DisplayNameWrapper(obj, article=True, command_narration=True)
+
+
 def narrate(actor, text: str, **mapping) -> None:
     """Tell the room what `actor` does, naming things plainly (no weight or state)."""
     if not actor.location:

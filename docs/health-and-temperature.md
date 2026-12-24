@@ -121,6 +121,23 @@ faster than big ones. Rough figures for a person after four hours:
 | full winter clothes, asleep | shivers (41 kcal/h) | shivers a little | fine | fine |
 | the same, climbing mountains with a load | sweats 0.4 L/h | 0.5 L/h | 39.8 C, overheats | 45 C, deadly |
 
+### Getting wet (`world/temperature/wetness.py`)
+
+Every garment has a wetness from 0 to 1, as do bare skin and fur. Rain soaks the outermost
+thing on each part of the body first (3 mm/h: a coat in a couple of hours) and goes through
+to the next as it fills up; snow wets four times less, sweat soaks what is next to the
+skin, and walking into a marsh wets feet and legs. A soaked garment keeps only
+`kept_when_wet` of its warmth (0.3; wool 0.65, coats 0.5), and water drying off the skin
+costs up to 120 W per m2. Fur sheds 60% of the water. Clothes dry in some five to ten hours
+on the body, in an hour or two by a fire (also those lying by it), slowly when laid aside.
+
+### Sleeping out (`world/climate/shelter.py`)
+
+Lying out in the land a quarter of the skin is on the ground, which draws heat like thin
+air unless bedding lies under it (each heap 1 clo, up to 3). Sleep pays back 0.8 as much on
+bare ground and 0.6 as much in the rain. A lean-to (`build shelter`: four pieces of wood, two
+among trees, an hour) lets in 5% of the rain and 30% of the wind and lasts twenty days.
+
 ### Stages
 
 | condition | core | stage | effects |

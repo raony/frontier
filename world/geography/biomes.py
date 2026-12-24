@@ -3,7 +3,7 @@
 `temperature` is the mean of its air over the year (C), `season_swing` how much warmer
 summer and colder winter are, `day_swing` afternoon and night (`world.climate`). `rain`
 multiplies how much of the time it rains and `wind` how hard it blows; `canopy` is how
-much of the rain the trees catch. `by_season` multiplies the forage from spring to winter. `forage` (0 to 3) is how much the land yields, which also feeds game;
+much of the rain the trees catch, `wading` how wet walking there gets your legs. `by_season` multiplies the forage from spring to winter. `forage` (0 to 3) is how much the land yields, which also feeds game;
 `small_game` and `big_game` name the wild animals that can turn up there;
 `forage_yields` what foraging turns up. `wood` (0 to 3) is how much
 deadwood lies about for firewood (driftwood on a beach). `water` (0 to 3) is
@@ -61,6 +61,7 @@ class Biome:
     rain: float = 1.0
     wind: float = 1.0
     canopy: float = 0.0
+    wading: float = 0.0
     by_season: tuple[float, float, float, float] = (0.8, 1.0, 1.2, 0.4)
 
     @property
@@ -237,6 +238,7 @@ register(Biome(
     aliases=("marshes", "swamp", "bog", "wetlands"),
     temperature=12,
     day_swing=4,
+    wading=0.5,
     rain=1.1,
     pace=2.0,
     effort=10,

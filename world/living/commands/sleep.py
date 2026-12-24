@@ -2,6 +2,8 @@ from commands.command import Command
 from commands.spans import check_span, intention
 from world import gameclock
 from world.actions import ActionFailed
+from world.climate.outdoors import reaching
+from world.climate.shelter import sleep_quality
 
 
 class CmdSleep(Command):
@@ -15,6 +17,9 @@ class CmdSleep(Command):
     effort. Sleep is deep at night; by day it is shallow and you wake early.
     You wake by yourself once rested, or get up with stand. Given a time you
     get up when it is over.
+
+    Out in the land you sleep better, and warmer, on some bedding (search for
+    bedding), and out of the rain (build shelter).
     """
 
     key = "sleep"
@@ -41,3 +46,5 @@ class CmdSleep(Command):
             caller.lie_until(gameclock.now_seconds() + seconds)
             caller.msg(intention(seconds, "sleep"))
         caller.fall_asleep()
+        if sleep_quality(caller) < 1:
+            caller.msg("You sleep badly out here." if reaching(caller).falling else "The bare ground is hard and cold.")

@@ -17,8 +17,11 @@ PUTS_OUT_FLAMES = 3
 
 
 def watch_the_weather(*args, **kwargs) -> None:
+    from .shelter import wear_down_shelters
+
     tell_everyone()
     rain_on_fires()
+    wear_down_shelters()
 
 
 def tell_everyone() -> None:
