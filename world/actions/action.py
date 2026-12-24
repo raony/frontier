@@ -137,7 +137,7 @@ class Action(DefaultScript):
         """A step, and on a stint the round after it when it was the last one."""
         try:
             seconds = self.at_step()
-            if seconds is not None or not self.on_stint or self.pk is None or not self.wants_more():
+            if seconds is not None or self.pk is None or not self.on_stint or not self.wants_more():
                 return seconds
         except RoundFailed as failed:
             if not self.on_stint:

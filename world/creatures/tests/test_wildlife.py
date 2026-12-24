@@ -212,6 +212,17 @@ class TestWildGame(WildlifeTestCase):
         self.assertTrue(self.alice.attributes.get("ticker_interval", category="wildlife"))
 
 
+class TestFleeingForGood(WildlifeTestCase):
+    def test_an_animal_that_fades_as_it_flees_takes_its_action_with_it(self):
+        deer = wildlife.spawn(self.plains, "deer", self.alice, wary=False)
+        deer.flee()
+        action = deer.actions.current
+        with self.roll(0.0):
+            action.finish_step()
+        self.assertIsNone(deer.pk)
+        self.assertIsNone(action.pk)
+
+
 class TestFindingAgain(WildlifeTestCase):
     def test_search_spots_it_again_without_bringing_you_close(self):
         proximity.lose_sight_of(self.alice, self.horse)
