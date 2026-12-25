@@ -69,6 +69,8 @@ class Lantern(LightSourceMixin, LiquidContainerMixin, Item):
 class Firewood(Item):
     """Feeds a campfire for `fuel_value` game seconds, depending on the kind of `wood`."""
 
+    stackable = True
+    measure = "piece"
     default_weight = 1500
     default_volume = 2000
     wood = AttributeProperty(default=None, category="wood")

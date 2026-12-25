@@ -41,6 +41,7 @@ class Shelter(StandingMixin, Object):
 class Bedding(Item):
     """Something to lie on: `softness` is what it keeps from the ground, in clo."""
 
+    stackable = True
     default_weight = 1500
     default_volume = 15000
     softness = AttributeProperty(default=1.0, category=CATEGORY)

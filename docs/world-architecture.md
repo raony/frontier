@@ -62,3 +62,14 @@ world/
 Typeclasses in `typeclasses/` compose these mixins: `Object`/`Item` (weight, volume,
 holdable), wearable and container items, rooms (sunlight), exits (movement cost), and
 `Character`, a `Person` (a humanoid `Creature` with skills).
+
+## Stacks and bundles
+`typeclasses/stacks.py`, `world/equipment/stacking.py` and `tying.py`. Classes with `stackable = True`
+join in the hands: a `Stack` is an object that contains the real things, so each keeps its own wood,
+freshness or wear. `HeldItemsHandler` makes and grows it (`partner_for`, `stack_up`, `fit_grip`), and
+it takes as many hands as its weight and bulk need. It exists only in the hands. A `Bundle` is tied
+with cord or fibres, lasts anywhere and is worn on the `shoulders`.
+
+Code that looks at loose things should go through `unpacked(things)` or `carried(creature)`, ask
+`held_items.has_room_for(item)` rather than count free slots, and use `held_items.at_hand` for what
+is ready to use.

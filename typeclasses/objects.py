@@ -10,7 +10,7 @@ with a location in the game world (like Characters, Rooms, Exits).
 
 from evennia.objects.objects import DefaultObject
 from evennia import AttributeProperty
-from world.utils import _INFLECT, is_pair, is_plural
+from world.utils import _INFLECT, is_pair, is_plural, measure_of, number_word
 from world.equipment.equipment import WearableMixin
 from world.equipment.holding import HoldableMixin
 from world.physical.volume import VolumeMixin
@@ -66,7 +66,12 @@ class ObjectParent:
         bare = self.get_display_name(looker, **{**kwargs, "command_narration": True})
         full = self.get_display_name(looker, **kwargs)
         suffix = full[len(bare):] if full.startswith(bare) else ""
-        if is_pair(self):
+        if getattr(self, "counted", False):
+            names = (bare, bare)
+        elif measure_of(self):
+            number = number_word(count)
+            names = (f"a {measure_of(self)} of {bare}", f"{number} {measure_of(self)}s of {bare}")
+        elif is_pair(self):
             number = "a" if count == 1 else _INFLECT.number_to_words(count, threshold=12)
             names = (f"a pair of {bare}", f"{number} pairs of {bare}")
         elif is_plural(self):
@@ -292,14 +297,39 @@ class Object(WeightMixin, VolumeMixin, ObjectParent, DefaultObject):
 
 class Item(HoldableMixin, Object):
     """Base class for all items: small things, seen across a wide area only by whoever
-    is right by them (see world.geography.proximity)."""
+    is right by them (see world.geography.proximity). `stackable` ones of a kind are carried
+    together in the hands (`typeclasses.stacks`)."""
 
     conspicuous = False
+    stackable = False
+
+    def at_post_move(self, source_location, move_type="move", **kwargs):
+        super().at_post_move(source_location, move_type=move_type, **kwargs)
+        settle_after_loss(source_location)
+
+    def delete(self):
+        location = self.location
+        deleted = super().delete()
+        settle_after_loss(location)
+        return deleted
+
+
+def settle_after_loss(place) -> None:
+    """A stack or a bundle something was taken from sorts itself out."""
+    settle = getattr(place, "settle", None)
+    if settle is not None:
+        settle()
 
 
 class Food(FoodMixin, Item):
     """Base class for all food items."""
-    pass
+
+    stackable = True
+
+    @property
+    def measure(self) -> str:
+        """Meat comes in pieces."""
+        return "piece" if self.food.kind.meat and not self.tags.has("plural", category="grammar") else ""
 
 
 class WearableItem(WearableMixin, Item):

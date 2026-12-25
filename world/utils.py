@@ -76,11 +76,45 @@ def is_plural(obj) -> bool:
 
 def with_article(name: str, obj=None) -> str:
     """'stick' -> 'a stick', 'apple' -> 'an apple', 'boots' -> 'a pair of boots', 'berries' -> 'some berries'."""
+    if getattr(obj, "counted", False):
+        return name
     if is_pair(obj):
         return f"a pair of {name}"
+    if measure_of(obj):
+        return f"a {measure_of(obj)} of {name}"
     if is_plural(obj):
         return f"some {name}"
     return _INFLECT.an(name)
+
+
+def measure_of(obj) -> str:
+    """What things without a plural are counted in: a 'piece' of firewood."""
+    return getattr(obj, "measure", "") or ""
+
+
+def number_word(count: int) -> str:
+    return _INFLECT.number_to_words(count, threshold=12)
+
+
+def matching(searcher, name: str, candidates) -> list:
+    """Every one of `candidates` that `name` could mean to `searcher`, in the singular or the
+    plural: 'poles' finds each pole."""
+    if not name or not candidates:
+        return []
+    found = []
+    for form in (name, _INFLECT.singular_noun(name.split()[-1]) and _INFLECT.singular_noun(name)):
+        for obj in (searcher.search(form, candidates=candidates, quiet=True) or []) if form else []:
+            if obj not in found:
+                found.append(obj)
+    return found
+
+
+def counted(obj, count: int) -> str:
+    """'three oak poles', 'five pieces of firewood', for an object or just a noun."""
+    if isinstance(obj, str):
+        return f"{number_word(count)} {_INFLECT.plural(obj, count)}"
+    singular, plural = obj.get_numbered_name(count, None, hide_states=True)
+    return singular if count == 1 else plural
 
 
 def a(obj) -> DisplayNameWrapper:

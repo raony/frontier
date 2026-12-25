@@ -27,6 +27,7 @@ from world.geography.lattice import region_of
 from world.living import foods, waking
 from world.living.metabolism import is_night
 from world.living.selfcare import carried
+from world.toolcare import use_tool
 from world.utils import Possessive, narrate
 
 from . import wildlife
@@ -46,6 +47,7 @@ TAKES_BAIT = 0.5
 HIT = 0.4
 HIT_PER_SKILL = 0.12
 BARE_HANDS = 0.15
+STRIKE_WEARS = 15
 SPEAR_KEEPS_OFF = 0.7
 SCARED = 0.3
 GETS_AWAY = 0.35
@@ -265,7 +267,8 @@ def boldness(leader, prey) -> float:
 
 def weapon_of(creature):
     held = getattr(creature, "held_items", None)
-    return max(held.all if held else [], key=lambda item: getattr(item, "fighting_power", 0.0), default=None)
+    sound = [item for item in (held.at_hand if held else []) if not getattr(item, "broken", False)]
+    return max(sound, key=lambda item: getattr(item, "fighting_power", 0.0), default=None)
 
 
 def fighting_power(creature) -> float:
@@ -469,13 +472,15 @@ class Fight(Action):
         actor, foe = self.actor, self.foe()
         practise(actor, SKILL, 10)
         if foe is not None:
-            hit = strike(actor, foe, fighting_power(actor), 1 + HIT_PER_SKILL * skill_value(actor, SKILL) / HIT)
+            weapon = weapon_of(actor)
+            power = fighting_power(actor) * getattr(weapon, "force", 1.0)
+            hit = strike(actor, foe, power, 1 + HIT_PER_SKILL * skill_value(actor, SKILL) / HIT)
             if not hit:
                 actor.msg(f"You strike at the {foe.key} and miss.")
+            use_tool(actor, weapon, STRIKE_WEARS)
         else:
             self.shoot_from_afar()
         return ROUND_SECONDS if predators_in(actor.location) else None
-
 
     def shoot_from_afar(self) -> None:
         from .hunting import ranged_weapon, shoot

@@ -2,8 +2,10 @@
 
 from evennia import CmdSet
 
+from typeclasses.tools import Tool
 from world import gameclock
 from world.geography import proximity
+from world.toolcare import Mend, Sharpen
 from world.woodwork.building import BLUEPRINTS, Build, Repair, find_blueprint, site_here
 from world.woodwork.cutting import ChopWood, CutPoles, FellTree, SplitLog, StripBark
 from world.woodwork.species import growing_in, split_species
@@ -175,12 +177,15 @@ def start_building(command, name: str, seconds: float | None = None) -> None:
 
 
 class CmdRepair(Command):
-    """Repair something built of wood before it falls apart.
+    """Repair something built of wood before it falls apart, or a tool.
 
     Usage:
       repair <lean-to, hut, cabin, bed or chest>
+      repair <tool>
 
-    Takes a few poles and a while, by it or inside it.
+    A building takes a few poles and a while, by it or inside it. A tool that is worn or
+    broken takes new parts: a handle, a cord. Some can't be mended: a stone knife is made
+    anew, and a steel blade needs a smith.
     """
 
     key = "repair"
@@ -193,8 +198,48 @@ class CmdRepair(Command):
             return caller.msg("Repair what?")
         plan = find_blueprint(self.args)
         if plan is None:
-            return caller.msg("You don't know how to repair that.")
+            tool = find_tool(self)
+            if tool:
+                start_for(self, Mend, "$You() $conj(start) mending $you(tool).", None, {"tool": tool}, tool_id=tool.id)
+            return
         start_for(self, Repair, f"$You() $conj(start) repairing the {plan.name}.", None, blueprint_key=plan.key)
+
+
+def find_tool(command):
+    """The tool `command` was given, in reach; tells the caller if it isn't one."""
+    caller, name = command.caller, command.args.strip()
+    tool = caller.search_item(name)
+    if not tool:
+        caller.msg(f"You don't see {name}.")
+    elif command.within_reach(tool):
+        if isinstance(tool, Tool):
+            return tool
+        caller.msg("You don't know how to do that.")
+    return None
+
+
+class CmdSharpen(Command):
+    """Sharpen a tool or a spear.
+
+    Usage:
+      sharpen <tool>
+
+    Takes a stone (`search for stones`), or something sharp for a wooden spear, and a
+    quarter of an hour. A dull tool works slowly and strikes weakly. The better you are at
+    crafting, the better the edge. With a stone by you, you sharpen a dull tool
+    yourself before going on with your work.
+    """
+
+    key = "sharpen"
+    aliases = ["hone", "whet"]
+    locks = "cmd:all()"
+
+    def func(self):
+        if not self.args.strip():
+            return self.caller.msg("Sharpen what?")
+        tool = find_tool(self)
+        if tool:
+            start_for(self, Sharpen, "$You() $conj(start) sharpening $you(tool).", None, {"tool": tool}, tool_id=tool.id)
 
 
 class CmdShoot(Command):
@@ -230,5 +275,5 @@ class WoodworkCmdSet(CmdSet):
     key = "woodwork"
 
     def at_cmdset_creation(self):
-        for command in (CmdTrees, CmdChop, CmdCutPoles, CmdStrip, CmdSplit, CmdBuild, CmdRepair, CmdShoot):
+        for command in (CmdTrees, CmdChop, CmdCutPoles, CmdStrip, CmdSplit, CmdBuild, CmdRepair, CmdSharpen, CmdShoot):
             self.add(command())

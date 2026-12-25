@@ -22,6 +22,7 @@ from world.climate.shelter import Shelter
 from world.creatures.hunting import sharp_tool
 from world.geography import proximity
 from world.making import Material, gather, use_up, within_reach
+from world.toolcare import hone_first, use_tool
 from world.utils import narrate
 
 from .cutting import best_tool
@@ -32,6 +33,7 @@ from .structures import Bed, BuildingSite, Chest, Dwelling, raise_dwelling
 SKILL = "crafting"
 SPELL_MINUTES = 30
 REPAIR_SHARE = 0.15
+CUTTING_SHARE = 0.4
 
 ANY_WOOD = ("typeclasses.light.Firewood", "typeclasses.timber.Pole")
 SHARP, AXE = "sharp", "axe"
@@ -237,6 +239,11 @@ class Build(Action):
         if stage.tool == AXE and best_tool(self.actor, "felling") is None:
             raise ActionFailed("You need an axe for this.")
 
+    def tool_for(self, stage: Stage):
+        if stage.tool == AXE:
+            return best_tool(self.actor, "felling")
+        return sharp_tool(self.actor) if stage.tool == SHARP else None
+
     def gather_for(self, stage: Stage) -> list:
         """What the stage takes, all of it at hand; or why not."""
         things = within_reach(self.actor)
@@ -274,13 +281,17 @@ class Build(Action):
 
     @property
     def pace(self) -> float:
-        return 1 + 0.25 * skill_value(self.actor, SKILL)
+        """Of the work: skill helps, a dull tool holds it up."""
+        site = self.site
+        tool = self.tool_for(self.blueprint.stages[site.stage]) if site else None
+        return (1 + 0.25 * skill_value(self.actor, SKILL)) * getattr(tool, "keenness", 1.0)
 
     def at_begin(self) -> float:
         self.check_ground()
         site = self.supply()
         left = self.blueprint.stages[site.stage].minutes - site.minutes_done
-        return min(SPELL_MINUTES, max(1, left / self.pace)) * 60
+        honing = hone_first(self.actor, self.tool_for(self.blueprint.stages[site.stage]))
+        return (min(SPELL_MINUTES, max(1, left / self.pace)) + honing) * 60
 
     def at_step(self) -> float | None:
         actor, plan = self.actor, self.blueprint
@@ -290,6 +301,7 @@ class Build(Action):
             raise ActionFailed("Someone has finished it.")
         practise(actor, SKILL, SPELL_MINUTES)
         site.minutes_done = site.minutes_done + SPELL_MINUTES * self.pace
+        use_tool(actor, self.tool_for(plan.stages[site.stage]), SPELL_MINUTES * CUTTING_SHARE)
         if site.minutes_done < plan.stages[site.stage].minutes:
             return None if self.on_stint else self.at_begin()
         if site.stage + 1 >= len(plan.stages):

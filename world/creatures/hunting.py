@@ -20,6 +20,7 @@ from world.geography import proximity
 from world.geography.approach import Approach
 from world.geography.lattice import region_of
 from world.health.accidents import may_slip
+from world.toolcare import hone_first, use_tool
 from world.utils import narrate
 
 from . import wildlife
@@ -38,6 +39,7 @@ SHOT_IS_LOST = 0.35
 FROM_AFAR = 0.5
 SHOT_FROM_AFAR = 0.8
 SHOOT_SECONDS = 60
+STRIKE_WEARS = 15
 
 
 @dataclass(frozen=True)
@@ -70,14 +72,14 @@ def stalking_concealment(creature) -> float:
 
 def weapon_in_hand(creature):
     held = getattr(creature, "held_items", None)
-    armed = [item for item in (held.all if held else []) if hasattr(item, "is_ready") and item.is_ready(creature)]
-    return max(armed, key=lambda item: (item.fells_big_game, item.hunting_power), default=None)
+    armed = [item for item in (held.at_hand if held else []) if hasattr(item, "is_ready") and item.is_ready(creature)]
+    return max(armed, key=lambda item: (item.fells_big_game, item.hunting_power * item.force), default=None)
 
 
 def ranged_weapon(creature):
     """The bow or sling in hand, if there is something to shoot with it."""
     held = getattr(creature, "held_items", None)
-    ready = [item for item in (held.all if held else []) if getattr(item, "ammunition", None) and item.is_ready(creature)]
+    ready = [item for item in (held.at_hand if held else []) if getattr(item, "ammunition", None) and item.is_ready(creature)]
     return max(ready, key=lambda item: item.hunting_power, default=None)
 
 
@@ -90,7 +92,7 @@ def out_of_shots(creature) -> str:
 
 def hit_chance(hunter, weapon, game: Game) -> float:
     skill = HIT_CHANCE + HIT_PER_SKILL * skill_value(hunter, SKILL)
-    return min(0.95, skill * weapon.hunting_power * game.target * getattr(hunter, "agility", 1.0))
+    return min(0.95, skill * weapon.hunting_power * weapon.force * game.target * getattr(hunter, "agility", 1.0))
 
 
 class Stalk(Approach):
@@ -195,8 +197,10 @@ class Hunt(Seek):
         game = GAME.get(quarry.key)
         if game is None or (game.size == wildlife.BIG and not weapon.fells_big_game):
             raise ActionFailed(f"You can't bring down the {name} with what you hold.")
+        chance = hit_chance(actor, weapon, game)
         spend_ammunition(actor, weapon)
-        if random.random() >= hit_chance(actor, weapon, game):
+        use_tool(actor, weapon, STRIKE_WEARS)
+        if random.random() >= chance:
             quarry.at_struck_at(actor)
             raise RoundFailed(f"You strike at the {name} and miss.")
         self.bring_down(quarry)
@@ -245,9 +249,11 @@ def hurl_at(thrower, weapon, quarry) -> bool:
     near = proximity.together(thrower, quarry)
     shot = getattr(weapon, "ammunition", None) is not None
     ready = not shot or (weapon.location == thrower and weapon.is_ready(thrower))
-    power = getattr(weapon, "hunting_power", 0.0) if ready else 0.0
+    power = getattr(weapon, "hunting_power", 0.0) * getattr(weapon, "force", 1.0) if ready else 0.0
+    big = getattr(weapon, "fells_big_game", False)
     if shot and ready:
         spend_ammunition(thrower, weapon)
+    use_tool(thrower, weapon, STRIKE_WEARS)
     skill = HIT_CHANCE + HIT_PER_SKILL * skill_value(thrower, SKILL)
     chance = skill * getattr(thrower, "agility", 1.0) * (1.0 if near else SHOT_FROM_AFAR if shot else FROM_AFAR)
     practise(thrower, SKILL, STALK_MINUTES)
@@ -261,7 +267,7 @@ def hurl_at(thrower, weapon, quarry) -> bool:
         else:
             quarry.at_struck_at(thrower)
         return True
-    if power <= 0 or (game.size == wildlife.BIG and not weapon.fells_big_game):
+    if power <= 0 or (game.size == wildlife.BIG and not big):
         narrate(thrower, "$You() $conj(hit) $you(quarry), but it is hardly hurt.", quarry=quarry)
         quarry.at_struck_at(thrower)
         return True
@@ -322,11 +328,13 @@ def make_carcass(animal):
 
 
 def sharp_tool(creature):
+    """The keenest blade the creature carries, the lightest of those as good."""
     from typeclasses.tools import is_sharp
 
     from world.living.selfcare import carried
 
-    return next((item for item in carried(creature) if is_sharp(item)), None)
+    blades = [item for item in carried(creature) if is_sharp(item)]
+    return max(blades, key=lambda item: (round(item.keenness, 1), -item.weight.value), default=None)
 
 
 class Butcher(Action):
@@ -346,14 +354,16 @@ class Butcher(Action):
         carcass = self.reachable_carcass()
         if sharp_tool(self.actor) is None:
             raise ActionFailed("You need something sharp to butcher it with.")
-        minutes = GAME[carcass.species].minutes
-        return minutes * 60 / (1 + 0.25 * skill_value(self.actor, SKILL))
+        blade = sharp_tool(self.actor)
+        minutes = GAME[carcass.species].minutes + hone_first(self.actor, blade)
+        return minutes * 60 / blade.keenness / (1 + 0.25 * skill_value(self.actor, SKILL))
 
     def at_step(self) -> None:
         actor = self.actor
         carcass = self.reachable_carcass()
         game = GAME[carcass.species]
         practise(actor, SKILL, game.minutes)
+        use_tool(actor, sharp_tool(actor), game.minutes)
         may_slip(actor, game.minutes, SKILL)
         pieces = [create_object("typeclasses.objects.Food", key=game.meat, location=None) for _ in range(game.pieces)]
         for piece in pieces:

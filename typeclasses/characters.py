@@ -10,6 +10,7 @@ creation commands.
 
 from commands.default_cmdsets import CharacterCmdSet
 from typeclasses.objects import Object
+from world.equipment.stacking import called, is_stack
 from world.physical.container import is_container
 from world.living.people import Person
 from world.utils import null_func
@@ -43,12 +44,12 @@ class Character(Person):
         return self.quiet_search(key, **kwargs)
 
     def search_item(self, key: str, search_location=True, search_containers=True) -> Object | None:
-        """Search for an item in the character's location and containers."""
+        """Search for an item in the character's location and containers; one of a stack."""
 
         candidates = self.contents + (self.location.contents if search_location else [])
         result = self.quiet_search_item(key, candidates=candidates)
         if result:
-            return result
+            return called(self, key, result)[-1] if is_stack(result) else result
 
         if search_containers:
             for obj in candidates:

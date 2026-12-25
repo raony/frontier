@@ -10,6 +10,7 @@ from evennia.utils.utils import lazy_property
 from world.body import GRASP
 from world.equipment.commands import EquipmentCmdSet
 from world.equipment.exceptions import HandsFullError, TooHeavyError
+from world.equipment.stacking import alike, is_stack
 from world.utils import DisplayNameWrapper, null_func
 
 HOLDING = "holding"
@@ -26,7 +27,7 @@ class HoldableMixin:
 
     def at_pre_give(self, giver, getter, **kwargs):
         """Refuse to hand over what the receiver has no free grip for."""
-        if hasattr(getter, "held_items"):
+        if hasattr(getter, "held_items") and getter.held_items.partner_for(self) is None:
             try:
                 getter.held_items.choose_slots(self)
             except TooHeavyError:
@@ -73,6 +74,11 @@ class HeldItemsHandler:
         return [obj for obj in self.holder.contents if obj.tags.has("held", category=HOLDING)]
 
     @property
+    def at_hand(self) -> list:
+        """What is ready to use: each thing held, and one of every stack."""
+        return [obj.pieces[0] if is_stack(obj) and obj.pieces else obj for obj in self.all]
+
+    @property
     def used_slots(self) -> list[str]:
         return [slot for item in self.all for slot in self.get_slots_for(item)]
 
@@ -103,13 +109,59 @@ class HeldItemsHandler:
 
     def slots_needed(self, item) -> int:
         """Grasping parts needed for the item's weight and for its bulk."""
+        return self.slots_to_hold(item.weight.total, getattr(getattr(item, "volume", None), "total", 0))
+
+    def slots_to_hold(self, weight: float, volume: float) -> int:
         strength = self.holder.holding_strength
         grasp_volume = self.holder.grasp_volume
         if strength <= 0 or grasp_volume <= 0:
             return math.inf
-        by_weight = math.ceil(item.weight.total / strength)
-        by_bulk = math.ceil(getattr(getattr(item, "volume", None), "total", 0) / grasp_volume)
-        return max(1, by_weight, by_bulk)
+        return max(1, math.ceil(weight / strength), math.ceil(volume / grasp_volume))
+
+    def partner_for(self, item):
+        """Something held that `item` could be stacked with, if the hands can take it."""
+        for held in self.all:
+            if held == item or not any(alike(item, piece) for piece in (held.pieces if is_stack(held) else [held])):
+                continue
+            needed = self.slots_to_hold(
+                held.weight.total + item.weight.total, held.volume.total + item.volume.total
+            )
+            if needed <= len(self.get_slots_for(held)) + len(self.available_slots):
+                return held
+        return None
+
+    def has_room_for(self, item) -> bool:
+        """Whether `item` could be taken in hand now, in a free one or on a stack."""
+        return self.partner_for(item) is not None or (
+            self.can_lift(item) and self.slots_needed(item) <= len(self.available_slots)
+        )
+
+    def stack_up(self, item) -> bool:
+        """Add `item` to more of the same in the hands. False if there is none, or no room."""
+        from evennia import create_object
+
+        from typeclasses.stacks import Stack
+
+        partner = self.partner_for(item)
+        if partner is None:
+            return False
+        if not is_stack(partner):
+            single, slots = partner, self.get_slots_for(partner)
+            partner = create_object(Stack, key="stack", location=None)
+            partner.move_to(self.holder, quiet=True, move_type="hold")
+            single.move_to(partner, quiet=True, move_type="stack")
+            self.add(partner, slots)
+        item.move_to(partner, quiet=True, move_type="stack")
+        partner.rename()
+        self.fit_grip(partner)
+        return True
+
+    def fit_grip(self, item) -> None:
+        """Hold something that has grown or shrunk with as many hands as it takes."""
+        slots = self.get_slots_for(item)
+        needed = self.slots_needed(item)
+        if needed != len(slots):
+            self.add(item, [*slots, *self.available_slots][:needed])
 
     def can_lift(self, item) -> bool:
         return bool(self.slots) and self.slots_needed(item) <= len(self.slots)
@@ -222,6 +274,8 @@ class HolderMixin:
         if move_type in SELF_MANAGED_MOVES or not self.held_items.is_holdable(moved_obj):
             return
         if moved_obj in self.held_items.all or moved_obj.tags.has("equipped", category="equipment"):
+            return
+        if self.held_items.stack_up(moved_obj):
             return
         try:
             self.held_items.grab(moved_obj)

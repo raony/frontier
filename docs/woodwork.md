@@ -28,6 +28,14 @@ maker names one.
 An area holds 12 trees and 30 rounds of saplings per point of `trees` (`cutting.TREES`,
 `SAPLINGS`); they grow back in full over 720 and 120 days.
 
+## Tools
+`world/toolcare.py`. Every use goes through `use_tool(creature, tool, minutes)`, which wears down
+`Tool.edge` (over `edge_hours` of work) and `Tool.soundness` (over `lasts_hours`). `keenness` slows
+the work of a dull tool and `force` weakens its blow. `Sharpen` restores the edge at a small cost to
+the tool, `Mend` replaces the parts in `mended_with`. `hone_first` sharpens a dull tool at the start
+of a spell of work if there is something to do it with. New actions that use a tool should call
+`hone_first` in `at_begin` and `use_tool` in `at_step`.
+
 ## Building
 
 `building.py`. A `Blueprint` has `stages`, each with its materials, minutes of work and tool. `Build`

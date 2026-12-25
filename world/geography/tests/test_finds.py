@@ -3,6 +3,7 @@ from unittest.mock import patch
 from evennia import create_object
 from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
 
+from world.equipment.stacking import unpacked
 from world.geography import proximity
 from world.geography.commands import CmdSearch
 from world.geography.finds import FirewoodFind, WaterFind, water_sources_in
@@ -41,7 +42,7 @@ class FindsTestCase(EvenniaTest):
 
     def firewood(self, where=None):
         where = where or self.alice
-        return [obj for obj in where.contents if obj.tags.has("firewood", category="light")]
+        return [obj for obj in unpacked(where.contents) if obj.tags.has("firewood", category="light")]
 
 
 class TestFirewood(FindsTestCase):
@@ -54,6 +55,7 @@ class TestFirewood(FindsTestCase):
     def test_an_armful_fills_the_hands_and_the_rest_goes_at_your_feet(self):
         self.plains.attributes.remove("used", category="wood")
         region_tile(PLAINS).db.wood_quality = 3.0
+        self.alice.grasp_volume = 2500
         told = self.search("wood", choice=3)
         self.assertIn("You gather 3 pieces of firewood.", told)
         self.assertIn("pile the rest at your feet", told)
@@ -156,12 +158,14 @@ class TestSearchingForAWhile(EvenniaCommandTest):
             self.char1.actions.current.finish_step()
 
     def test_firewood_piles_up_at_your_feet(self):
+        for key in ("stick", "stone"):
+            create_object("typeclasses.objects.Item", key=key, location=None).move_to(self.char1, quiet=True)
         self.call(CmdSearch(), "for firewood 20m", "You start searching the area for firewood.|You mean to keep at it")
         self.round()
         self.round()
         self.assertIsNone(self.char1.actions.current)
         pile = [obj for obj in self.forest.contents if obj.tags.has("firewood", category="light")]
-        self.assertEqual(len(pile), 2)
+        self.assertEqual(len(pile), 4)
         self.assertTrue(all(proximity.together(self.char1, wood) for wood in pile))
 
     def test_water_found_ends_the_search(self):

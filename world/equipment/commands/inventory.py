@@ -59,7 +59,13 @@ class CmdInventory(Command):
         if not is_container(container):
             return []
         lines = []
+        alike: dict[str, list] = {}
         for item in container.contents:
-            lines.append(f"{'  ' * depth}{self.name(item)}")
-            lines.extend(self.contents_of(item, depth + 1))
+            alike.setdefault(self.name(item), []).append(item)
+        for name, items in alike.items():
+            if len(items) > 1:
+                name = items[0].get_numbered_name(len(items), self.caller, hide_position=True)[1]
+            lines.append(f"{'  ' * depth}{name}")
+            for item in items:
+                lines.extend(self.contents_of(item, depth + 1))
         return lines

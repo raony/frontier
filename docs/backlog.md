@@ -11,12 +11,13 @@ Working list for the maintainer. Top item is in progress. Remove items when done
   traveller (asynchronously) with the template generator as fallback.
 
 ## The coastal village (the owner's design)
-The only civilization on the whole map, on the coast. Players go there to have things repaired
+Put off by the owner for now. The only civilization on the whole map, on the coast. Players go there to have things repaired
 and to get refined goods: steel axes, machetes and so on (`SteelAxe` and `Machete` exist, but
 nothing gives them out yet). To decide with the owner:
 - Where on the coast it lies, and whether new characters begin in it.
 - How things are paid for: barter (hides, dried meat, planks) or coin.
-- Tools that wear out and break, without which there is nothing to repair.
+- What the smith does to a worn steel blade: `Tool.soundness` already wears down, and `repair`
+  already says that steel takes a smith.
 - Who serves there: fixed shopkeepers without AI for now.
 
 ## To revisit after playtesting

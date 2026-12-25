@@ -263,3 +263,34 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   outside, and a fire warms it more. A `bed` beats the bare floor.
 - Everything ages: a lean-to weeks, a hut a year or more, a cabin many years. `repair hut` with three
   poles makes it as good as new.
+
+## 33. Several of a thing in your hands
+- Firewood, poles, planks, stones, arrows, fibres, cord, clay, grass and food go in one stack:
+  `get all firewood`, `get 4 poles`, or `get pole` again and again. Before, each took a hand.
+- The limit is weight and bulk: about 6 pieces of firewood or 3 poles in one hand, 13 or 7 in both.
+  Different things, or poles of different trees, need a hand each.
+- `drop poles` puts the whole stack down, `drop 2 poles` some. `put 3 stones in backpack` and
+  `give 2 poles to bob` work the same way. Put down or packed away, a stack comes apart.
+- `make`, `build`, `eat`, `throw` and fires take what they need out of the stack.
+- What you search for joins the stack in your hands too, so an armful of firewood takes fewer trips.
+
+## 34. A bundle on your back
+- With a cord or a bundle of fibres by you: `tie poles`, `tie 8 firewood`, `tie log`. It takes three
+  game minutes, and uses what lies by you as well as what you hold.
+- `wear bundle`: on the back it weighs on you half as much as in the hands, which stay free. It goes
+  over a backpack; `wear bundle on horse` works too. One bundle holds up to 36 kg.
+- `remove bundle` or `drop bundle` sets it down; `untie bundle` gives it all back, the cord too.
+- Crafting and fires can use what is in a bundle without untying it.
+
+## 35. Tools wear out
+- Edges dull with work: a stone knife after a few hours, steel after days. A dull tool shows as
+  "(dull)", works at less than half the speed and strikes weaker.
+- `sharpen axe` with a stone by you (`search for stones`), a quarter of an hour; a wooden spear is
+  whittled with a knife. The better your crafting, the better the edge.
+- With a stone by you, you sharpen a dull tool yourself before going on, so a long
+  `fell tree 6h` doesn't grind to a halt.
+- Tools also break: "(falling apart)", then "(broken)". `repair axe` with a pole and a cord; a bow, a
+  sling or a stone-tipped spear with a cord. A stone knife or a plain spear is made anew.
+- Steel lasts far longer. A new handle for a steel axe you can fit yourself; a worn machete takes a
+  smith, and there is none yet.
+- To see it without the wait, as owner: `py self.search("stone axe").edge = 0.1` with the axe by you.

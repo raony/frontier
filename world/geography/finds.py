@@ -86,7 +86,7 @@ class FirewoodFind(LandFind):
             if kinds:
                 wood.set_wood(random.choice(kinds).key)
             holding = getattr(actor, "held_items", None)
-            if holding is not None and holding.available_slots:
+            if holding is not None and holding.has_room_for(wood):
                 wood.move_to(actor, quiet=True)
             else:
                 wood.move_to(location, quiet=True)
@@ -149,7 +149,7 @@ class LooseFind(LandFind):
     def found(self, actor) -> None:
         thing = create_object(self.typeclass, key=self.key, location=None)
         holding = getattr(actor, "held_items", None)
-        if holding is not None and holding.available_slots:
+        if holding is not None and holding.has_room_for(thing):
             thing.move_to(actor, quiet=True)
         else:
             thing.move_to(actor.location, quiet=True)

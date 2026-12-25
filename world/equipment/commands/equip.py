@@ -10,6 +10,10 @@ from world.equipment.exceptions import (
     CoveredError,
     MissingBodyPartError,
 )
+from world.geography import proximity
+from world.utils import a
+
+MOST_ON_BACK = 2.0
 
 
 class CmdEquip(Command):
@@ -26,7 +30,7 @@ class CmdEquip(Command):
     """
 
     key = "equip"
-    aliases = ["wear"]
+    aliases = ["wear", "sling"]
     locks = "cmd:all()"
 
     def func(self):
@@ -67,6 +71,9 @@ class CmdEquip(Command):
             if wearer == caller:
                 return caller.msg(f"You can't equip {self.get_display_name(item)}.")
             return caller.msg(f"{self.get_display_name(item)} doesn't fit {self.get_display_name(wearer)}.")
+
+        if getattr(item, "comes_off_on_the_ground", False) and item.weight.total > MOST_ON_BACK * wearer.carry_capacity:
+            return caller.msg(f"{self.get_display_name(item)} is too heavy for {'your' if wearer == caller else 'its'} back.")
 
         if item.location != wearer:
             if item.location != caller and not item.access(caller, "get"):
@@ -145,6 +152,8 @@ class CmdUnequip(Command):
         try:
             slots = caller.held_items.choose_slots(item)
         except CannotGrabError:
+            if getattr(item, "comes_off_on_the_ground", False):
+                return self.set_down(wearer, item)
             return caller.msg(f"You need a free hand to take off {self.get_display_name(item)}.")
 
         wearer.equipment.remove(item)
@@ -158,3 +167,11 @@ class CmdUnequip(Command):
             self.send_room_message(
                 "$You() $conj(take) $obj(item) off $obj(wearer).", mapping={"item": item, "wearer": wearer}
             )
+
+    def set_down(self, wearer, item) -> None:
+        """A load too big for the hands goes straight from the back to the ground."""
+        wearer.equipment.remove(item)
+        item.move_to(self.caller.location, quiet=True, move_type="drop")
+        if proximity.uses_spots(self.caller.location):
+            proximity.join([item], self.caller)
+        self.send_room_message("$You() $conj(set) down $obj(item).", mapping={"item": a(item)})

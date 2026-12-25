@@ -14,15 +14,18 @@ from evennia.utils.utils import class_from_module
 from world.actions import Action, ActionFailed
 from world.actions.seek import practise, skill_value
 from world.creatures.hunting import sharp_tool
+from world.equipment.stacking import unpacked
 from world.geography import proximity
 from world.health.accidents import may_slip
 from world.living.cooking import fire_by
 from world.living.selfcare import carried
+from world.toolcare import hone_first, use_tool
 from world.utils import a, narrate
 from world.woodwork.species import species_of
 
 SKILL = "crafting"
 TAN_MINUTES_PER_UNIT = 40
+CUTTING_SHARE = 0.5
 
 
 @dataclass(frozen=True)
@@ -125,7 +128,7 @@ def within_reach(maker) -> list:
     """What the maker could use up: carried, else lying by them; not the clothes on their back."""
     equipment = getattr(maker, "equipment", None)
     worn = equipment.all if equipment else []
-    nearby = [obj for obj in maker.location.contents if obj != maker and proximity.together(maker, obj)]
+    nearby = unpacked(obj for obj in maker.location.contents if obj != maker and proximity.together(maker, obj))
     return [obj for obj in (*carried(maker), *nearby) if obj not in worn]
 
 
@@ -205,11 +208,17 @@ class Make(Action):
 
     def at_begin(self) -> float:
         self.ensure_possible()
-        return self.recipe.minutes * 60 / (1 + 0.25 * skill_value(self.actor, SKILL))
+        pace = 1 + 0.25 * skill_value(self.actor, SKILL)
+        if not self.recipe.needs_sharp:
+            return self.recipe.minutes * 60 / pace
+        blade = sharp_tool(self.actor)
+        return (self.recipe.minutes + hone_first(self.actor, blade)) * 60 / pace / blade.keenness
 
     def at_step(self) -> None:
         actor, recipe = self.actor, self.recipe
         using = self.ensure_possible()
+        if recipe.needs_sharp:
+            use_tool(actor, sharp_tool(actor), recipe.minutes * CUTTING_SHARE)
         wood = next((species_of(obj).key for _material, found in using for obj in found if species_of(obj)), None)
         for material, found in using:
             use_up(material, found)
@@ -234,7 +243,7 @@ class Make(Action):
 def lay_by(actor, thing):
     """Put something new in a free hand, else down by `actor`."""
     held = getattr(actor, "held_items", None)
-    thing.move_to(actor if held is not None and held.available_slots else actor.location, quiet=True)
+    thing.move_to(actor if held is not None and held.has_room_for(thing) else actor.location, quiet=True)
     if thing.location != actor:
         thing.move_to(actor.location, quiet=True)
         if proximity.uses_spots(actor.location):
@@ -267,6 +276,7 @@ class Tan(Action):
     def at_step(self) -> None:
         hide = self.hide()
         practise(self.actor, SKILL, hide.units * TAN_MINUTES_PER_UNIT)
+        use_tool(self.actor, sharp_tool(self.actor), hide.units * TAN_MINUTES_PER_UNIT * CUTTING_SHARE)
         narrate(self.actor, "$You() $conj(finish) tanning $you(hide).", hide=hide)
         hide.tan()
         return None

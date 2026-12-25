@@ -3,6 +3,7 @@
 from evennia.utils.utils import lazy_property
 
 from world import gameclock
+from world.equipment.stacking import renamed
 
 from . import foods
 
@@ -122,6 +123,7 @@ class FoodHandler:
         self._set("spoiled", spoiled if spoiled >= foods.GOING_BAD else 0.0)
         self._set("as_of", gameclock.now_seconds())
         self.obj.key = foods.prepared_name(name, state)
+        renamed(self.obj)
 
     @property
     def eaten_percentage(self):

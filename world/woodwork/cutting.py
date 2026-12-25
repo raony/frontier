@@ -16,6 +16,7 @@ from world.geography.forage import LandYield, Stock
 from world.geography.worldmap import land_quality
 from world.health.accidents import may_slip
 from world.living.selfcare import carried
+from world.toolcare import hone_first, use_tool
 from world.utils import narrate
 
 from .species import SPECIES, Species, growing_in, species_of
@@ -47,8 +48,8 @@ SAPLINGS = Stock("saplings", tree_quality, per_quality=30, regrowth_hours=24 * 1
 
 def best_tool(creature, attribute: str):
     """What the creature carries that does the job best: `felling` or `lopping`."""
-    tools = [item for item in carried(creature) if getattr(item, attribute, 0) > 0]
-    return max(tools, key=lambda item: getattr(item, attribute), default=None)
+    tools = [item for item in carried(creature) if hasattr(item, "works") and item.works(attribute) > 0]
+    return max(tools, key=lambda item: item.works(attribute), default=None)
 
 
 def lay_down(actor, typeclass: str, count: int, wood: str | None = None, key: str = "") -> list:
@@ -117,13 +118,16 @@ class Woodcutting(Action):
 
     def at_begin(self) -> float:
         actor, species = self.actor, self.ensure_possible()
-        ease = getattr(best_tool(actor, self.tool), self.tool) * (1 + 0.2 * skill_value(actor, SKILL))
+        tool = best_tool(actor, self.tool)
+        honing = hone_first(actor, tool)
+        ease = tool.works(self.tool) * (1 + 0.2 * skill_value(actor, SKILL))
         ease *= getattr(actor, "strength", 1.0) ** 0.5
-        return self.minutes * 60 * species.density / ease
+        return honing * 60 + self.minutes * 60 * species.density / ease
 
     def at_step(self) -> None:
         actor, species = self.actor, self.ensure_possible()
         practise(actor, SKILL, self.minutes / 2)
+        use_tool(actor, best_tool(actor, self.tool), self.minutes)
         LandYield(actor.location, self.stock).take(1)
         self.bring_in(species)
         may_slip(actor, self.minutes, SKILL)
@@ -257,11 +261,13 @@ class SplitLog(Action):
         self.log_id = None
         self.log_id = self.ensure_possible().id
         tool = best_tool(self.actor, "felling")
-        return self.minutes * 60 / tool.felling**0.5 / (1 + 0.25 * skill_value(self.actor, SKILL))
+        honing = hone_first(self.actor, tool)
+        return honing * 60 + self.minutes * 60 / tool.works("felling") ** 0.5 / (1 + 0.25 * skill_value(self.actor, SKILL))
 
     def at_step(self) -> None:
         actor, log = self.actor, self.ensure_possible()
         practise(actor, SKILL, self.minutes / 2)
+        use_tool(actor, best_tool(actor, "felling"), self.minutes)
         wood = log.wood
         what = f"{PLANKS_PER_LOG} planks" if self.planks else f"{FIREWOOD_PER_LOG} pieces of firewood"
         narrate(actor, f"$You() $conj(split) $you(log) into {what}.", log=log)

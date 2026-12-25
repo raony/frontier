@@ -156,7 +156,7 @@ def test_water_and_firewood_from_the_land(player, admin, outdoors):
         assert "until your thirst is quenched" in player.send("drink waterskin")
         player.send("search for firewood")
         assert "of firewood." in player.read(expect="of firewood", timeout=15)
-        assert "You put a firewood in backpack." in player.send("put firewood in backpack")
+        assert "You put a piece of firewood in backpack." in player.send("put firewood in backpack")
         assert "You start building a fire." in player.send("build fire")
         player.read(expect="You build a campfire and light it.", timeout=15)
     finally:

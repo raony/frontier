@@ -7,7 +7,7 @@ from .parts import EAT, GRASP, HEAR, SEE, WALK, BodyPart, BodyPlan
 HUMANOID = BodyPlan(
     key="humanoid",
     parts=(
-        BodyPart("torso", wear_slots=("torso", "waist", "back"), vital=True, area=0.39),
+        BodyPart("torso", wear_slots=("torso", "waist", "back", "shoulders"), vital=True, area=0.39),
         BodyPart("head", attached_to="torso", wear_slots=("head",), vital=True, area=0.09),
         BodyPart("left eye", attached_to="head", capabilities=frozenset({SEE})),
         BodyPart("right eye", attached_to="head", capabilities=frozenset({SEE})),
@@ -28,6 +28,7 @@ HUMANOID = BodyPlan(
         "body": ("torso",),
         "waist": ("waist",),
         "back": ("back",),
+        "shoulders": ("shoulders",),
         "upper body": ("torso", "left arm", "right arm"),
         "legs": ("left leg", "right leg"),
         "hands": ("left hand", "right hand"),
@@ -38,7 +39,7 @@ HUMANOID = BodyPlan(
 QUADRUPED = BodyPlan(
     key="quadruped",
     parts=(
-        BodyPart("torso", wear_slots=("back",), vital=True, area=0.5),
+        BodyPart("torso", wear_slots=("back", "shoulders"), vital=True, area=0.5),
         BodyPart("head", attached_to="torso", wear_slots=("neck",), vital=True, area=0.1),
         BodyPart("left eye", attached_to="head", capabilities=frozenset({SEE})),
         BodyPart("right eye", attached_to="head", capabilities=frozenset({SEE})),
@@ -50,13 +51,13 @@ QUADRUPED = BodyPlan(
         BodyPart("left hind leg", attached_to="torso", capabilities=frozenset({WALK}), area=0.1),
         BodyPart("right hind leg", attached_to="torso", capabilities=frozenset({WALK}), area=0.1),
     ),
-    wear_locations={"neck": ("neck",), "back": ("back",)},
+    wear_locations={"neck": ("neck",), "back": ("back",), "shoulders": ("shoulders",)},
 )
 
 EQUINE = BodyPlan(
     key="equine",
     parts=(
-        BodyPart("torso", wear_slots=("back",), vital=True, area=0.5),
+        BodyPart("torso", wear_slots=("back", "shoulders"), vital=True, area=0.5),
         BodyPart("head", attached_to="torso", wear_slots=("neck", "muzzle"), vital=True, area=0.1),
         BodyPart("left eye", attached_to="head", capabilities=frozenset({SEE})),
         BodyPart("right eye", attached_to="head", capabilities=frozenset({SEE})),
@@ -68,7 +69,7 @@ EQUINE = BodyPlan(
         BodyPart("left hind leg", attached_to="torso", capabilities=frozenset({WALK}), area=0.1),
         BodyPart("right hind leg", attached_to="torso", capabilities=frozenset({WALK}), area=0.1),
     ),
-    wear_locations={"neck": ("neck",), "back": ("back",), "muzzle": ("muzzle",)},
+    wear_locations={"neck": ("neck",), "back": ("back",), "shoulders": ("shoulders",), "muzzle": ("muzzle",)},
 )
 
 BODY_PLANS: dict[str, BodyPlan] = {plan.key: plan for plan in (HUMANOID, QUADRUPED, EQUINE)}

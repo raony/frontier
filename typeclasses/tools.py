@@ -12,6 +12,11 @@ from .objects import Item
 CATEGORY = "tool"
 SHARP = "sharp"
 CARCASS_KEEPS_DAYS = 2.0
+DULL = 0.3
+BLUNT_WORKS = 0.4
+NEARLY_GONE = 0.15
+A_POLE = ("a pole", "typeclasses.timber.Pole")
+A_CORD = ("a cord", "typeclasses.tools.Cord")
 
 
 class Tool(Item):
@@ -21,7 +26,12 @@ class Tool(Item):
     `fells_big_game` whether it can kill more than small animals. A `sharp` one cuts.
     `felling` and `lopping` are how fast it brings down trees and cuts poles, 1.0 being a
     stone axe. `wood` is the kind it is made of, which matters to a spear or a bow
-    (`wood_as`, one of the traits of `Species`)."""
+    (`wood_as`, one of the traits of `Species`).
+
+    It wears with use (`world.toolcare`): a full `edge` lasts `edge_hours` of work (0 for tools
+    without one) and the whole tool `lasts_hours` (0 for ever). It is sharpened with a stone or
+    a blade (`honed_with`), at `honing_costs`, and mended with the parts in `mended_with`; what
+    is of `steel` and has no such parts only a smith can mend."""
 
     sharp = False
     fighting_power = 0.3
@@ -33,6 +43,55 @@ class Tool(Item):
     lopping = 0.0
     wood_as = ""
     wood = AttributeProperty(default=None, category=CATEGORY)
+    edge = AttributeProperty(default=1.0, category=CATEGORY)
+    soundness = AttributeProperty(default=1.0, category=CATEGORY)
+    edge_hours = 0.0
+    lasts_hours = 0.0
+    honed_with = "stone"
+    honing_costs = 0.04
+    mended_with: tuple[tuple[str, str], ...] = ()
+    steel = False
+
+    @property
+    def broken(self) -> bool:
+        return self.soundness <= 0
+
+    @property
+    def is_dull(self) -> bool:
+        return bool(self.edge_hours) and self.edge < DULL
+
+    @property
+    def can_be_mended(self) -> bool:
+        return bool(self.mended_with)
+
+    @property
+    def keenness(self) -> float:
+        """How well it cuts now next to when it was sharp."""
+        return BLUNT_WORKS + (1 - BLUNT_WORKS) * self.edge if self.edge_hours else 1.0
+
+    @property
+    def force(self) -> float:
+        """How hard it strikes now next to when it was sharp."""
+        return 0.5 + 0.5 * self.keenness
+
+    def works(self, attribute: str) -> float:
+        """How fast it does `felling` or `lopping` in the state it is in."""
+        return 0.0 if self.broken else getattr(self, attribute) * self.keenness
+
+    def wear_out(self, minutes: float) -> None:
+        if self.edge_hours:
+            self.edge = max(0.0, self.edge - minutes / 60 / self.edge_hours)
+        if self.lasts_hours:
+            left = self.soundness - minutes / 60 / self.lasts_hours
+            self.soundness = left if left > 1e-6 else 0.0
+
+    def get_display_states(self, looker, **kwargs) -> list[str]:
+        states = super().get_display_states(looker, **kwargs)
+        if self.broken:
+            return [*states, "broken"]
+        if self.soundness < NEARLY_GONE:
+            states = [*states, "falling apart"]
+        return [*states, "dull"] if self.is_dull else states
 
     def set_wood(self, key: str) -> None:
         """Made of this kind of wood, for better or worse."""
@@ -51,7 +110,7 @@ class Tool(Item):
 
     def is_ready(self, creature) -> bool:
         """Whether it is any use for hunting now: a bow without arrows isn't."""
-        return self.hunting_power > 0 and (self.ammunition is None or self.ammunition_of(creature) is not None)
+        return not self.broken and self.hunting_power > 0 and (self.ammunition is None or self.ammunition_of(creature) is not None)
 
     def at_object_creation(self):
         super().at_object_creation()
@@ -62,6 +121,7 @@ class Tool(Item):
 class Stone(Tool):
     """Fits the hand: thrown at small game, or knapped into a blade."""
 
+    stackable = True
     default_weight = 400
     default_volume = 160
     hunting_power = AttributeProperty(default=0.6, category=CATEGORY)
@@ -70,6 +130,8 @@ class Stone(Tool):
 class StoneKnife(Tool):
     sharp = True
     lopping = 0.5
+    edge_hours = 5.0
+    lasts_hours = 40.0
     fighting_power = 0.5
     default_weight = 200
     default_volume = 100
@@ -77,6 +139,9 @@ class StoneKnife(Tool):
 
 class Spear(Tool):
     wood_as = "shaft"
+    edge_hours = 8.0
+    lasts_hours = 40.0
+    honed_with = "blade"
     fighting_power = 1.0
     default_weight = 1200
     default_volume = 1500
@@ -87,11 +152,16 @@ class Spear(Tool):
 class HardenedSpear(Spear):
     """Its point is charred hard over a fire."""
 
+    edge_hours = 12.0
     fighting_power = 1.1
     hunting_power = AttributeProperty(default=1.15, category=CATEGORY)
 
 
 class StoneTippedSpear(Spear):
+    edge_hours = 12.0
+    lasts_hours = 50.0
+    honed_with = "stone"
+    mended_with = (A_CORD,)
     default_weight = 1500
     fighting_power = 1.25
     hunting_power = AttributeProperty(default=1.35, category=CATEGORY)
@@ -103,6 +173,9 @@ class StoneAxe(Tool):
     sharp = True
     felling = 1.0
     lopping = 1.0
+    edge_hours = 8.0
+    lasts_hours = 60.0
+    mended_with = (A_POLE, A_CORD)
     fighting_power = 0.8
     default_weight = 1300
     default_volume = 1200
@@ -114,6 +187,11 @@ class SteelAxe(Tool):
     sharp = True
     felling = 2.5
     lopping = 1.8
+    edge_hours = 40.0
+    lasts_hours = 1500.0
+    honing_costs = 0.002
+    mended_with = (A_POLE,)
+    steel = True
     fighting_power = 1.0
     default_weight = 1500
     default_volume = 1200
@@ -126,12 +204,17 @@ class Machete(Tool):
     sharp = True
     felling = 0.6
     lopping = 3.0
+    edge_hours = 30.0
+    lasts_hours = 1500.0
+    honing_costs = 0.002
+    steel = True
     fighting_power = 0.9
     default_weight = 700
     default_volume = 700
 
 
 class Arrow(Item):
+    stackable = True
     default_weight = 40
     default_volume = 100
 
@@ -144,6 +227,8 @@ class Bow(Tool):
     default_volume = 1200
     ammunition = "typeclasses.tools.Arrow"
     shots = "arrows"
+    lasts_hours = 60.0
+    mended_with = (A_CORD,)
     wood_as = "bow"
     hunting_power = AttributeProperty(default=1.2, category=CATEGORY)
     fells_big_game = AttributeProperty(default=True, category=CATEGORY)
@@ -157,11 +242,15 @@ class Sling(Tool):
     default_volume = 80
     ammunition = "typeclasses.tools.Stone"
     shots = "stones"
+    lasts_hours = 60.0
+    mended_with = (A_CORD,)
     hunting_power = AttributeProperty(default=0.9, category=CATEGORY)
 
 
 class Fibres(Item):
     """A bundle of plant fibres, to be twisted into cord."""
+
+    stackable = True
 
     default_weight = 100
     default_volume = 300
@@ -170,12 +259,16 @@ class Fibres(Item):
 class Clay(Item):
     """A lump of river clay, to be shaped and fired."""
 
+    stackable = True
+
     default_weight = 1500
     default_volume = 900
 
 
 class Cord(Item):
     """A few arm's lengths of twisted cord."""
+
+    stackable = True
 
     default_weight = 50
     default_volume = 50
@@ -205,4 +298,5 @@ class Carcass(Item):
 
 
 def is_sharp(obj) -> bool:
-    return obj.tags.has(SHARP, category=CATEGORY)
+    """Something to cut with, however dull; not once it is broken."""
+    return obj.tags.has(SHARP, category=CATEGORY) and not getattr(obj, "broken", False)

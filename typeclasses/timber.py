@@ -33,6 +33,7 @@ class Log(Timber):
 
     noun = "log"
     conspicuous = True
+    ties_alone = True
     burns_for = 4 * 3600
     default_weight = 30000
     default_volume = 40000
@@ -42,6 +43,7 @@ class Pole(Timber):
     """A straight young stem, trimmed."""
 
     noun = "pole"
+    stackable = True
     default_weight = 2500
     default_volume = 3500
 
@@ -50,6 +52,7 @@ class Plank(Timber):
     """Split off a log and hewn flat."""
 
     noun = "plank"
+    stackable = True
     default_weight = 5000
     default_volume = 7000
 
@@ -57,6 +60,7 @@ class Plank(Timber):
 class Bark(Item):
     """Long strips of inner bark."""
 
+    stackable = True
     default_weight = 400
     default_volume = 1200
 
@@ -64,5 +68,6 @@ class Bark(Item):
 class Stalks(Item):
     """Nettles or reeds, before the fibres are beaten out of them."""
 
+    stackable = True
     default_weight = 500
     default_volume = 2500

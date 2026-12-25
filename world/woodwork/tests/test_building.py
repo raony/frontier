@@ -195,4 +195,4 @@ class TestAgeing(BuildingTestCase):
 
     def test_you_cannot_repair_what_is_not_there(self):
         self.call(CmdRepair(), "cabin", "There is no log cabin here to repair.")
-        self.call(CmdRepair(), "moon", "You don't know how to repair that.")
+        self.call(CmdRepair(), "moon", "You don't see moon.")
