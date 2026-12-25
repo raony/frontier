@@ -86,3 +86,8 @@ class TestLookCommand(EvenniaCommandTest):
     def test_plain_look_still_works(self):
         self.char1.move_to(self.start, quiet=True)
         self.call(CmdLook(), "", self.start.key)
+
+    def test_look_at_something(self):
+        create_object("typeclasses.objects.Object", key="anvil", location=self.char1.location)
+        self.char1.vision.light_threshold = 0
+        self.assertIn("anvil", self.call(CmdLook(), "at anvil"))

@@ -34,6 +34,7 @@ from .cooking import CookingCmdSet
 from .healing import HealingCmdSet
 from .fighting import FightingCmdSet
 from .hunting import HuntingCmdSet
+from .woodwork import WoodworkCmdSet
 from world.living.commands.abilities import CmdAbilities, CmdSetAbility
 from world.physical.commands import CmdFill, CmdEmpty
 
@@ -72,6 +73,7 @@ class CharacterCmdSet(default_cmds.CharacterCmdSet):
         self.add(CmdTemperature())
         self.add(CmdForage())
         self.add(HuntingCmdSet)
+        self.add(WoodworkCmdSet)
         self.add(CookingCmdSet)
         self.add(HealingCmdSet)
         self.add(FightingCmdSet)

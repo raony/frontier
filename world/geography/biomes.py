@@ -8,7 +8,7 @@ much of the rain the trees catch, `wading` how wet walking there gets your legs.
 `predators` those that hunt people;
 `forage_yields` what foraging turns up. `wood` (0 to 3) is how much
 deadwood lies about for firewood (driftwood on a beach), `trees` (0 to 3) how many there
-are to cut. `water` (0 to 3) is
+are to cut (under 1 only brush) and `woods` which kinds, with how common each is. `water` (0 to 3) is
 how readily fresh water is found, and `water_sources` what it is found as. `pace`
 multiplies the time to cross a mile and `effort` is the tiredness an hour of walking
 there costs (`mile_effort` what crossing a mile does). `names`, `scenes` and `details` feed the template
@@ -59,6 +59,7 @@ class Biome:
     forage_yields: tuple[str, ...] = ()
     wood: float = 0.0
     trees: float = 0.0
+    woods: tuple[tuple[str, float], ...] = ()
     water: float = 0.0
     water_sources: tuple[str, ...] = ()
     season_swing: float = 9.0
@@ -97,6 +98,8 @@ def biome_named(word: str) -> Biome | None:
 
 register(Biome(
     key="plains",
+    trees=0.5,
+    woods=(("hazel", 2), ("willow", 1)),
     predators=("wolf",),
     water=1.0,
     water_sources=("a creek",),
@@ -133,6 +136,7 @@ register(Biome(
 register(Biome(
     key="forest",
     trees=3.0,
+    woods=(("oak", 4), ("birch", 3), ("ash", 2), ("hazel", 2), ("linden", 1), ("elm", 1), ("yew", 0.4)),
     predators=("wolf", "bear"),
     water=2.0,
     water_sources=("a brook", "a spring"),
@@ -171,6 +175,7 @@ register(Biome(
 register(Biome(
     key="hills",
     trees=1.5,
+    woods=(("ash", 2), ("birch", 2), ("hazel", 2), ("pine", 1), ("yew", 0.7)),
     predators=("wolf", "bear"),
     water=1.5,
     water_sources=("a spring",),
@@ -204,6 +209,7 @@ register(Biome(
 register(Biome(
     key="mountains",
     trees=1.0,
+    woods=(("pine", 5), ("birch", 1), ("yew", 0.5)),
     predators=("wolf", "bear"),
     water=2.0,
     water_sources=("a mountain stream",),
@@ -243,6 +249,7 @@ register(Biome(
 register(Biome(
     key="marsh",
     trees=1.0,
+    woods=(("willow", 3), ("alder", 3)),
     water=3.0,
     water_sources=("a pool of dark water",),
     wood=0.5,

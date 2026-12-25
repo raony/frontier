@@ -10,10 +10,13 @@ from world.creatures.hunting import Butcher, Hunt, Stalk
 from world.creatures.snares import SetSnare, Snare, check, snares_in
 from world.geography import proximity
 from world.living.selfcare import carried
-from world.making import RECIPES, ChopWood, Make, Tan, find_recipe
+from world.making import RECIPES, Make, Tan, find_recipe
+from world.woodwork.building import find_blueprint
+from world.woodwork.species import split_species
 
 from .command import Command
 from .spans import start_for
+from .woodwork import start_building
 
 
 class CmdHunt(Command):
@@ -150,6 +153,7 @@ class CmdMake(Command):
     Usage:
       make
       make <thing>
+      make <wood> <thing>      of one kind of wood: make yew bow
 
     Without an argument, tells what can be made and out of what. The materials
     must be carried or lying by you.
@@ -168,10 +172,14 @@ class CmdMake(Command):
                 for recipe in RECIPES.values()
             ]
             return caller.msg("You could make:\n" + "\n".join(lines))
-        recipe = find_recipe(self.args)
+        species, name = split_species(self.args)
+        recipe = find_recipe(name)
+        if recipe is None and find_blueprint(name):
+            return start_building(self, name)
         if recipe is None:
             return caller.msg("You don't know how to make that.")
-        start_for(self, Make, f"$You() $conj(start) making {recipe.named}.", None, recipe_key=recipe.key)
+        wood = species.key if species else ""
+        start_for(self, Make, f"$You() $conj(start) making {recipe.named}.", None, recipe_key=recipe.key, wood=wood)
 
 
 class CmdTan(Command):
@@ -203,26 +211,6 @@ class CmdTan(Command):
         start_for(self, Tan, "$You() $conj(start) tanning $you(hide).", None, {"hide": hide}, hide_id=hide.id)
 
 
-class CmdChop(Command):
-    """Cut down small trees for firewood.
-
-    Usage:
-      chop wood
-      chop wood <time>     keep at it: chop wood 3h
-
-    Takes an axe and about an hour a tree, for six pieces of firewood. It is hard work,
-    and best done where there are trees: the forest above all, or hills.
-    """
-
-    key = "chop"
-    aliases = ["chop wood", "chop tree", "cut tree", "cut wood", "fell tree"]
-    locks = "cmd:all()"
-
-    def func(self):
-        _rest, seconds = gameclock.split_span(self.args)
-        start_for(self, ChopWood, "$You() $conj(start) chopping wood.", seconds)
-
-
 class HuntingCmdSet(CmdSet):
     key = "hunting"
 
@@ -233,4 +221,3 @@ class HuntingCmdSet(CmdSet):
         self.add(CmdSetSnare())
         self.add(CmdMake())
         self.add(CmdTan())
-        self.add(CmdChop())

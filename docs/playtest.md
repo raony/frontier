@@ -100,7 +100,7 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   level; `skills` lists them. Searching for things also sharpens perception, very slowly.
 
 ## 13. Hunting
-- `search for stones`, then `make knife` (a stone), then `make spear` (a piece of firewood and
+- `search for stones`, then `make knife` (a stone), then `make spear` (a pole and
   the knife). `make` alone lists what can be made.
 - With a spear or a stone in hand, `hunt` looks for game, stalks it and strikes. `hunt 4h` or
   `hunt until dusk` keeps at it, packing small game and stopping at the first deer.
@@ -110,7 +110,7 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   over and over thins out its game for weeks.
 
 ## 14. Snares
-- `search for fibres`, `make cord`, `make snare`, then `set snare` out in the land. Come back
+- `search for fibres`, `make fibres`, `make cord`, `make snare`, then `set snare` out in the land. Come back
   hours later, go up to it and `check snares`. Pick a snare up to take it down. One snare
   catches a hare every few days, more with the hunting skill; set several.
 
@@ -205,6 +205,7 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
 - `tan deer hide` (blade and fire), then `make mittens`, `hood`, `boots`, `trousers`, `coat`. They
   keep frost off your hands and feet.
 - `make axe`, then `chop wood` (or `chop wood 3h`) where trees grow: six pieces of firewood a tree.
+  Handles, spears, bows and arrows need poles now: see 31.
 
 ## 27. Hiding, and animals that run far
 - `hide` (best in the forest): others lose sight of you until they notice you. Moving, talking or
@@ -231,3 +232,34 @@ One shared mechanism now, so every repeatable action takes a time at the end: a 
   little dry".
 - Damp air makes it harder to cool down; hide clothes hold sweat in more than linen. Hard work no
   longer counts as overheating as early as before.
+
+## 30. Bows shoot at wolves too
+- Out of arrows, `hunt` now says so: "You have no arrows for your bow."
+- `shoot deer`: at an animal you see, from where you stand, after ten real seconds of aiming.
+- `fight` with a bow in hand and arrows shoots at wolves and bears while they keep their distance.
+  Once they are on you a bow is no better than a stick; hold a spear.
+
+## 31. Trees, timber and fibres
+- `look` names the trees that grow in an area; `trees` tells what each is good for. Each area has two
+  to four kinds, the same for everyone. Yew is rare and makes the best bows; ash the best spears;
+  oak buildings last longest; hazel and willow grow on the plains, as brush.
+- Get it: `cut poles` (knife, axe or machete), `fell tree` or `fell oak` (axe) for three logs,
+  `chop wood` for firewood, `strip bark` off linden, elm or willow. All take a time: `cut poles 2h`.
+- Work it: `split log`, `split log into planks` (oak, ash, pine), `make fibres` out of bark strips,
+  nettles or reeds (`search for fibres`), `make cord` out of fibres.
+- Use it: `make spear`, `make bow`, `make arrow` (six now), `make axe`. The best wood by you goes into
+  a spear or a bow, or name it: `make yew bow`.
+- An area can be cut bare; saplings take months to grow back, trees two years.
+- Steel axe and machete can't be made or found yet; they will come from the village. To try them, as
+  owner: `py from evennia import create_object as c; c("typeclasses.tools.SteelAxe", key="steel axe", location=self.search("alice", global_search=True))`
+  (or `Machete` and `machete`).
+
+## 32. Building
+- `build` lists it all: lean-to, hut, log cabin, bed, wooden chest. Lay the materials by you, then
+  `build hut` or `build cabin 4h`.
+- It goes up in stages and the work stays where you left it: stop, `look half-built hut` to see what
+  it needs next, and `build hut` again. Others can go on with it.
+- `hut` takes you in, `out` brings you out. Inside there is no rain or wind, it is milder than
+  outside, and a fire warms it more. A `bed` beats the bare floor.
+- Everything ages: a lean-to weeks, a hut a year or more, a cabin many years. `repair hut` with three
+  poles makes it as good as new.

@@ -24,14 +24,15 @@ AIR_WORDS = (
 
 
 def heat_from_sources(location, creature=None) -> float:
-    """Degrees added by the fires burning in the place, or only by those `creature` is by."""
+    """Degrees added by the fires burning in the place, or only by those `creature` is by. Walls
+    hold it in (`holds_heat`)."""
     total = 0.0
     for obj in location.contents:
         heat = getattr(obj, "heat", 0) or 0
         light = getattr(obj, "light", None)
         if heat and light is not None and light.is_lit and (creature is None or proximity.together(creature, obj)):
             total += heat
-    return total
+    return total * getattr(location, "holds_heat", 1.0)
 
 
 def base_temperature(location) -> float:

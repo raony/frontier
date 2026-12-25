@@ -126,7 +126,7 @@ impairs depends on the part (a leg slows, a hand holds less, the head dulls the 
   snow, load), wolves and bears (`world/creatures/predators.py`), a slip of the blade when crafting or butchering, burns while cooking, frostbite
   on bare hands and feet below about -4 C with the wind; frozen through, the part is lost.
 - **`treat`** does what it can with what is in reach: bandage (from a shirt), yarrow or moss;
-  washing with the cleanest water; a splint of firewood and cord. `chew willow` eases a fever.
+  washing with the cleanest water; a splint of a stick (firewood or a pole) and cord. `chew willow` eases a fever.
 
 ## Temperature
 

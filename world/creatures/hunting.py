@@ -36,6 +36,8 @@ CONCEALED_PER_SKILL = 0.2
 MEAT_KCAL_PER_GRAM = 1.2
 SHOT_IS_LOST = 0.35
 FROM_AFAR = 0.5
+SHOT_FROM_AFAR = 0.8
+SHOOT_SECONDS = 60
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,20 @@ def weapon_in_hand(creature):
     held = getattr(creature, "held_items", None)
     armed = [item for item in (held.all if held else []) if hasattr(item, "is_ready") and item.is_ready(creature)]
     return max(armed, key=lambda item: (item.fells_big_game, item.hunting_power), default=None)
+
+
+def ranged_weapon(creature):
+    """The bow or sling in hand, if there is something to shoot with it."""
+    held = getattr(creature, "held_items", None)
+    ready = [item for item in (held.all if held else []) if getattr(item, "ammunition", None) and item.is_ready(creature)]
+    return max(ready, key=lambda item: item.hunting_power, default=None)
+
+
+def out_of_shots(creature) -> str:
+    """What to tell someone who holds a bow or a sling and has nothing to shoot with it."""
+    held = getattr(creature, "held_items", None)
+    empty = next((item for item in (held.all if held else []) if getattr(item, "ammunition", None)), None)
+    return f"You have no {empty.shots} for your {empty.key}." if empty and not empty.is_ready(creature) else ""
 
 
 def hit_chance(hunter, weapon, game: Game) -> float:
@@ -135,7 +151,9 @@ class Hunt(Seek):
         if not proximity.can_look(actor):
             raise ActionFailed("It's too dark to hunt.")
         if weapon_in_hand(actor) is None:
-            raise ActionFailed("You need something to hunt with in hand: a spear, or a stone for small game.")
+            raise ActionFailed(
+                out_of_shots(actor) or "You need something to hunt with in hand: a spear, or a stone for small game."
+            )
 
     def at_begin(self) -> float:
         self.ensure_possible()
@@ -219,15 +237,19 @@ def bring_down(killer, quarry):
 
 
 def hurl_at(thrower, weapon, quarry) -> bool:
-    """Throw what one holds at a wild animal, from wherever one stands. Whether or not it
-    hits, the animal won't wait for more. Returns True if it hit."""
+    """Throw what one holds at a wild animal, or shoot at it, from wherever one stands. Whether
+    or not it hits, the animal won't wait for more. Returns True if it hit."""
     from .predators import Predator, fell
 
     game = GAME.get(quarry.key)
     near = proximity.together(thrower, quarry)
-    power = getattr(weapon, "hunting_power", 0.0) if getattr(weapon, "ammunition", None) is None else 0.0
+    shot = getattr(weapon, "ammunition", None) is not None
+    ready = not shot or (weapon.location == thrower and weapon.is_ready(thrower))
+    power = getattr(weapon, "hunting_power", 0.0) if ready else 0.0
+    if shot and ready:
+        spend_ammunition(thrower, weapon)
     skill = HIT_CHANCE + HIT_PER_SKILL * skill_value(thrower, SKILL)
-    chance = skill * getattr(thrower, "agility", 1.0) * (1.0 if near else FROM_AFAR)
+    chance = skill * getattr(thrower, "agility", 1.0) * (1.0 if near else SHOT_FROM_AFAR if shot else FROM_AFAR)
     practise(thrower, SKILL, STALK_MINUTES)
     if game is None or random.random() >= min(0.95, chance):
         quarry.at_struck_at(thrower)
@@ -245,6 +267,46 @@ def hurl_at(thrower, weapon, quarry) -> bool:
         return True
     bring_down(thrower, quarry)
     return True
+
+
+class Shoot(Action):
+    """Draw, aim and let fly at an animal in sight."""
+
+    noun = "taking aim"
+    exertion = 0.6
+    concealment = 0.8
+    quarry_id = AttributeProperty(default=None)
+
+    def aim(self) -> tuple:
+        actor = self.actor
+        weapon = ranged_weapon(actor)
+        if weapon is None:
+            raise ActionFailed(out_of_shots(actor) or "You need a bow or a sling in hand to shoot.")
+        found = search_object(f"#{self.quarry_id}")
+        if not found or found[0].location != actor.location or not proximity.can_see(actor, found[0]):
+            raise ActionFailed("Your target is gone.")
+        if not proximity.can_look(actor):
+            raise ActionFailed("It's too dark to shoot.")
+        return weapon, found[0]
+
+    def keeps_in_sight(self) -> tuple:
+        return (self.quarry_id,)
+
+    def at_begin(self) -> float:
+        self.aim()
+        return SHOOT_SECONDS
+
+    def at_step(self) -> None:
+        shoot(self.actor, *self.aim())
+        return None
+
+
+def shoot(shooter, weapon, quarry) -> bool:
+    narrate(shooter, "$You() $conj(shoot) at $you(quarry).", quarry=quarry)
+    hit = hurl_at(shooter, weapon, quarry)
+    if not hit:
+        shooter.msg("You miss.")
+    return hit
 
 
 def make_carcass(animal):

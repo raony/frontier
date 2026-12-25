@@ -5,6 +5,7 @@ from evennia import AttributeProperty
 from world import gameclock
 from world.living.foods import spoiling_speed
 from world.temperature.ambient import base_temperature
+from world.woodwork.species import SPECIES
 
 from .objects import Item
 
@@ -15,14 +16,30 @@ CARCASS_KEEPS_DAYS = 2.0
 
 class Tool(Item):
     """`fighting_power` is how hard it hits in a fight (1.0 a spear). `hunting_power` is how well it brings game down (1.0 a good spear, 0 not at all);
-    `ammunition` the typeclass of what it shoots, from afar, if it does;
-    `fells_big_game` whether it can kill more than small animals. A `sharp` one cuts."""
+    `ammunition` the typeclass of what it shoots, from afar, if it does, and `shots` what to
+    call them;
+    `fells_big_game` whether it can kill more than small animals. A `sharp` one cuts.
+    `felling` and `lopping` are how fast it brings down trees and cuts poles, 1.0 being a
+    stone axe. `wood` is the kind it is made of, which matters to a spear or a bow
+    (`wood_as`, one of the traits of `Species`)."""
 
     sharp = False
     fighting_power = 0.3
     hunting_power = AttributeProperty(default=0.0, category=CATEGORY)
     fells_big_game = AttributeProperty(default=False, category=CATEGORY)
     ammunition = None
+    shots = ""
+    felling = 0.0
+    lopping = 0.0
+    wood_as = ""
+    wood = AttributeProperty(default=None, category=CATEGORY)
+
+    def set_wood(self, key: str) -> None:
+        """Made of this kind of wood, for better or worse."""
+        self.wood = key
+        self.db.desc = f"It is made of {key}."
+        if self.wood_as:
+            self.hunting_power = round(self.hunting_power * getattr(SPECIES[key], self.wood_as), 3)
 
     def ammunition_of(self, creature):
         """What `creature` has at hand to shoot with it, if it shoots."""
@@ -52,12 +69,14 @@ class Stone(Tool):
 
 class StoneKnife(Tool):
     sharp = True
+    lopping = 0.5
     fighting_power = 0.5
     default_weight = 200
     default_volume = 100
 
 
 class Spear(Tool):
+    wood_as = "shaft"
     fighting_power = 1.0
     default_weight = 1200
     default_volume = 1500
@@ -79,12 +98,37 @@ class StoneTippedSpear(Spear):
 
 
 class StoneAxe(Tool):
-    """Fells small trees, and cuts."""
+    """Fells trees, slowly, and cuts."""
 
     sharp = True
+    felling = 1.0
+    lopping = 1.0
     fighting_power = 0.8
     default_weight = 1300
     default_volume = 1200
+
+
+class SteelAxe(Tool):
+    """Smith's work: bites deep and keeps its edge."""
+
+    sharp = True
+    felling = 2.5
+    lopping = 1.8
+    fighting_power = 1.0
+    default_weight = 1500
+    default_volume = 1200
+
+
+class Machete(Tool):
+    """A long, heavy blade of steel: clears brush and cuts poles in no time, and in need a
+    small tree."""
+
+    sharp = True
+    felling = 0.6
+    lopping = 3.0
+    fighting_power = 0.9
+    default_weight = 700
+    default_volume = 700
 
 
 class Arrow(Item):
@@ -99,6 +143,8 @@ class Bow(Tool):
     default_weight = 700
     default_volume = 1200
     ammunition = "typeclasses.tools.Arrow"
+    shots = "arrows"
+    wood_as = "bow"
     hunting_power = AttributeProperty(default=1.2, category=CATEGORY)
     fells_big_game = AttributeProperty(default=True, category=CATEGORY)
 
@@ -110,6 +156,7 @@ class Sling(Tool):
     default_weight = 80
     default_volume = 80
     ammunition = "typeclasses.tools.Stone"
+    shots = "stones"
     hunting_power = AttributeProperty(default=0.9, category=CATEGORY)
 
 

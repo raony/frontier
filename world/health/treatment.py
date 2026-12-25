@@ -83,7 +83,8 @@ def dressing_in_reach(healer):
 
 def splint_in_reach(healer) -> tuple | None:
     things = reachable(healer)
-    stick = next((obj for obj in things if obj.is_typeclass("typeclasses.light.Firewood", exact=False)), None)
+    sticks = ("typeclasses.light.Firewood", "typeclasses.timber.Pole")
+    stick = next((obj for obj in things if any(obj.is_typeclass(path, exact=False) for path in sticks)), None)
     cord = next((obj for obj in things if obj.is_typeclass("typeclasses.tools.Cord", exact=False)), None)
     return (stick, cord) if stick and cord else None
 

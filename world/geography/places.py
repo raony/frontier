@@ -12,6 +12,8 @@ from typeclasses.rooms import ExternalRoom, Room
 
 from world.climate.outdoors import UnderTheSkyMixin
 
+from world.woodwork.species import growing_in
+
 from .biomes import get_biome
 from .generator import GENERATOR, build_context
 from .lattice import ABBREVIATIONS, Hex, region_center, region_of, step_name
@@ -77,7 +79,13 @@ class Area(UnderTheSkyMixin, ExternalRoom):
 
     def get_display_desc(self, looker, **kwargs):
         desc = super().get_display_desc(looker, **kwargs)
-        return desc if has_noticed(looker, self) else desc.replace(f"Close by you see {self.feature}. ", "")
+        if not has_noticed(looker, self):
+            desc = desc.replace(f"Close by you see {self.feature}. ", "")
+        trees = [species.key for species in growing_in(self)]
+        if not trees:
+            return desc
+        verb = "grows" if len(trees) == 1 else "grow"
+        return f"{desc} {iter_to_str(trees).capitalize()} {verb} here."
 
     def get_display_exits(self, looker, **kwargs):
         """The ways out, naming where each leads when the looker has walked it."""

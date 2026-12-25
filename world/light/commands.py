@@ -99,6 +99,11 @@ def is_firewood(obj) -> bool:
     return obj.tags.has("firewood", category="light")
 
 
+def burns(obj) -> bool:
+    """Firewood, and any other wood someone means to burn."""
+    return is_firewood(obj) or obj.is_typeclass("typeclasses.timber.Timber", exact=False)
+
+
 def find_firewood(caller, name=""):
     """Firewood in hand first, then in what you carry (a backpack), then on the ground."""
     packed = [obj for container in carried_containers(caller) for obj in container.contents]
@@ -107,7 +112,7 @@ def find_firewood(caller, name=""):
     )
     if name:
         found = caller.quiet_search(name, candidates=candidates)
-        return found if found and is_firewood(found) else None
+        return found if found and burns(found) else None
     return next((obj for obj in candidates if is_firewood(obj)), None)
 
 

@@ -44,4 +44,7 @@ def test_a_cave_stops_a_journey(make_player, admin, oak):
         assert "You come upon a cave and stop to look." in player.read(expect="come upon", timeout=20)
         assert "go back to travelling" in player.send("travel on")
     finally:
-        admin.py("[w.destination.delete() for w in list(n.exits) if not hasattr(w.destination, 'cell')]")
+        admin.py(
+            "from world.geography.places import LocalPlace; [place.delete() for place in LocalPlace.objects.all_family()"
+            " if place.kind_key in ('cave', 'passage', 'chamber')]"
+        )

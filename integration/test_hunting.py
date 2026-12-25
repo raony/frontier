@@ -23,7 +23,7 @@ def test_makes_a_spear_kills_a_deer_and_butchers_it(make_player, admin, plains):
     me = admin.obj(player.dbref)
     assert "You need something to hunt with" in player.send("hunt")
     admin.py(f"{me}.stop_metabolism(); {me}.stop_wildlife()")
-    for typeclass, key in (("tools.Stone", "stone"), ("light.Firewood", "firewood")):
+    for typeclass, key in (("tools.Stone", "stone"), ("timber.Pole", "pole")):
         thing = admin.create(f"typeclasses.{typeclass}", key, plains)
         admin.py(f"{admin.obj(thing)}.move_to({me}, quiet=True)")
     assert "You start making a stone knife." in player.send("make knife")

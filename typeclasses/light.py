@@ -6,6 +6,7 @@ from typeclasses.objects import Item, Object
 from world.light import LightSourceMixin
 from world.physical.liquid import LiquidContainerMixin
 from world.utils import DisplayNameWrapper
+from world.woodwork.species import SPECIES
 
 OIL_SECONDS_PER_GRAM = 60
 
@@ -66,11 +67,18 @@ class Lantern(LightSourceMixin, LiquidContainerMixin, Item):
 
 
 class Firewood(Item):
-    """Feeds a campfire for `fuel_value` game seconds."""
+    """Feeds a campfire for `fuel_value` game seconds, depending on the kind of `wood`."""
 
     default_weight = 1500
     default_volume = 2000
+    wood = AttributeProperty(default=None, category="wood")
     fuel_value = AttributeProperty(default=1800, category="light")
+
+    def set_wood(self, key: str) -> None:
+        """It all goes by the name of firewood; how it burns tells."""
+        self.wood = key
+        self.key = "firewood"
+        self.fuel_value = round(1800 * SPECIES[key].burns)
 
     def at_object_creation(self):
         super().at_object_creation()

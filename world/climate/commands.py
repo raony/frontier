@@ -3,10 +3,8 @@
 from evennia import CmdSet
 
 from commands.command import Command
-from commands.spans import start_for
 from world.geography import proximity
 
-from .shelter import BuildShelter
 from .weather import PRESETS, held, hold
 
 
@@ -65,29 +63,9 @@ class CmdSetWeather(Command):
         caller.msg("\n".join(lines))
 
 
-class CmdBuildShelter(Command):
-    """Build a lean-to against the rain and the wind.
-
-    Usage:
-      build shelter
-
-    Takes four pieces of wood (two among trees) and about an hour. It keeps you,
-    and a fire built by it, out of the rain; it falls apart after some weeks. For
-    a warm night also `search for bedding` to lie on.
-    """
-
-    key = "build shelter"
-    aliases = ["build lean-to", "make shelter", "build leanto"]
-    locks = "cmd:all()"
-
-    def func(self):
-        start_for(self, BuildShelter, "$You() $conj(start) building a shelter.")
-
-
 class ClimateCmdSet(CmdSet):
     key = "climate"
 
     def at_cmdset_creation(self):
         self.add(CmdWeather())
         self.add(CmdSetWeather())
-        self.add(CmdBuildShelter())

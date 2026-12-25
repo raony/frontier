@@ -51,6 +51,8 @@ world/
 │   └── commands.py   # @temperature
 ├── physical/      # Matter: weight, volume, containers, liquids (water, oil; kinds never mix)
 │   └── commands/     # fill, empty
+├── woodwork/      # Kinds of tree, cutting and splitting, building in stages (docs/woodwork.md)
+├── making.py      # Recipes for things made by hand
 ├── gameclock.py   # In-game calendar and sunlight (see docs/game-time.md)
 ├── ingame_time.py # Scheduled sunrise/sunset announcements
 ├── hexmap.py      # Hex map data

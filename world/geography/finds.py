@@ -13,6 +13,7 @@ from evennia import create_object
 
 from world.actions.seek import skill_value
 from world.utils import a, narrate
+from world.woodwork.species import growing_in
 
 from . import proximity
 from .lattice import region_of
@@ -78,9 +79,12 @@ class FirewoodFind(LandFind):
         land = self.land
         pieces = min(random.randint(1, land.quality), int(land.left))
         location = actor.location
+        kinds = growing_in(self.area)
         dropped = 0
         for _ in range(pieces):
             wood = create_object("typeclasses.light.Firewood", key="firewood", location=None)
+            if kinds:
+                wood.set_wood(random.choice(kinds).key)
             holding = getattr(actor, "held_items", None)
             if holding is not None and holding.available_slots:
                 wood.move_to(actor, quiet=True)
@@ -162,15 +166,19 @@ class StoneFind(LooseFind):
 
 
 class FibreFind(LooseFind):
-    """Nettles, bark or reeds that can be twisted into cord."""
+    """Nettles, or reeds in a marsh, to beat fibres out of."""
 
-    words = ("fibres", "fibre", "fibers", "fiber", "nettles", "reeds", "plant fibres")
-    key = "bundle of fibres"
-    typeclass = "typeclasses.tools.Fibres"
+    words = ("fibres", "fibre", "fibers", "fiber", "nettles", "reeds", "plant fibres", "stalks")
+    typeclass = "typeclasses.timber.Stalks"
     nothing_here = "Nothing that would make cord grows here."
 
     def available(self) -> bool:
         return forage_quality(region_of(self.area.cell)) >= FIBRE_QUALITY
+
+    def found(self, actor) -> None:
+        wet = getattr(self.area, "biome_key", None) == "marsh"
+        self.key = "bundle of reeds" if wet else "bundle of nettles"
+        super().found(actor)
 
 
 class BeddingFind(LooseFind):

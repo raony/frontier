@@ -4,12 +4,11 @@ from unittest.mock import patch
 
 from evennia import create_object
 
-from commands.hunting import CmdChop, CmdHunt, CmdMake, CmdTan
+from commands.hunting import CmdHunt, CmdMake, CmdTan
 from world.creatures import hunting, wildlife
 from world.creatures.predators import bring, predators_in
 from world.equipment.commands.carry import CmdThrow
 from world.geography import proximity
-from world.geography.biomes import get_biome
 from world.making import RECIPES, find_recipe
 
 from .test_hunting import HuntingTestCase
@@ -45,11 +44,11 @@ class TestMaking(CraftsTestCase):
 
     def test_an_axe_uses_up_all_its_materials(self):
         self.lay("tools.Stone", "stone")
-        self.call(CmdMake(), "axe", "You need a stone, a piece of firewood, a cord to make a stone axe.")
-        self.lay("light.Firewood", "firewood")
+        self.call(CmdMake(), "axe", "You need a stone, a pole, a cord to make a stone axe.")
+        self.lay("timber.Pole", "pole")
         self.lay("tools.Cord", "cord")
         self.make("axe")
-        self.assertFalse(self.named("stone") + self.named("firewood") + self.named("cord"))
+        self.assertFalse(self.named("stone") + self.named("pole") + self.named("cord"))
         self.assertIn("stone axe", [obj.key for obj in self.char1.contents])
 
     def test_a_better_spear_out_of_a_spear(self):
@@ -60,13 +59,14 @@ class TestMaking(CraftsTestCase):
         self.assertGreater(spear.hunting_power, 1.0)
         self.assertTrue(spear.fells_big_game)
 
-    def test_four_arrows(self):
+    def test_six_arrows(self):
         self.give("tools.StoneKnife", "stone knife")
-        self.lay("light.Firewood", "firewood")
+        self.lay("timber.Pole", "pole")
         self.lay("tools.Stone", "stone")
+        self.lay("tools.Cord", "cord")
         self.make("arrows")
         everywhere = [obj.key for obj in (*self.char1.contents, *self.plains.contents)]
-        self.assertEqual(everywhere.count("arrow"), 4)
+        self.assertEqual(everywhere.count("arrow"), 6)
 
 
 class TestHides(CraftsTestCase):
@@ -122,7 +122,7 @@ class TestHides(CraftsTestCase):
 class TestShooting(CraftsTestCase):
     def test_a_bow_is_no_use_without_arrows(self):
         self.give("tools.Bow", "bow")
-        self.call(CmdHunt(), "", "You need something to hunt with")
+        self.call(CmdHunt(), "", "You have no arrows for your bow.")
         self.give("tools.Arrow", "arrow")
         self.assertEqual(hunting.weapon_in_hand(self.char1).key, "bow")
 
@@ -171,13 +171,3 @@ class TestShooting(CraftsTestCase):
         self.throw("spear at wolf", 0.0)
         self.assertTrue(not predators_in(self.plains) or wolf.injuries.is_hurt)
 
-
-class TestChopping(CraftsTestCase):
-    def test_needs_trees_and_an_axe(self):
-        self.call(CmdChop(), "", "There are no trees here to cut.")
-        with patch.object(type(self.plains), "biome", get_biome("forest")):
-            self.call(CmdChop(), "", "You need an axe")
-            self.give("tools.StoneAxe", "stone axe")
-            self.call(CmdChop(), "", "You start chopping wood.")
-            self.finish()
-        self.assertEqual(len(self.named("firewood")), 6)

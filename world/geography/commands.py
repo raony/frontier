@@ -1,5 +1,7 @@
 """Travelling across the land."""
 
+import re
+
 from evennia import CmdSet, search_object
 from evennia.commands.cmdhandler import CMD_NOMATCH
 from evennia.utils.utils import list_to_string, string_suggestions
@@ -199,7 +201,7 @@ class CmdLook(DefaultCmdLook):
 
     Usage:
       look
-      look <obj>
+      look <obj>             or look at <obj>
       look <direction>      out in the open: what lies that way
 
     Directions: north, northeast, east, southeast, south, southwest, west,
@@ -208,6 +210,7 @@ class CmdLook(DefaultCmdLook):
 
     def func(self):
         caller = self.caller
+        self.args = re.sub(r"^\s*at\s+", " ", self.args)
         direction = parse_direction(self.args.strip().lower())
         location = caller.location
         if not direction or not isinstance(location, Area):

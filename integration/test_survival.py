@@ -217,7 +217,8 @@ def berry_bush(admin, room):
 def test_foraging_takes_time(player, admin, room, berry_bush):
     admin.py("import world.actions.action as a; a.TIME_SCALE = 0.01")
     try:
-        assert "You start searching the area for something to eat." in player.send("forage")
+        started = "You start searching the area for something to eat."
+        assert started in player.send("forage", expect=started)
         found = player.read(expect="You find blackberries|find nothing this time", timeout=15)
         assert "You find" in found or "nothing this time" in found
         assert "You aren't doing anything." in player.send("stop")

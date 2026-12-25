@@ -221,8 +221,8 @@ class TestButcherAndMake(HuntingTestCase):
         self.assertFalse(self.named("dead hare"))
 
     def test_from_a_stone_to_a_knife_to_a_spear(self):
-        self.call(CmdMake(), "spear", "You need a piece of firewood to make a spear.")
-        self.give("light.Firewood", "firewood")
+        self.call(CmdMake(), "spear", "You need a pole to make a spear.")
+        self.give("timber.Pole", "pole")
         self.call(CmdMake(), "spear", "You need something sharp to make a spear.")
         stone = self.give("tools.Stone", "stone")
         self.call(CmdMake(), "knife", "You start making a stone knife.")

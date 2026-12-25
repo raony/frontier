@@ -441,7 +441,8 @@ def fight_back(prey, attacker) -> None:
 
 
 class Fight(Action):
-    """Trade blows with a predator, a round a minute, until it is dead or gone."""
+    """Trade blows with a predator, a round a minute, until it is dead or gone. While it
+    keeps its distance, someone with a bow or a sling shoots."""
 
     noun = "fighting"
     exertion = 2.0
@@ -471,7 +472,20 @@ class Fight(Action):
             hit = strike(actor, foe, fighting_power(actor), 1 + HIT_PER_SKILL * skill_value(actor, SKILL) / HIT)
             if not hit:
                 actor.msg(f"You strike at the {foe.key} and miss.")
+        else:
+            self.shoot_from_afar()
         return ROUND_SECONDS if predators_in(actor.location) else None
+
+
+    def shoot_from_afar(self) -> None:
+        from .hunting import ranged_weapon, shoot
+
+        actor = self.actor
+        weapon = ranged_weapon(actor)
+        seen = [obj for obj in predators_in(actor.location) if proximity.can_see(actor, obj)]
+        if weapon is None or not seen or not proximity.can_look(actor):
+            return
+        shoot(actor, weapon, next((obj for obj in seen if obj.id == self.foe_id), seen[0]))
 
 
 class RunAway(Action):

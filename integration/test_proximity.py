@@ -11,6 +11,7 @@ def outdoors(admin):
     admin.run("@worldmap")
     start = admin.eval("__import__('world.geography.places', fromlist=['x']).area_at(__import__('world.geography.lattice', fromlist=['x']).Hex(0, 0)).dbref")
     admin.py(FAST)
+    admin.py("from typeclasses.light import Campfire; [fire.delete() for fire in Campfire.objects.all_family()]")
     yield start
     admin.py(NORMAL)
 
@@ -73,7 +74,7 @@ NORMAL_EYES = "import world.geography.proximity as p; p.NOTICE = 1.0; p.MAX_NOTI
 def test_a_hare_bolts_when_it_sees_someone_and_can_be_spotted_again(player, admin, outdoors):
     admin.py(SHARP_EYES)
     admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 2.0")
-    admin.py("import world.creatures.behavior as b; b.MAX_SLIP = 1.0")
+    admin.py("import world.creatures.behavior as b, world.creatures.flee as f; b.MAX_SLIP = 1.0; f.LEAVES_AREA = 0.0")
     admin.py("import world.creatures.animals as a; a.Hare.elusiveness = 1.0")
     try:
         admin.py(f"{admin.obj(player.dbref)}.move_to({admin.obj(outdoors)}, quiet=True)")
@@ -89,7 +90,7 @@ def test_a_hare_bolts_when_it_sees_someone_and_can_be_spotted_again(player, admi
     finally:
         admin.py(NORMAL_EYES)
         admin.py("import world.geography.search as s; s.OPEN_LAND_CHANCE = 0.5")
-        admin.py("import world.creatures.behavior as b; b.MAX_SLIP = 0.95")
+        admin.py("import world.creatures.behavior as b, world.creatures.flee as f; b.MAX_SLIP = 0.95; f.LEAVES_AREA = 0.5")
         admin.py("import world.creatures.animals as a; a.Hare.elusiveness = 0.7")
 
 

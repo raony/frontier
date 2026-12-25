@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from evennia import AttributeProperty, create_object, search_object
+from evennia.utils.utils import class_from_module
 
 from world.actions import Action, ActionFailed
 from world.actions.seek import practise, skill_value
@@ -18,26 +19,29 @@ from world.health.accidents import may_slip
 from world.living.cooking import fire_by
 from world.living.selfcare import carried
 from world.utils import a, narrate
+from world.woodwork.species import species_of
 
 SKILL = "crafting"
-CHOP_MINUTES = 60
-WOOD_PER_TREE = 6
-LEAST_TREES = 1.0
 TAN_MINUTES_PER_UNIT = 40
 
 
 @dataclass(frozen=True)
 class Material:
-    """Something a recipe uses up: `count` of it. A hide counts for as many as it is big
-    (`units`), and only once it is tanned."""
+    """Something a recipe uses up: `count` of it, of any of `typeclasses`. A hide counts for
+    as many as it is big (`units`), and only once it is tanned."""
 
     label: str
-    typeclass: str
+    typeclasses: str | tuple[str, ...]
     count: int = 1
+
+    def fits(self, obj) -> bool:
+        paths = (self.typeclasses,) if isinstance(self.typeclasses, str) else self.typeclasses
+        return any(obj.is_typeclass(path, exact=False) for path in paths) and getattr(obj, "tanned", True)
 
 
 STONE = Material("a stone", "typeclasses.tools.Stone")
-STICK = Material("a piece of firewood", "typeclasses.light.Firewood")
+POLE = Material("a pole", "typeclasses.timber.Pole")
+STALKS = Material("a bundle of nettles, reeds or bark strips", ("typeclasses.timber.Stalks", "typeclasses.timber.Bark"))
 FIBRES = Material("a bundle of fibres", "typeclasses.tools.Fibres")
 CORD = Material("a cord", "typeclasses.tools.Cord")
 CLAY = Material("a lump of clay", "typeclasses.tools.Clay")
@@ -61,6 +65,7 @@ class Recipe:
     cutting: bool = False
     makes: int = 1
     pair: bool = False
+    aliases: tuple[str, ...] = ()
 
     @property
     def uses(self) -> str:
@@ -84,17 +89,18 @@ RECIPES = {
     recipe.key: recipe
     for recipe in (
         Recipe("stone knife", f"{TOOLS}.StoneKnife", (STONE,), 30, cutting=True),
+        Recipe("bundle of fibres", f"{TOOLS}.Fibres", (STALKS,), 30, aliases=("fibers", "fibre", "fiber")),
         Recipe("cord", f"{TOOLS}.Cord", (FIBRES,), 30),
         Recipe("snare", "world.creatures.snares.Snare", (CORD,), 10),
         Recipe("clay pot", "world.physical.liquid.ClayPot", (CLAY,), 120, needs_fire=True),
         Recipe("bandage", "world.health.treatment.Bandage", (SHIRT,), 10, makes=4),
-        Recipe("spear", f"{TOOLS}.Spear", (STICK,), 90, needs_sharp=True, cutting=True),
+        Recipe("spear", f"{TOOLS}.Spear", (POLE,), 90, needs_sharp=True, cutting=True),
         Recipe("fire-hardened spear", f"{TOOLS}.HardenedSpear", (SPEAR,), 30, needs_fire=True),
         Recipe("stone-tipped spear", f"{TOOLS}.StoneTippedSpear", (SPEAR, STONE, CORD), 60, cutting=True),
-        Recipe("stone axe", f"{TOOLS}.StoneAxe", (STONE, STICK, CORD), 120, cutting=True),
+        Recipe("stone axe", f"{TOOLS}.StoneAxe", (STONE, POLE, CORD), 120, cutting=True),
         Recipe("sling", f"{TOOLS}.Sling", (Material("two cords", f"{TOOLS}.Cord", 2),), 30),
-        Recipe("bow", f"{TOOLS}.Bow", (STICK, CORD), 240, needs_sharp=True, cutting=True),
-        Recipe("arrow", f"{TOOLS}.Arrow", (STICK, STONE), 60, needs_sharp=True, cutting=True, makes=4),
+        Recipe("bow", f"{TOOLS}.Bow", (POLE, CORD), 240, needs_sharp=True, cutting=True),
+        Recipe("arrow", f"{TOOLS}.Arrow", (POLE, STONE, CORD), 60, needs_sharp=True, cutting=True, makes=6),
         Recipe("hide mittens", f"{HIDES}.HideMittens", (leather(1), CORD), 60, needs_sharp=True, pair=True),
         Recipe("hide hood", f"{HIDES}.HideHood", (leather(1), CORD), 60, needs_sharp=True),
         Recipe("hide boots", f"{HIDES}.HideBoots", (leather(2), CORD), 120, needs_sharp=True, pair=True),
@@ -112,7 +118,7 @@ def find_recipe(name: str) -> Recipe | None:
     for wanted in (name, name.removesuffix("s")):
         if wanted in RECIPES:
             return RECIPES[wanted]
-    return next((recipe for key, recipe in RECIPES.items() if name in key.split()), None)
+    return next((recipe for key, recipe in RECIPES.items() if name in (*key.split(), *recipe.aliases)), None)
 
 
 def within_reach(maker) -> list:
@@ -133,20 +139,31 @@ def gather(material: Material, things: list) -> list | None:
     for obj in things:
         if amount >= material.count:
             break
-        if obj.is_typeclass(material.typeclass, exact=False) and getattr(obj, "tanned", True):
+        if material.fits(obj):
             found.append(obj)
             amount += units(obj)
     return found if amount >= material.count else None
 
 
-def materials_for(recipe: Recipe, maker) -> list[tuple[Material, list]]:
-    """What to use up for `recipe`. Raises ActionFailed naming what is missing."""
-    things = within_reach(maker)
+def wood_worth(recipe: Recipe, obj) -> float:
+    """How good the wood of `obj` is for what is to be made; the best is used first."""
+    trait = getattr(class_from_module(recipe.typeclass), "wood_as", "")
+    species = species_of(obj)
+    return getattr(species, trait) if trait and species else 0.0
+
+
+def materials_for(recipe: Recipe, maker, wood: str = "") -> list[tuple[Material, list]]:
+    """What to use up for `recipe`, of the kind of `wood` asked for. Raises ActionFailed
+    naming what is missing."""
+    things = sorted(within_reach(maker), key=lambda obj: -wood_worth(recipe, obj))
+    if wood:
+        things = [obj for obj in things if getattr(obj, "wood", None) in (None, wood)]
     chosen = []
     for material in recipe.materials:
         found = gather(material, things)
         if found is None:
-            raise ActionFailed(f"You need {recipe.uses} to make {recipe.named}.")
+            lacking = f"You have no {wood} for that. " if wood else ""
+            raise ActionFailed(f"{lacking}You need {recipe.uses} to make {recipe.named}.")
         chosen.append((material, found))
         things = [obj for obj in things if obj not in found]
     return chosen
@@ -167,6 +184,8 @@ class Make(Action):
     noun = "working"
     exertion = 0.3
     recipe_key = AttributeProperty(default="")
+    wood = AttributeProperty(default="")
+    plan_attributes = ("until", "recipe_key", "wood")
 
     @property
     def recipe(self) -> Recipe:
@@ -177,7 +196,7 @@ class Make(Action):
 
     def ensure_possible(self) -> list[tuple[Material, list]]:
         actor, recipe = self.actor, self.recipe
-        found = materials_for(recipe, actor)
+        found = materials_for(recipe, actor, self.wood)
         if recipe.needs_sharp and sharp_tool(actor) is None:
             raise ActionFailed(f"You need something sharp to make {recipe.named}.")
         if recipe.needs_fire and fire_by(actor) is None:
@@ -190,10 +209,17 @@ class Make(Action):
 
     def at_step(self) -> None:
         actor, recipe = self.actor, self.recipe
-        for material, found in self.ensure_possible():
+        using = self.ensure_possible()
+        wood = next((species_of(obj).key for _material, found in using for obj in found if species_of(obj)), None)
+        for material, found in using:
             use_up(material, found)
         for _ in range(recipe.makes):
-            made = lay_by(actor, create_object(recipe.typeclass, key=recipe.key, location=None))
+            made = create_object(recipe.typeclass, key=recipe.key, location=None)
+            if wood and hasattr(made, "set_wood"):
+                made.set_wood(wood)
+                if made.wood_as and " " not in recipe.key:
+                    made.key = f"{wood} {recipe.key}"
+            lay_by(actor, made)
         if hasattr(actor, "practise"):
             actor.practise(SKILL, recipe.minutes / 60)
         if recipe.makes > 1:
@@ -243,41 +269,4 @@ class Tan(Action):
         practise(self.actor, SKILL, hide.units * TAN_MINUTES_PER_UNIT)
         narrate(self.actor, "$You() $conj(finish) tanning $you(hide).", hide=hide)
         hide.tan()
-        return None
-
-
-def axe_of(creature):
-    from typeclasses.tools import StoneAxe
-
-    return next((item for item in carried(creature) if isinstance(item, StoneAxe)), None)
-
-
-class ChopWood(Action):
-    """Fell a small tree and cut it up for firewood."""
-
-    noun = "chopping wood"
-    exertion = 1.4
-
-    def ensure_possible(self) -> None:
-        biome = getattr(self.actor.location, "biome", None)
-        if biome is None or biome.trees < LEAST_TREES:
-            raise ActionFailed("There are no trees here to cut.")
-        if axe_of(self.actor) is None:
-            raise ActionFailed("You need an axe to cut a tree down.")
-
-    def at_begin(self) -> float:
-        self.ensure_possible()
-        return CHOP_MINUTES * 60 / (1 + 0.2 * skill_value(self.actor, SKILL)) / getattr(self.actor, "strength", 1.0) ** 0.5
-
-    def at_step(self) -> None:
-        self.ensure_possible()
-        actor = self.actor
-        practise(actor, SKILL, CHOP_MINUTES / 2)
-        for _ in range(WOOD_PER_TREE):
-            wood = create_object("typeclasses.light.Firewood", key="firewood", location=None)
-            wood.move_to(actor.location, quiet=True)
-            if proximity.uses_spots(actor.location):
-                proximity.join([wood], actor)
-        narrate(actor, f"$You() $conj(fell) a small tree and $conj(cut) it into {WOOD_PER_TREE} pieces of firewood.")
-        may_slip(actor, CHOP_MINUTES, SKILL)
         return None

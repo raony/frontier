@@ -7,14 +7,16 @@ from evennia.utils.test_resources import EvenniaCommandTest, EvenniaTest
 
 from typeclasses.characters import Character
 from world.actions import ActionFailed
+from commands.woodwork import CmdBuild
 from world.climate import shelter, watch, weather
-from world.climate.commands import CmdBuildShelter
 from world.climate.outdoors import reaching
 from world.gameclock import GameDateTime
 from world.geography import proximity
 from world.geography.lattice import Hex, region_center
 from world.geography.places import ensure_area
 from world.geography.worldmap import seed_starter_map
+from world.woodwork.building import Build
+from world.woodwork.standing import wear_down
 
 PLAINS, FOREST = Hex(0, 0), Hex(1, -1)
 
@@ -43,7 +45,9 @@ class CampTestCase(EvenniaTest):
 class TestShelter(CampTestCase):
     def test_built_out_of_wood(self):
         self.wood(5)
-        self.person.actions.start(shelter.BuildShelter).finish_step()
+        self.person.actions.start(Build, blueprint_key="lean-to")
+        for _half_hour in range(2):
+            self.person.actions.current.finish_step()
         self.assertIsNotNone(shelter.shelter_by(self.person))
         self.assertEqual(len([obj for obj in self.area.contents if obj.key == "firewood"]), 1)
         self.assertGreater(self.person.get_skill_value("crafting"), 0)
@@ -51,10 +55,10 @@ class TestShelter(CampTestCase):
     def test_needs_enough_wood_less_among_trees(self):
         self.wood(3)
         with self.assertRaisesRegex(ActionFailed, "You need 4 pieces of wood"):
-            self.person.actions.start(shelter.BuildShelter)
+            self.person.actions.start(Build, blueprint_key="lean-to")
         self.person.location = ensure_area(region_center(FOREST))
         with self.assertRaisesRegex(ActionFailed, "You need 2 pieces of wood"):
-            self.person.actions.start(shelter.BuildShelter)
+            self.person.actions.start(Build, blueprint_key="lean-to")
 
     def test_keeps_the_rain_off_people_and_fires(self):
         self.by_me(shelter.Shelter, "lean-to")
@@ -66,10 +70,10 @@ class TestShelter(CampTestCase):
 
     def test_falls_apart_in_the_end(self):
         built = self.by_me(shelter.Shelter, "lean-to")
-        shelter.wear_down_shelters()
+        wear_down()
         self.assertIsNotNone(built.pk)
-        built.built_at -= (shelter.LASTS_DAYS + 1) * 86400
-        shelter.wear_down_shelters()
+        built.built_at -= (built.lasts_days + 1) * 86400
+        wear_down()
         self.assertIsNone(built.pk)
 
 
@@ -102,4 +106,4 @@ class TestCommand(EvenniaCommandTest):
     character_typeclass = Character
 
     def test_not_indoors(self):
-        self.call(CmdBuildShelter(), "", "There is no need for a shelter here.")
+        self.call(CmdBuild(), "shelter", "There is no need for a shelter here.")
